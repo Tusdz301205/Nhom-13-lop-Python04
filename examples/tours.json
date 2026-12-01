@@ -1,0 +1,75 @@
+{
+  "tours": {
+    "T-HUE": {
+      "code": "T-HUE",
+      "name": "Hai ngày khám phá Huế",
+      "destination": "Huế",
+      "days": 2,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 11,
+          "price": 450000
+        },
+        {
+          "min_age": 12,
+          "max_age": 130,
+          "price": 750000
+        }
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:00",
+              "end": "11:30",
+              "place": "Đại Nội",
+              "description": "Tham quan Hoàng thành"
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "activities": [
+            {
+              "start": "08:30",
+              "end": "10:00",
+              "place": "Chùa Thiên Mụ",
+              "description": "Tham quan bên sông Hương"
+            }
+          ]
+        }
+      ],
+      "services": [
+        {
+          "code": "AN",
+          "name": "Bữa trưa",
+          "price": 90000,
+          "unit": "person"
+        },
+        {
+          "code": "XE",
+          "name": "Đón riêng",
+          "price": 200000,
+          "unit": "order"
+        }
+      ],
+      "active": true
+    }
+  },
+  "departures": {
+    "HUE01": {
+      "code": "HUE01",
+      "tour_code": "T-HUE",
+      "starts_at": "2027-01-15T07:30:00",
+      "capacity": 12,
+      "fixed_cost": 1500000,
+      "per_person_cost": 200000,
+      "status": "open",
+      "locked": false,
+      "snapshot": null
+    }
+  },
+  "bookings": {}
+}

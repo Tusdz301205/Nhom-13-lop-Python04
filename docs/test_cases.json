@@ -1,0 +1,130 @@
+[
+  {
+    "id": "TC01",
+    "chức_năng": "Đăng nhập",
+    "input": "admin, mật khẩu đúng",
+    "expected": "Admin",
+    "actual": "Admin",
+    "status": "PASS"
+  },
+  {
+    "id": "TC02",
+    "chức_năng": "Trùng mã",
+    "input": "Thêm lại T-HUE",
+    "expected": "Mã tour đã tồn tại.",
+    "actual": "Mã tour đã tồn tại.",
+    "status": "PASS"
+  },
+  {
+    "id": "TC03",
+    "chức_năng": "Thời lượng",
+    "input": "3 ngày, lịch chỉ có 2",
+    "expected": "Lịch trình phải đủ số ngày của tour.",
+    "actual": "Lịch trình phải đủ số ngày của tour.",
+    "status": "PASS"
+  },
+  {
+    "id": "TC04",
+    "chức_năng": "Tìm kiếm",
+    "input": "Huế, đúng ngày, 700.000–800.000",
+    "expected": "['HUE01']",
+    "actual": "['HUE01']",
+    "status": "PASS"
+  },
+  {
+    "id": "TC05",
+    "chức_năng": "Phân quyền",
+    "input": "User mở bán",
+    "expected": "Tài khoản chưa đăng nhập hoặc không có quyền thực hiện.",
+    "actual": "Tài khoản chưa đăng nhập hoặc không có quyền thực hiện.",
+    "status": "PASS"
+  },
+  {
+    "id": "TC06",
+    "chức_năng": "Chốt giá",
+    "input": "2 vé + 2 bữa + 1 xe",
+    "expected": "1580000",
+    "actual": "1580000",
+    "status": "PASS"
+  },
+  {
+    "id": "TC07",
+    "chức_năng": "Đọc lại file",
+    "input": "Mở lại D01",
+    "expected": "1580000",
+    "actual": "1580000",
+    "status": "PASS"
+  },
+  {
+    "id": "TC08",
+    "chức_năng": "Sức chứa",
+    "input": "Thêm một khách vào đợt đầy",
+    "expected": "Không đủ chỗ.",
+    "actual": "Không đủ chỗ.",
+    "status": "PASS"
+  },
+  {
+    "id": "TC09",
+    "chức_năng": "Chờ duyệt",
+    "input": "D01 đang chờ hủy",
+    "expected": "0",
+    "actual": "0",
+    "status": "PASS"
+  },
+  {
+    "id": "TC10",
+    "chức_năng": "Doanh thu dự kiến",
+    "input": "Một đơn còn hiệu lực",
+    "expected": "1580000",
+    "actual": "1580000",
+    "status": "PASS"
+  },
+  {
+    "id": "TC11",
+    "chức_năng": "Tỷ lệ lấp đầy",
+    "input": "2 khách / 2 chỗ",
+    "expected": "1.0",
+    "actual": "1.0",
+    "status": "PASS"
+  },
+  {
+    "id": "TC12",
+    "chức_năng": "Giải phóng chỗ",
+    "input": "Duyệt hủy D01",
+    "expected": "2",
+    "actual": "2",
+    "status": "PASS"
+  },
+  {
+    "id": "TC13",
+    "chức_năng": "Giữ khóa",
+    "input": "Hủy đơn cuối",
+    "expected": "True",
+    "actual": "True",
+    "status": "PASS"
+  },
+  {
+    "id": "TC14",
+    "chức_năng": "Loại đơn hủy",
+    "input": "D01 đã hủy",
+    "expected": "0",
+    "actual": "0",
+    "status": "PASS"
+  },
+  {
+    "id": "TC15",
+    "chức_năng": "Đóng bán",
+    "input": "Đăng ký HUE01",
+    "expected": "Tour hoặc đợt chưa mở bán.",
+    "actual": "Tour hoặc đợt chưa mở bán.",
+    "status": "PASS"
+  },
+  {
+    "id": "TC16",
+    "chức_năng": "Tệp lỗi",
+    "input": "JSON chỉ có dấu {",
+    "expected": "True",
+    "actual": "True",
+    "status": "PASS"
+  }
+]

@@ -22,3 +22,7 @@ venv/
 # System
 .DS_Store
 Thumbs.db
+
+# Local application state
+data/
+.report-qa/

@@ -1,0 +1,87 @@
+"""Chạy từ gốc repo bằng python -m tests.progress_demo và ghi minh chứng có thể tái lập."""
+import json
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+from auth import Session
+from demo import load_demo
+from service import TourService
+from storage import JsonStore, StorageError
+
+
+def run(directory):
+    results = []
+    def check(label, inputs, expected, operation):
+        try:
+            value = operation()
+            ok = value == expected
+        except Exception as exc:
+            value, ok = str(exc), False
+        results.append(dict(id=f"TC{len(results) + 1:02}", chức_năng=label, input=inputs,
+                            expected=str(expected), actual=str(value), status="PASS" if ok else "FAIL"))
+
+    def rejected(operation):
+        try:
+            operation()
+        except (ValueError, PermissionError) as exc:
+            return str(exc)
+        return "Đã chấp nhận"
+
+    accounts = Session(directory / "accounts.json")
+    accounts.setup_admin("admin", "matkhau-test")
+    check("Đăng nhập", "admin, mật khẩu đúng", "Admin", lambda: accounts.login("admin", "matkhau-test"))
+    accounts.create_user("nv", "matkhau-test")
+    load_demo(directory)
+    store = JsonStore(directory / "tours.json")
+    service = TourService(store, accounts)
+    tour = store.read()["tours"]["T-HUE"]
+    check("Trùng mã", "Thêm lại T-HUE", "Mã tour đã tồn tại.", lambda: rejected(lambda: service.create_tour(**tour)))
+    check("Thời lượng", "3 ngày, lịch chỉ có 2", "Lịch trình phải đủ số ngày của tour.",
+          lambda: rejected(lambda: service.create_tour(**dict(tour, code="T2", days=3))))
+    check("Tìm kiếm", "Huế, đúng ngày, 700.000–800.000", ["HUE01"], lambda: [
+        d["code"] for d in service.search(store.read()["departures"]["HUE01"]["starts_at"][:10], "Huế", 700000, 800000)])
+    contact = dict(name="Người liên hệ mẫu", email="demo@example.org", phone="0900000000")
+    people = [dict(name="Khách A", birth_date="1990-01-01"),
+              dict(name="Khách B", birth_date=datetime.now().date().isoformat())]
+    service.update_capacity("HUE01", 2)
+    accounts.login("nv", "matkhau-test")
+    check("Phân quyền", "User mở bán", "Tài khoản chưa đăng nhập hoặc không có quyền thực hiện.",
+          lambda: rejected(lambda: service.set_departure_open("HUE01", True)))
+    check("Chốt giá", "2 vé + 2 bữa + 1 xe", 1580000, lambda:
+          service.book("D01", "HUE01", contact, people, ["AN", "XE"])["total"])
+    service = TourService(JsonStore(store.path), accounts)
+    check("Đọc lại file", "Mở lại D01", 1580000, lambda: service.store.read()["bookings"]["D01"]["total"])
+    check("Sức chứa", "Thêm một khách vào đợt đầy", "Không đủ chỗ.",
+          lambda: rejected(lambda: service.book("D02", "HUE01", contact, people[:1])))
+    service.request_cancel("D01", "Đổi kế hoạch")
+    check("Chờ duyệt", "D01 đang chờ hủy", 0, lambda: service.search()[0]["remaining"])
+    accounts.login("admin", "matkhau-test")
+    check("Doanh thu dự kiến", "Một đơn còn hiệu lực", 1580000, lambda: service.statistics()[0]["revenue"])
+    check("Tỷ lệ lấp đầy", "2 khách / 2 chỗ", 1.0, lambda: service.statistics()[0]["occupancy"])
+    service.resolve_cancel("D01", True, "Đã kiểm tra")
+    check("Giải phóng chỗ", "Duyệt hủy D01", 2, lambda: service.search()[0]["remaining"])
+    check("Giữ khóa", "Hủy đơn cuối", True, lambda: store.read()["departures"]["HUE01"]["locked"])
+    check("Loại đơn hủy", "D01 đã hủy", 0, lambda: service.statistics()[0]["revenue"])
+    service.set_departure_open("HUE01", False)
+    check("Đóng bán", "Đăng ký HUE01", "Tour hoặc đợt chưa mở bán.",
+          lambda: rejected(lambda: service.book("D03", "HUE01", contact, people)))
+    broken = JsonStore(directory / "broken.json")
+    broken.path.write_text("{", encoding="utf8")
+    def malformed():
+        try:
+            broken.read()
+        except StorageError:
+            return broken.path.read_text(encoding="utf8") == "{"
+        return False
+    check("Tệp lỗi", "JSON chỉ có dấu {", True, malformed)
+    return results
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as temp:
+        results = run(Path(temp))
+    target = Path(__file__).resolve().parents[1] / "docs" / "test_cases.json"
+    target.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf8")
+    print(f"{sum(r['status'] == 'PASS' for r in results)}/{len(results)} PASS")
+    raise SystemExit(any(r["status"] != "PASS" for r in results))

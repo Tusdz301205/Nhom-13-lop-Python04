@@ -1,0 +1,21 @@
+classDiagram
+    TourService --> JsonStore : giao dịch JSON
+    TourService --> Session : kiểm tra quyền
+    TourService ..> Tour : xác thực thông tin
+    TourService ..> LichTrinh : kiểm tra lịch trình
+    TourService ..> HoatDongLichTrinh : xác thực hoạt động
+    LichTrinh "1" *-- "0..*" HoatDongLichTrinh
+    DatTour "1" *-- "0..*" DichVuDatTour
+    TourApp --> TourService
+    TourApp --> Session
+    TourApp --> DataTable
+    Frame <|-- DataTable
+    Toplevel <|-- Form
+    note for TourService "Tích hợp hiện dùng bản ghi dict cho đợt và đơn. Các model dưới đây còn được giữ để đối chiếu domain."
+    class DiemDen
+    class DotKhoiHanh
+    class DichVu
+    class NguoiDung
+    class HanhKhach
+    class YeuCauHuy
+    class DanhGiaTour

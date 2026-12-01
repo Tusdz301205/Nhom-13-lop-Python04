@@ -1,0 +1,1 @@
+CHƯA CẬP NHẬT lên GitHub. Nhánh làm việc local codex/tien-do-tour-v1 xuất phát từ main tại 2446fd6, trùng mã commit của GitHub khi đối chiếu. Nhóm tạm giữ thay đổi trên máy để rà soát trước khi quyết định push và mở Pull Request.
