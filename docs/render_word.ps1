@@ -11,6 +11,10 @@ try {
     foreach ($toc in $document.TablesOfContents) { $toc.Update() }
     $document.Repaginate()
     $document.Fields.Update() | Out-Null
+    foreach ($field in $document.Fields) { if ($field.Type -eq 12) { $field.Update() | Out-Null } }
+    foreach ($toc in $document.TablesOfContents) { $toc.Update() }
+    foreach ($figures in $document.TablesOfFigures) { $figures.Update() }
+    $document.Repaginate()
     $document.Save()
     $document.ExportAsFixedFormat((Join-Path $qaDir 'report.pdf'), 17)
     $document.Close()

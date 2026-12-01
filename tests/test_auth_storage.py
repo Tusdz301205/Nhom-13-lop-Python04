@@ -84,3 +84,45 @@ class AccountStorageTests(unittest.TestCase):
         self.assertEqual(self.store.read()["departures"]["HUE01"]["tour_code"], "T-HUE")
         with self.assertRaises(ValueError):
             load_demo(self.path)
+
+    def test_account_directory_hides_passwords_and_checks_role(self):
+        self.session.setup_admin("Mai", "matkhau-demo")
+        self.session.login("Mai", "matkhau-demo")
+        self.session.create_user("Lan", "thu-nghiem")
+        self.assertEqual(self.session.list_users(), [
+            {"username": "Mai", "role": "Admin"}, {"username": "Lan", "role": "User"}])
+        self.session.login("Lan", "thu-nghiem")
+        with self.assertRaises(PermissionError):
+            self.session.list_users()
+
+    def test_restore_retains_original_and_backup(self):
+        load_demo(self.path)
+        self.store.update(lambda state: state["departures"]["HUE01"].update(capacity=13))
+        self.store.path.write_bytes(b"broken")
+        original = self.store.restore_backup()
+        self.assertEqual(original.read_bytes(), b"broken")
+        self.assertEqual(self.store.read()["departures"]["HUE01"]["capacity"], 12)
+        self.assertEqual(json.loads(self.store.backup_path.read_text("utf8")), self.store.read())
+
+    def test_restore_refuses_broken_reference(self):
+        load_demo(self.path)
+        state = self.store.read()
+        state["departures"]["HUE01"]["tour_code"] = "MISSING"
+        self.store.backup_path.write_text(json.dumps(state), encoding="utf8")
+        before = self.store.path.read_bytes()
+        with self.assertRaises(StorageError):
+            self.store.restore_backup()
+        self.assertEqual(self.store.path.read_bytes(), before)
+
+    def test_missing_backup(self):
+        with self.assertRaises(StorageError):
+            self.store.restore_backup()
+        self.assertFalse(self.store.path.exists())
+
+    def test_damaged_itinerary_reports_storage_error(self):
+        load_demo(self.path)
+        state = self.store.read()
+        del state["tours"]["T-HUE"]["itinerary"][0]["activities"][0]["start"]
+        self.store.path.write_text(json.dumps(state), encoding="utf8")
+        with self.assertRaisesRegex(StorageError, "start"):
+            self.store.read()

@@ -1,0 +1,1 @@
+PASS - 8 admin screens, staff access, tour, itinerary, departure, preview 1040000, booking, pending revenue, CSV and JSON export, approved cancellation, 12 seats.

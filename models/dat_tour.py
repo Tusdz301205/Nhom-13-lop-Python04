@@ -49,21 +49,31 @@ class DatTour:
         trang_thai: str = CHO_XAC_NHAN,
         han_giu_cho: datetime | None = None,
         danh_sach_dich_vu: Iterable[DichVuDatTour] | None = None,
+        gia_ve_hanh_khach: Iterable[Decimal] | None = None,
+        cho_phep_thieu_ngay: bool = False,
+        cho_phep_thieu_nguoi: bool = False,
     ) -> None:
         self.ma_dat_tour: str = self._kiem_tra_chuoi_bat_buoc(
             ma_dat_tour, "Mã đặt tour"
         )
-        self.ma_nguoi_dung: str = self._kiem_tra_chuoi_bat_buoc(
-            ma_nguoi_dung, "Mã người dùng"
-        )
+        self.ma_nguoi_dung = (None if ma_nguoi_dung is None and cho_phep_thieu_nguoi
+                              else self._kiem_tra_chuoi_bat_buoc(ma_nguoi_dung, "Mã người dùng"))
         self.ma_dot_khoi_hanh: str = self._kiem_tra_chuoi_bat_buoc(
             ma_dot_khoi_hanh, "Mã đợt khởi hành"
         )
-        self.ngay_dat: datetime = self._kiem_tra_ngay_gio(ngay_dat, "Ngày đặt")
+        self.ngay_dat = (None if ngay_dat is None and cho_phep_thieu_ngay
+                         else self._kiem_tra_ngay_gio(ngay_dat, "Ngày đặt"))
         self.so_nguoi: int = self._kiem_tra_so_nguoi(so_nguoi)
-        self.don_gia_da_chot: Decimal = self._kiem_tra_so_tien(
-            don_gia_da_chot, "Đơn giá đã chốt"
-        )
+        if gia_ve_hanh_khach is not None and don_gia_da_chot == Decimal("0"):
+            self.don_gia_da_chot = Decimal("0")
+        else:
+            self.don_gia_da_chot = self._kiem_tra_so_tien(don_gia_da_chot, "Đơn giá đã chốt")
+        self._gia_ve_hanh_khach = None
+        if gia_ve_hanh_khach is not None:
+            fares = tuple(gia_ve_hanh_khach)
+            if len(fares) != so_nguoi or any(not isinstance(v, Decimal) or not v.is_finite() or v < 0 for v in fares):
+                raise ValueError("Giá vé phải tương ứng từng hành khách và không âm.")
+            self._gia_ve_hanh_khach = fares
         self.trang_thai: str = self._kiem_tra_trang_thai(trang_thai)
         # Giữ trường cũ; chưa có logic giữ chỗ theo thời gian (chính sách chưa chốt).
         self.han_giu_cho: datetime | None = (
@@ -184,7 +194,8 @@ class DatTour:
 
     def tinh_tong_tien(self) -> Decimal:
         """so_nguoi × don_gia_da_chot + tổng thành tiền các dịch vụ đã chọn."""
-        tien_tour = Decimal(self.so_nguoi) * self.don_gia_da_chot
+        tien_tour = (sum(self._gia_ve_hanh_khach, Decimal("0")) if self._gia_ve_hanh_khach is not None
+                     else Decimal(self.so_nguoi) * self.don_gia_da_chot)
         tien_dich_vu = sum(
             (chi_tiet.tinh_thanh_tien() for chi_tiet in self._danh_sach_dich_vu),
             Decimal("0"),

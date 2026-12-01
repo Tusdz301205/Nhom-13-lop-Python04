@@ -1,26 +1,10 @@
-# Phân công công việc – Nhóm 13
+# Quản lý Tour và Lịch trình Du lịch
 
-## Phạm Bảo Ngọc
-- `NguoiDung` – Quản lý thông tin và vai trò người dùng
-- `HanhKhach` – Quản lý thông tin hành khách
-- `YeuCauHuy` – Quản lý yêu cầu hủy đăng ký tour
-- `DanhGiaTour` – Quản lý đánh giá, nhận xét tour
+Ứng dụng desktop của Nhóm 13, lớp Python04, đề tài 19. Admin quản lý tour, lịch trình, sức chứa và báo cáo. Nhân viên tra cứu từng đợt khởi hành, đăng ký khách, bổ sung dịch vụ và lập yêu cầu hủy. Doanh thu và chi phí trong ứng dụng là các giá trị dự kiến.
 
-## Trang Trung Tiến
-- `DatTour` – Quản lý đơn đăng ký tour
-- `DotKhoiHanh` – Quản lý đợt khởi hành, sức chứa và giá
-- `DichVu` – Quản lý các dịch vụ du lịch
-- `DichVuDatTour` – Quản lý dịch vụ được chọn trong đơn đặt tour
+## Cài đặt trên Windows
 
-## Hồ Ngọc Tú
-- `Tour` – Quản lý thông tin tour
-- `DiemDen` – Quản lý thông tin điểm đến
-- `LichTrinh` – Quản lý lịch trình của tour
-- `HoatDongLichTrinh` – Quản lý hoạt động trong lịch trình
-
-## Chạy bản tiến độ
-
-Dùng Python 3.12 có Tkinter. Tại thư mục chứa `main.py`, chạy các lệnh sau trong PowerShell.
+Cần Python 3.12 có Tkinter và thư viện chọn ngày tkcalendar. Từ thư mục chứa `main.py`, chạy trong PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -29,37 +13,54 @@ python -m venv .venv
 .\.venv\Scripts\python main.py
 ```
 
-Lần đầu mở ứng dụng, tự đặt tên và mật khẩu Admin (tối thiểu 8 ký tự). Admin dùng **Tạo nhân viên** để thêm tài khoản User. Có thể chạy ngay `main.py` để bắt đầu với danh mục trống. Hai lệnh `demo.py` và `main.py` cùng chấp nhận `--data-dir THU_MUC` để chọn bộ dữ liệu riêng. Trình nạp mẫu từ chối ghi vào kho đã có nghiệp vụ.
+`demo.py` nạp tour Huế hai ngày vào kho nghiệp vụ trống và đặt đợt khởi hành vào tương lai. Để bắt đầu với danh mục trống, chạy thẳng `main.py`. Cả hai lệnh nhận tùy chọn `--data-dir THU_MUC`. Ở lần mở đầu tiên, nhập tên và mật khẩu ít nhất 8 ký tự để tạo tài khoản Admin. Để thử vai trò User, tạo một tài khoản nhân viên ở màn hình tài khoản rồi đăng xuất và đăng nhập lại.
 
-### Thử một đơn đăng ký
+## Thử quy trình đặt tour
 
-1. Ở **Tour và lịch trình**, nhấp đúp tour Huế để xem hai ngày, giờ hoạt động và sơ đồ tuyến. Admin có thể tạo tour ngừng kinh doanh, khai báo lịch và bảng giá rồi kích hoạt tour.
-2. Chọn **Đợt khởi hành · Tìm kiếm**, tìm Huế và chọn đợt HUE01. Với đợt tự tạo, Admin cần mở bán trước. Giá tham chiếu dùng để lọc là mức vé cao nhất trong bảng giá theo tuổi, chưa cộng dịch vụ.
-3. Chọn **Đăng ký khách**, nhập mã đơn mới, tên liên hệ, email và số điện thoại. Chẳng hạn nhập danh sách khách `[{"name":"Khách mẫu","birth_date":"1995-05-10"}]` và mã dịch vụ `["AN","XE"]`. Với dữ liệu mẫu, một vé người lớn 750.000 đồng, một bữa ăn 90.000 đồng và một lần đón riêng 200.000 đồng cho giá trị đơn **1.040.000 đồng**. Bảng giá này chỉ là dữ liệu minh họa.
-4. Đóng và mở lại ứng dụng. Xem tổng tiền và dịch vụ ở **Chi tiết đơn**. Sau khi nhân viên yêu cầu hủy, đối chiếu số chỗ và doanh thu trước/sau khi Admin duyệt hủy.
-5. Admin mở **Thống kê dự kiến** để xem hoặc xuất số liệu. Ngày dùng giờ địa phương. Doanh thu dự kiến là tổng giá trị đơn còn hiệu lực.
+1. Mở mục lịch trình để xem hai ngày của tour Huế. Treeview hiển thị hoạt động theo ngày và giờ. Canvas thể hiện thứ tự các điểm dừng.
+2. Mở danh sách đợt khởi hành. Lọc theo Huế để tìm HUE01 với 12 chỗ. Cột giá và bộ lọc sử dụng **giá vé người lớn** trước khi cộng dịch vụ.
+3. Chọn HUE01 và nhập người liên hệ. Thêm một hành khách người lớn và chọn dịch vụ bữa trưa, đón riêng. Với chính sách mẫu, giá vé 750.000 đồng cộng 90.000 đồng tiền ăn và 200.000 đồng tiền xe cho **tổng giá trị 1.040.000 đồng**. Kiểm tra báo giá rồi xác nhận đăng ký.
+4. Mở đơn vừa tạo để kiểm tra hành khách và dịch vụ. Thoát và mở lại ứng dụng với cùng thư mục dữ liệu để xem đơn đã lưu.
+5. Nhân viên gửi yêu cầu hủy. Trước khi Admin duyệt, đợt vẫn còn 11 chỗ và báo cáo tính cả giá trị đơn. Khi Admin duyệt, đợt trở lại 12 chỗ, đơn còn trong lịch sử và doanh thu dự kiến của đơn đó về 0.
 
-### Dữ liệu và kiểm thử
+Với tour tự tạo, Admin có thể lưu bản nháp, khai báo đủ lịch trình và đánh dấu một nhóm giá người lớn trước khi kích hoạt. Mỗi đợt mới mặc định đóng bán. Admin chọn danh sách dịch vụ áp dụng, khai báo sức chứa và mở bán trước khi nhận khách. Đơn đầu tiên chốt chính sách giá, dịch vụ và lịch trình cho đợt.
 
-`data/accounts.json` lưu tài khoản với salt ngẫu nhiên và mã băm PBKDF2. `data/tours.json` lưu tour, đợt, đơn cùng các bản giá chốt. Dữ liệu vận hành và file sao lưu nằm ngoài Git. Khi cần khôi phục, đóng các phiên ứng dụng, giữ bản sao của tệp bị lỗi rồi chép tệp cùng tên có đuôi `.json.bak` về `.json`. Bản sao lưu chứa phiên bản trước lần ghi gần nhất. Nguồn mẫu có thể tái tạo tại `examples/tours.json`.
+## Mã nguồn và dữ liệu
+
+| Thành phần | Vai trò |
+| --- | --- |
+| `main.py`, `gui/` | Khởi động Tkinter, điều hướng và các biểu mẫu theo vai trò |
+| `service.py`, `services/` | API ứng dụng, nghiệp vụ tour, đợt, báo giá, đặt chỗ, hủy và thống kê |
+| `models/`, `repositories.py` | Các lớp miền nghiệp vụ và phép ánh xạ bản ghi với đối tượng |
+| `auth.py`, `account_repository.py` | Xác thực, phân quyền và truy xuất tài khoản |
+| `storage.py`, `json_schema.py`, `restore.py` | Ghi JSON dưới khóa, kiểm tra cấu trúc và liên kết, khôi phục bản sao |
+| `examples/tours.json`, `demo.py` | Chính sách giá và dịch vụ minh họa, nạp dữ liệu mẫu |
+| `tests/`, `docs/evidence/` | Kiểm thử và bằng chứng lần chạy của bản tiến độ |
+
+`data/tours.json` lưu tour, đợt và đơn. `data/accounts.json` lưu tài khoản và mã băm PBKDF2 có salt. Dữ liệu vận hành nằm ngoài Git. Tệp V1 tiếp tục dùng được. Với bảng giá V1 chưa có cờ `is_adult`, ứng dụng đọc giá nhóm chứa tuổi 18. Nếu không thể xác định giá, đợt vẫn xuất hiện khi xem toàn bộ và sẽ bị loại khi lọc theo khoảng giá. Với dữ liệu mới, Admin chọn nhóm người lớn của từng tour.
+
+Sau mỗi lần cập nhật một tệp đã tồn tại, bản trước lần ghi nằm ở tệp cùng tên có đuôi `.json.bak`. Để phục hồi **dữ liệu nghiệp vụ** từ bản này, đóng ứng dụng rồi chạy lệnh bên dưới. Công cụ kiểm tra bản sao, giữ lại nội dung tệp hiện tại ở một tệp riêng và in đường dẫn sau khi hoàn tất.
+
+```powershell
+.\.venv\Scripts\python restore.py --data-dir data
+```
+
+## Kiểm thử và hồ sơ tiến độ
 
 ```powershell
 .\.venv\Scripts\python -m unittest discover -s tests -v
 .\.venv\Scripts\python -m tests.progress_demo
+.\.venv\Scripts\python -m tests.gui_progress
 ```
 
-Lệnh thứ hai chạy bằng thư mục tạm và tái tạo bảng `docs/test_cases.json`. Bằng chứng của lần kiểm tra tiến độ được lưu trong `docs/evidence/`. Dữ liệu mẫu và giá minh họa do nhóm có thể điều chỉnh. Giao diện chọn ngày sử dụng [tkcalendar](https://github.com/j4321/tkcalendar).
+Các kiểm thử nghiệp vụ dùng dữ liệu riêng. Lệnh thứ hai tái tạo bảng [kết quả tích hợp](docs/test_cases.json). Lệnh thứ ba mở các cửa sổ Tkinter thật và thực hiện luồng đăng ký, báo giá, duyệt hủy trên kho tạm. Chi tiết phiên bản nằm trong [danh sách thay đổi](docs/thay_doi_ban_nang_cap.md). Nhóm có thể xem [báo cáo Word](docs/Bao_cao_tien_do_Nhom13.docx), [hiện trạng dự án](docs/hien_trang_du_an.md), [sơ đồ lớp](docs/uml_he_thong.mmd) và [đối chiếu các model](docs/doi_chieu_model.md).
 
-### Cập nhật GitHub sau khi nhóm duyệt
+## Phân công lớp ban đầu
 
-Bản tiến độ được chuẩn bị trên nhánh `codex/tien-do-tour-v1` từ commit `2446fd6`. Đối chiếu trạng thái và thay đổi của nhánh trước khi xuất bản.
+| Thành viên | Các Class được phân công |
+| --- | --- |
+| Hồ Ngọc Tú | Tour, DiemDen, LichTrinh, HoatDongLichTrinh |
+| Trang Trung Tiến | DatTour, DotKhoiHanh, DichVu, DichVuDatTour |
+| Phạm Bảo Ngọc | NguoiDung, HanhKhach, YeuCauHuy, DanhGiaTour |
 
-```powershell
-git status --short --branch
-git remote -v
-git fetch origin
-git log --oneline --left-right origin/main...HEAD
-git diff --stat origin/main...HEAD
-```
-
-Khi nhóm quyết định gửi, chạy `git push -u origin codex/tien-do-tour-v1`, rồi mở Pull Request với nhánh đích `main`. Nếu `main` có thay đổi mới, tích hợp thay đổi đó trên nhánh làm việc và chạy lại kiểm thử trước khi đề nghị merge.
+Bản tiến độ được giữ trên nhánh local `codex/tien-do-tour-v1`. Khi nhóm duyệt việc chia sẻ, có thể đối chiếu `git diff main...HEAD` và mở Pull Request từ nhánh chức năng. Các phần còn lại trước cuối kỳ gồm API/Crawl lưu JSON, đóng gói và kiểm thử bản phân phối trên máy khác.

@@ -75,6 +75,27 @@ def run(directory):
             return broken.path.read_text(encoding="utf8") == "{"
         return False
     check("Tệp lỗi", "JSON chỉ có dấu {", True, malformed)
+    # Đợt thứ hai dùng chính sách mới. Đợt đầu tiên vẫn giữ giá đã khóa.
+    tour["price_bands"][0]["price"] = 900000
+    tour["price_bands"][1]["price"] = 710000
+    service.save_tour(**tour)
+    start = store.read()["departures"]["HUE01"]["starts_at"]
+    service.create_departure("HUE02", "T-HUE", start, 4, service_codes=["AN"])
+    service.set_departure_open("HUE02", True)
+    check("Giá người lớn", "Trẻ em 900.000, người lớn 710.000", ["HUE02"],
+          lambda: [r["code"] for r in service.search(destination="Huế", min_price=710000, max_price=710000)])
+    check("Giá đợt đã khóa", "Sau khi sửa giá tour và hủy hết đơn", 750000,
+          lambda: next(r["price"] for r in service.search() if r["code"] == "HUE01"))
+    quote = service.quote("HUE02", people[:1], ["AN"])
+    check("Xem trước giá", "1 vé người lớn 710.000 + 1 bữa ăn", 800000, lambda: quote["total"])
+    check("Giữ chỗ sau xác nhận", "Chỉ xem trước, chưa ghi đơn", 4,
+          lambda: next(r["remaining"] for r in service.search() if r["code"] == "HUE02"))
+    check("Dịch vụ của đợt", "HUE02 chỉ áp dụng bữa ăn", ["AN"],
+          lambda: [s["code"] for r in service.search() if r["code"] == "HUE02" for s in r["services"]])
+    check("Xác nhận báo giá", "D04 cùng hành khách và dịch vụ", quote["total"],
+          lambda: service.book("D04", "HUE02", contact, people[:1], ["AN"], expected_quote=quote)["total"])
+    check("Phục hồi", "Khôi phục phiên bản ngay trước D04", True,
+          lambda: store.restore_backup() is not None and "D04" not in store.read()["bookings"])
     return results
 
 

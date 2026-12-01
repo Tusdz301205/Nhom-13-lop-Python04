@@ -1,9 +1,12 @@
-"""Kho JSON cho ứng dụng desktop. Các lần cập nhật đọc lại dữ liệu dưới khóa hệ điều hành."""
+"""Đọc/ghi JSON và phục hồi bản sao gần nhất dưới khóa hệ điều hành."""
 import json
 import os
+import shutil
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+
+from json_schema import validate_travel_data
 
 
 class StorageError(ValueError):
@@ -15,6 +18,10 @@ class JsonStore:
         self.path = Path(path)
         self.collections = tuple(collections)
 
+    @property
+    def backup_path(self):
+        return self.path.with_suffix(".json.bak")
+
     def _validate(self, data):
         if not isinstance(data, dict) or set(data) != set(self.collections):
             raise StorageError(f"{self.path.name}: cấu trúc dữ liệu không hợp lệ.")
@@ -22,16 +29,35 @@ class JsonStore:
             records = data[name]
             if not isinstance(records, dict) or not all(isinstance(v, dict) for v in records.values()):
                 raise StorageError(f"{self.path.name}: danh mục {name} bị lỗi.")
+        if self.collections == ("tours", "departures", "bookings"):
+            for name in self.collections:
+                for code, record in data[name].items():
+                    if code != record.get("code"):
+                        raise StorageError(f"Mã {code} trong {name} khác với mã bản ghi.")
+            for name, parent, field in (("departures", "tours", "tour_code"),
+                                        ("bookings", "departures", "departure_code")):
+                for code, record in data[name].items():
+                    key = record.get(field)
+                    if not isinstance(key, str) or key not in data[parent]:
+                        raise StorageError(f"Bản ghi {code} thiếu liên kết {field} hợp lệ.")
+            try:
+                validate_travel_data(data)
+            except ValueError as exc:
+                raise StorageError(f"{self.path.name}: {exc}") from exc
         return data
+
+    def _read_path(self, path):
+        with path.open(encoding="utf-8-sig") as stream:
+            try:
+                return self._validate(json.load(stream))
+            except (UnicodeError, json.JSONDecodeError) as exc:
+                raise StorageError(f"{path.name} rỗng hoặc sai định dạng JSON. Hãy kiểm tra bản sao lưu.") from exc
 
     def read(self):
         try:
-            with self.path.open(encoding="utf-8-sig") as stream:
-                return self._validate(json.load(stream))
+            return self._read_path(self.path)
         except FileNotFoundError:
             return {name: {} for name in self.collections}
-        except (UnicodeError, json.JSONDecodeError) as exc:
-            raise StorageError(f"{self.path.name} rỗng hoặc sai định dạng JSON. Hãy kiểm tra bản sao lưu.") from exc
         except OSError as exc:
             raise StorageError(f"Không đọc được {self.path.name}: {exc}") from exc
 
@@ -46,7 +72,6 @@ class JsonStore:
             else:
                 import fcntl
                 fcntl.flock(handle, fcntl.LOCK_EX)
-            # Đóng handle sẽ nhả khóa, kể cả khi callback ném ngoại lệ.
             yield
 
     def _replace(self, path, data):
@@ -70,13 +95,31 @@ class JsonStore:
                 result = operation(data)
                 self._validate(data)
                 if self.path.exists():
-                    self._replace(self.path.with_suffix(".json.bak"), self.read())
+                    self._replace(self.backup_path, self.read())
                 self._replace(self.path, data)
                 return result
         except PermissionError as exc:
-            # PermissionError từ phân quyền nghiệp vụ cũng có thể đến từ callback.
             if exc.filename is None:
                 raise
             raise StorageError(f"Không có quyền ghi {self.path.name}.") from exc
         except OSError as exc:
             raise StorageError(f"Không thể cập nhật {self.path.name}: {exc}") from exc
+
+    def restore_backup(self):
+        """Phục hồi dưới khóa ghi, giữ cả bản .bak và nội dung gốc (kể cả JSON lỗi)."""
+        previous = None
+        try:
+            with self._lock():
+                restored = self._read_path(self.backup_path)
+                if self.path.exists():
+                    with self.path.open("rb") as source, tempfile.NamedTemporaryFile(
+                        dir=self.path.parent, prefix=self.path.name + ".before-restore-", delete=False
+                    ) as saved:
+                        previous = Path(saved.name)
+                        shutil.copyfileobj(source, saved)
+                        saved.flush()
+                        os.fsync(saved.fileno())
+                self._replace(self.path, restored)
+                return previous
+        except OSError as exc:
+            raise StorageError(f"Không thể phục hồi {self.path.name}: {exc}") from exc

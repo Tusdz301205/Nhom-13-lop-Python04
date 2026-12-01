@@ -9,11 +9,13 @@
         {
           "min_age": 0,
           "max_age": 11,
+          "is_adult": false,
           "price": 450000
         },
         {
           "min_age": 12,
           "max_age": 130,
+          "is_adult": true,
           "price": 750000
         }
       ],

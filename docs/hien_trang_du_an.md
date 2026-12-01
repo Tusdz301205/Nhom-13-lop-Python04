@@ -1,56 +1,35 @@
-# Hiện trạng đồ án Python Nhóm 13
+# Hiện trạng hệ thống quản lý Tour và Lịch trình Du lịch
 
-**Lớp Python04 · Đề tài 19 · Hệ thống quản lý Tour và Lịch trình Du lịch**
+**Nhóm 13 · Python04 · Đề tài 19 · Bản nâng cấp tháng 12/2026**
 
-Bản tiến độ là ứng dụng desktop dùng Python và Tkinter để quản lý tour, đợt khởi hành và đơn đăng ký cho doanh nghiệp du lịch. Dữ liệu lưu trên máy dưới dạng JSON. Tài liệu mô tả mã nguồn tại commit local `ed0f9c1` trên nhánh `codex/tien-do-tour-v1`. Bản tiến độ đang được giữ trên máy để nhóm rà soát trước khi cập nhật GitHub.
+Ứng dụng Tkinter phục vụ nhân viên điều hành tại doanh nghiệp du lịch. Admin xây dựng lịch trình, thiết lập giá và mở đợt khởi hành. Nhân viên tìm chuyến, báo giá và lập đơn. Thông tin giữ chỗ, giá đã chốt và trạng thái hủy được lưu trên máy bằng JSON.
 
-## Chức năng hiện có
+## Những việc người dùng có thể làm
 
-| Chức năng | Cách hoạt động trong bản tiến độ |
+| Công việc | Kết quả và điều kiện |
 | --- | --- |
-| Tài khoản và phân quyền | Lần chạy đầu cho phép tạo Admin. Admin tạo tài khoản nhân viên (User). Cả hai vai trò có thể đăng nhập, đăng xuất và đổi mật khẩu. Các thao tác nghiệp vụ kiểm tra quyền theo vai trò. |
-| Tour và lịch trình | Admin thêm, sửa, xóa tour chưa có đợt khởi hành và bật hoặc ngừng kinh doanh. Khi kích hoạt, tour phải có bảng giá và đủ số ngày theo thời lượng. Các ngày đánh số liên tục, có hoạt động và các hoạt động cùng ngày không được trùng giờ. |
-| Đợt khởi hành | Admin tạo đợt, mở hoặc đóng bán, thay đổi sức chứa và hủy đợt trước giờ khởi hành. Đợt mới ở trạng thái đóng bán. Sức chứa phải ít nhất bằng số hành khách đang chiếm chỗ. |
-| Đăng ký và tính giá | Admin và nhân viên có thể xác nhận đơn khi tour hoạt động, đợt mở bán, còn chỗ và chưa khởi hành. Giá vé dựa trên tuổi của từng khách vào ngày khởi hành. Dịch vụ tính theo người hoặc theo đơn. Khi xác nhận đơn đầu tiên, đợt lưu bản chốt lịch trình, bảng giá và dịch vụ để dùng cho các đơn sau. |
-| Điều chỉnh và hủy đơn | Admin và nhân viên có thể bổ sung khách hoặc dịch vụ vào đơn đủ điều kiện. Admin có thể giảm khách hoặc dịch vụ, kèm lý do. Đơn chờ duyệt hủy vẫn giữ chỗ và được tính vào doanh thu dự kiến. Khi Admin duyệt hủy, hệ thống giải phóng chỗ và lưu lịch sử. Hủy cả đợt sẽ hủy các đơn còn hiệu lực của đợt đó. |
-| Tìm kiếm đợt khởi hành | Lọc đồng thời theo ngày, điểm đến và khoảng giá. Mỗi dòng hiển thị một đợt cùng thông tin tour, chỗ còn và trạng thái. Giá tham chiếu là mức vé cao nhất trong bảng giá theo tuổi của đợt, chưa cộng dịch vụ. |
-| Thống kê và xuất số liệu | Admin xem số khách, sức chứa, tỷ lệ lấp đầy, doanh thu dự kiến và chi phí dự kiến theo đợt. Giao diện lọc theo tháng khởi hành và xuất CSV hoặc JSON. Tầng nghiệp vụ hỗ trợ thêm lọc theo ngày. |
+| Bắt đầu phiên làm việc | Khi kho tài khoản trống, ứng dụng cho tạo Admin đầu tiên. Admin tạo nhân viên. Hai vai trò đăng nhập, đổi mật khẩu và đăng xuất. Danh sách tài khoản chỉ dành cho Admin. |
+| Chuẩn bị tour | Admin thêm, xem, sửa và xóa tour chưa có đợt. Tour có thể lưu nháp. Trước khi kích hoạt, hệ thống kiểm tra bảng giá, số ngày liên tục và thời gian hoạt động trong từng ngày. |
+| Tổ chức đợt khởi hành | Admin chọn tour, giờ đi, sức chứa, dịch vụ áp dụng và chi phí dự kiến. Đợt mới ở trạng thái đóng bán. Ngừng kinh doanh tour sẽ đóng các đợt đang mở. Khi kích hoạt lại tour, Admin mở bán từng đợt. |
+| Tìm và báo giá | Kết quả là từng đợt khởi hành, có số chỗ còn, trạng thái và giá người lớn. Nhân viên có thể kết hợp ngày đi, điểm đến và giới hạn giá. Báo giá chi tiết tính theo tuổi tại ngày khởi hành và danh sách dịch vụ. |
+| Xác nhận và điều chỉnh đơn | Người liên hệ có thể khác hành khách. Mỗi khách chiếm một chỗ. Đơn đầu tiên chốt chính sách của đợt. Có thể bổ sung người hoặc dịch vụ trong điều kiện cho phép. Giảm người hoặc dịch vụ cần quyền Admin và lý do. |
+| Giải quyết yêu cầu hủy | Đơn chờ hủy vẫn giữ chỗ và được tính doanh thu. Admin duyệt trước giờ đi sẽ giải phóng chỗ. Có thể từ chối yêu cầu hoặc hủy đồng bộ cả đợt. Lịch sử và bản chốt vẫn được lưu. |
+| Xem hiệu quả kinh doanh | Thống kê của Admin dùng ngày hoặc tháng khởi hành. Tỷ lệ lấp đầy bằng số khách trong đơn hiệu lực chia sức chứa. Chi phí dự kiến gồm chi phí cố định cộng chi phí mỗi khách. Có thể xuất dữ liệu tổng hợp sang CSV hoặc JSON. |
 
-Giao diện có các tab **Tour và lịch trình**, **Đợt khởi hành · Tìm kiếm**, **Đơn đăng ký · Yêu cầu hủy** và **Thống kê dự kiến** dành cho Admin. Cửa sổ lịch trình dùng Treeview để hiển thị hoạt động và Canvas để vẽ thứ tự các điểm tham quan. DateEntry hỗ trợ chọn ngày. Các biểu mẫu lịch trình, bảng giá, dịch vụ và danh sách khách hiện nhập qua ô JSON. [Ảnh màn hình tour](evidence/gui_tours.png) · [Ảnh màn hình đợt khởi hành](evidence/gui_departures.png) · [Ảnh lịch trình](evidence/gui_itinerary.png)
+## Lớp nghiệp vụ và dữ liệu
 
-## Mã nguồn và dữ liệu
+`TourService` duy trì các phương thức mà ứng dụng và kiểm thử V1 đang gọi. Mã thực hiện được tách sang các module lịch trình, danh mục, đợt, đăng ký và báo cáo. `DomainMapper` ánh xạ bản ghi thành đối tượng để `DotKhoiHanh` kiểm tra sức chứa và `DatTour` tính tổng vé, dịch vụ. Các lớp và quan hệ cụ thể nằm trong [bảng đối chiếu](doi_chieu_model.md) và [sơ đồ UML](uml_he_thong.mmd).
 
-| Tệp hoặc thư mục | Nội dung |
-| --- | --- |
-| [`main.py`](../main.py), [`gui/`](../gui/) | Điểm khởi động và giao diện Tkinter. |
-| [`service.py`](../service.py) | Kiểm tra ràng buộc nghiệp vụ, xử lý đăng ký, tính giá, tìm kiếm và thống kê. |
-| [`auth.py`](../auth.py), [`storage.py`](../storage.py), [`config.py`](../config.py) | Quản lý phiên đăng nhập, đọc ghi JSON và đặt cấu hình ứng dụng. |
-| [`models/`](../models/) | 12 lớp nghiệp vụ đã phân công. Luồng tích hợp dùng `Tour`, `LichTrinh`, `HoatDongLichTrinh` và `NguoiDung` để xác thực dữ liệu. Đợt và đơn được xử lý qua bản ghi JSON tại tầng nghiệp vụ. |
-| [`demo.py`](../demo.py), [`examples/tours.json`](../examples/tours.json) | Khởi tạo dữ liệu mẫu trong kho trống. Mẫu gồm tour hai ngày ở Huế, đợt `HUE01` có 12 chỗ và hai dịch vụ. Khi nạp mẫu, đợt được đặt vào một ngày trong tương lai. |
-| [`tests/`](../tests/) | Kiểm thử mô hình, nghiệp vụ, tài khoản, đọc ghi JSON và kịch bản tích hợp. |
+- `data/accounts.json` lưu tên đăng nhập, vai trò và mã băm PBKDF2 có salt. `data/tours.json` lưu tour, đợt và đơn. `JsonStore` đọc lại trạng thái dưới khóa ghi, kiểm tra cấu trúc và liên kết rồi thay tệp chính bằng tệp tạm đã ghi xong.
+- Trên dữ liệu mới, Admin chỉ định một nhóm tuổi làm giá tham chiếu người lớn. Với dữ liệu V1 thiếu dấu này, hệ thống dùng nhóm chứa tuổi 18 khi có. Giá vé trên đơn và chính sách trong bản chốt cũ tiếp tục được giữ sau khi mở lại.
+- Tệp `.json.bak` chứa phiên bản ngay trước lần cập nhật gần nhất. Công cụ `restore.py` kiểm tra bản sao và giữ riêng tệp hiện tại trước khi phục hồi kho nghiệp vụ. [Hướng dẫn chạy và khôi phục](../README.md)
 
-`data/tours.json` được tạo khi có dữ liệu nghiệp vụ và chứa ba nhóm `tours`, `departures`, `bookings`. `data/accounts.json` được tạo khi khởi tạo Admin và lưu mật khẩu bằng mã băm PBKDF2 với salt ngẫu nhiên. Khi ghi, ứng dụng khóa tệp, lưu một bản sao phiên bản trước rồi thay thế tệp chính. [Đối chiếu 12 lớp](doi_chieu_model.md) · [Sơ đồ UML](uml_he_thong.mmd)
+## Minh chứng và giới hạn
 
-## Chạy thử và kiểm thử
+Bộ dữ liệu [tour Huế hai ngày](../examples/tours.json) dùng để thực hành. Một khách người lớn chọn bữa trưa theo người và xe đón theo đơn có tổng giá trị 1.040.000 đồng. Nhóm đã kiểm tra trường hợp giá trẻ em cao hơn giá người lớn để xác nhận bộ lọc chọn đúng nhóm giá. [Bảng kết quả tích hợp](test_cases.json) · [Nhật ký kiểm thử](evidence/unittest.txt)
 
-Dùng Python 3.12 có Tkinter. Chạy trong PowerShell tại thư mục chứa `main.py`.
+Bản nâng cấp có 35 lớp trong năm tầng, so với 19 lớp ở V1. Trên Windows, Python 3.12.10 chạy đạt 100/100 unittest, 23/23 ca tích hợp và kịch bản Tkinter kiểm tra tám màn hình Admin cùng luồng báo giá, đăng ký, yêu cầu hủy và duyệt hủy. [Thay đổi theo tệp và lớp](thay_doi_ban_nang_cap.md) · [Ảnh tổng quan](evidence/upgrade_tong_quan.png) · [Ảnh báo giá](evidence/upgrade_bao_gia.png) · [Tương thích dữ liệu V1](evidence/v1_compatibility.txt)
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python demo.py
-.\.venv\Scripts\python main.py
-```
+Bản hướng dẫn và báo cáo ghi riêng kết quả chạy nghiệp vụ, kiểm thử giao diện, các mục cần kiểm tra trên máy khác và các tính năng cuối kỳ như API/Crawl, đóng gói. [Báo cáo Word](Bao_cao_tien_do_Nhom13.docx)
 
-Sau khi tạo Admin, chọn đợt `HUE01` và đăng ký một hành khách từ 12 tuổi trở lên với hai dịch vụ `AN` và `XE`. Giá trong dữ liệu mẫu là **1.040.000 đồng**, gồm vé 750.000 đồng, bữa trưa 90.000 đồng và đón riêng 200.000 đồng. Trong lần kiểm tra qua giao diện, đợt trở lại đủ 12 chỗ sau khi Admin duyệt hủy đơn. [Hướng dẫn thao tác chi tiết](../README.md)
-
-Lần xác minh của bản tiến độ ghi nhận **80/80 lượt unittest đạt** và **16/16 phép đối chiếu trong kịch bản tích hợp đạt**. Một số tình huống nghiệp vụ được chạy với cả kho trong bộ nhớ và kho JSON. [Nhật ký unittest](evidence/unittest.txt) · [Kết quả tích hợp](test_cases.json)
-
-```powershell
-.\.venv\Scripts\python -m unittest discover -s tests -v
-.\.venv\Scripts\python -m tests.progress_demo
-```
-
-## Hồ sơ và phạm vi còn lại
-
-[Báo cáo tiến độ Word](Bao_cao_tien_do_Nhom13.docx) có 8 phần, mục lục, sơ đồ UML, ảnh chạy ứng dụng và bảng kết quả kiểm thử. Bản tiến độ còn phần tích hợp API/Crawl, đóng gói bộ cài, kiểm thử trên máy khác và hoàn thiện các biểu mẫu nhập liệu. Tính năng đánh giá tour hiện có lớp `DanhGiaTour` và kiểm thử lớp.
+Mã nguồn được bàn giao trên nhánh local `codex/tien-do-tour-v1`. Mốc trước nâng cấp là `ed0f9c1`. Nhóm sẽ quyết định thời điểm gửi nhánh và mở Pull Request.

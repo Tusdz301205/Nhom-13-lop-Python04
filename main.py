@@ -1,8 +1,8 @@
-"""Khởi động ứng dụng quản lý tour Nhóm 13."""
+"""Chương trình quản lý Tour và Lịch trình Du lịch của Nhóm 13."""
 import argparse
-from pathlib import Path
 import sys
 import tkinter as tk
+from pathlib import Path
 from tkinter import messagebox
 
 from auth import Session
@@ -11,18 +11,34 @@ from service import TourService
 from storage import JsonStore
 
 
+def enable_windows_dpi():
+    if sys.platform == "win32":
+        import ctypes
+        # Chọn DPI hệ thống trước khi Tk tạo cửa sổ để chữ và bảng rõ trên màn hình HiDPI.
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            pass
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Quản lý Tour và Lịch trình Du lịch")
-    parser.add_argument('--data-dir', type=Path, default=DATA_DIR, help="Thư mục dữ liệu JSON")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=DATA_DIR, help="Thư mục dữ liệu JSON")
     args = parser.parse_args()
-    root = tk.Tk()
+    enable_windows_dpi()
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        print(f"Không khởi tạo được Tk. Hãy dùng Python 3.12 có Tcl/Tk. {exc}", file=sys.stderr)
+        return 1
     root.withdraw()
     try:
         from gui.app import TourApp
-        service = TourService(JsonStore(args.data_dir / 'tours.json'), Session(args.data_dir / 'accounts.json'))
-        TourApp(root, service, service.session)
-    except (ImportError, ValueError, OSError, KeyError) as exc:
-        messagebox.showerror("Không thể khởi động", f"{exc}\nKiểm tra dữ liệu và cài thư viện trong requirements.txt.", parent=root)
+        session = Session(args.data_dir / "accounts.json")
+        service = TourService(JsonStore(args.data_dir / "tours.json"), session)
+        TourApp(root, service, session)
+    except (ImportError, ValueError, OSError, KeyError, tk.TclError) as exc:
+        messagebox.showerror("Không thể khởi động", str(exc), parent=root)
         root.destroy()
         return 1
     root.deiconify()
@@ -30,5 +46,5 @@ def main():
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

@@ -126,5 +126,61 @@
     "expected": "True",
     "actual": "True",
     "status": "PASS"
+  },
+  {
+    "id": "TC17",
+    "chức_năng": "Giá người lớn",
+    "input": "Trẻ em 900.000, người lớn 710.000",
+    "expected": "['HUE02']",
+    "actual": "['HUE02']",
+    "status": "PASS"
+  },
+  {
+    "id": "TC18",
+    "chức_năng": "Giá đợt đã khóa",
+    "input": "Sau khi sửa giá tour và hủy hết đơn",
+    "expected": "750000",
+    "actual": "750000",
+    "status": "PASS"
+  },
+  {
+    "id": "TC19",
+    "chức_năng": "Xem trước giá",
+    "input": "1 vé người lớn 710.000 + 1 bữa ăn",
+    "expected": "800000",
+    "actual": "800000",
+    "status": "PASS"
+  },
+  {
+    "id": "TC20",
+    "chức_năng": "Giữ chỗ sau xác nhận",
+    "input": "Chỉ xem trước, chưa ghi đơn",
+    "expected": "4",
+    "actual": "4",
+    "status": "PASS"
+  },
+  {
+    "id": "TC21",
+    "chức_năng": "Dịch vụ của đợt",
+    "input": "HUE02 chỉ áp dụng bữa ăn",
+    "expected": "['AN']",
+    "actual": "['AN']",
+    "status": "PASS"
+  },
+  {
+    "id": "TC22",
+    "chức_năng": "Xác nhận báo giá",
+    "input": "D04 cùng hành khách và dịch vụ",
+    "expected": "800000",
+    "actual": "800000",
+    "status": "PASS"
+  },
+  {
+    "id": "TC23",
+    "chức_năng": "Phục hồi",
+    "input": "Khôi phục phiên bản ngay trước D04",
+    "expected": "True",
+    "actual": "True",
+    "status": "PASS"
   }
 ]

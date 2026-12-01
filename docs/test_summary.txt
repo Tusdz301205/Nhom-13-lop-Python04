@@ -1,1 +1,7 @@
-Bộ unittest chạy trên Windows với Python 3.12.14, gồm 80 lượt kiểm thử đạt. Trong đó có 30 kiểm thử mô hình từ commit nền, 43 kiểm thử nghiệp vụ và 7 kiểm thử tài khoản, lưu trữ, nạp mẫu. Một số tình huống nghiệp vụ được chạy lặp lại với kho trong bộ nhớ và kho JSON thật. Kịch bản tiến độ riêng đạt 16/16 phép đối chiếu. Nhật ký chi tiết nằm tại docs/evidence/unittest.txt và docs/test_cases.json.
+Mốc V1 chạy lại đạt 80/80 unittest và 16/16 ca tích hợp. Sau nâng cấp, Python 3.12.10 trên Windows chạy đạt 100/100 unittest và 23/23 ca tích hợp trong bảng trên. Kịch bản tương tác Tkinter đạt khi mở tám màn hình Admin và hoàn thành luồng đăng ký đến duyệt hủy qua hai vai trò. Thử nghiệm đọc, cập nhật và ghi lại dữ liệu V1 cũng đạt.
+
+Trên bộ mẫu Huế, một vé người lớn cùng bữa trưa và xe đón có tổng giá 1.040.000 đồng. Sau xác nhận, đợt còn 11/12 chỗ. Khi nhân viên gửi yêu cầu hủy, doanh thu dự kiến vẫn là 1.040.000 đồng. Sau khi Admin duyệt, hệ thống trả lại 12/12 chỗ.
+
+Dùng mã ở commit ed0f9c1 tạo tài khoản, đợt mẫu và đơn V1 giá 1.040.000 đồng. Bản nâng cấp đăng nhập bằng mật khẩu cũ, đọc giá người lớn 750.000 đồng và bổ sung một khách thành 1.580.000 đồng. Đơn chờ hủy vẫn tính đủ doanh thu. Sau duyệt hủy và đọc lại JSON, đợt còn 12 chỗ và bản chốt lịch sử trùng với bản ban đầu.
+
+Bằng chứng: docs/evidence/unittest.txt, docs/evidence/gui_tests.txt, docs/evidence/v1_compatibility.txt và docs/test_cases.json.

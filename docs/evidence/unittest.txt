@@ -1,10 +1,15 @@
+test_account_directory_hides_passwords_and_checks_role (test_auth_storage.AccountStorageTests.test_account_directory_hides_passwords_and_checks_role) ... ok
 test_bootstrap_and_duplicate (test_auth_storage.AccountStorageTests.test_bootstrap_and_duplicate) ... ok
 test_concurrent_writers (test_auth_storage.AccountStorageTests.test_concurrent_writers) ... ok
+test_damaged_itinerary_reports_storage_error (test_auth_storage.AccountStorageTests.test_damaged_itinerary_reports_storage_error) ... ok
 test_demo_import_only_once (test_auth_storage.AccountStorageTests.test_demo_import_only_once) ... ok
 test_failed_replace_preserves_file (test_auth_storage.AccountStorageTests.test_failed_replace_preserves_file) ... ok
 test_login_change_password_logout (test_auth_storage.AccountStorageTests.test_login_change_password_logout) ... ok
+test_missing_backup (test_auth_storage.AccountStorageTests.test_missing_backup) ... ok
 test_missing_empty_invalid_and_schema (test_auth_storage.AccountStorageTests.test_missing_empty_invalid_and_schema) ... ok
 test_permission_error (test_auth_storage.AccountStorageTests.test_permission_error) ... ok
+test_restore_refuses_broken_reference (test_auth_storage.AccountStorageTests.test_restore_refuses_broken_reference) ... ok
+test_restore_retains_original_and_backup (test_auth_storage.AccountStorageTests.test_restore_retains_original_and_backup) ... ok
 test_bool_khong_duoc_coi_la_int (test_danh_gia_tour.TestDanhGiaTour.test_bool_khong_duoc_coi_la_int) ... ok
 test_cap_nhat_noi_dung (test_danh_gia_tour.TestDanhGiaTour.test_cap_nhat_noi_dung) ... ok
 test_cap_nhat_so_sao (test_danh_gia_tour.TestDanhGiaTour.test_cap_nhat_so_sao) ... ok
@@ -70,6 +75,21 @@ test_search_three_filters (test_service.ServiceTests.test_search_three_filters) 
 test_snapshot_keeps_original_prices (test_service.ServiceTests.test_snapshot_keeps_original_prices) ... ok
 test_stats_departure_month_and_cost (test_service.ServiceTests.test_stats_departure_month_and_cost) ... ok
 test_stop_and_reactivate_requires_reopen (test_service.ServiceTests.test_stop_and_reactivate_requires_reopen) ... ok
+test_adult_fare_can_be_lower_than_child (test_service_upgrade.UpgradeTests.test_adult_fare_can_be_lower_than_child) ... ok
+test_current_preview_and_real_actor (test_service_upgrade.UpgradeTests.test_current_preview_and_real_actor) ... ok
+test_departure_service_subset_and_preview (test_service_upgrade.UpgradeTests.test_departure_service_subset_and_preview) ... ok
+test_departure_settings_atomic (test_service_upgrade.UpgradeTests.test_departure_settings_atomic) ... ok
+test_draft_without_adult_price_remains_visible (test_service_upgrade.UpgradeTests.test_draft_without_adult_price_remains_visible) ... ok
+test_duplicate_departure_services (test_service_upgrade.UpgradeTests.test_duplicate_departure_services) ... ok
+test_explicit_adult_flag_must_be_unique (test_service_upgrade.UpgradeTests.test_explicit_adult_flag_must_be_unique) ... ok
+test_free_ticket_is_exact_domain_total (test_service_upgrade.UpgradeTests.test_free_ticket_is_exact_domain_total) ... ok
+test_legacy_date_remains_unknown (test_service_upgrade.UpgradeTests.test_legacy_date_remains_unknown) ... ok
+test_legacy_unknown_actor (test_service_upgrade.UpgradeTests.test_legacy_unknown_actor) ... ok
+test_legacy_uses_age18_not_max (test_service_upgrade.UpgradeTests.test_legacy_uses_age18_not_max) ... ok
+test_preview_does_not_write (test_service_upgrade.UpgradeTests.test_preview_does_not_write) ... ok
+test_quote_preserves_locked_prices (test_service_upgrade.UpgradeTests.test_quote_preserves_locked_prices) ... ok
+test_same_total_different_breakdown_rejected (test_service_upgrade.UpgradeTests.test_same_total_different_breakdown_rejected) ... ok
+test_stale_preview_rejected_atomically (test_service_upgrade.UpgradeTests.test_stale_preview_rejected_atomically) ... ok
 test_chap_nhan_hop_le (test_yeu_cau_huy.TestYeuCauHuy.test_chap_nhan_hop_le) ... ok
 test_constructor_tu_choi_thieu_ly_do (test_yeu_cau_huy.TestYeuCauHuy.test_constructor_tu_choi_thieu_ly_do) ... ok
 test_constructor_tu_choi_thoi_gian_sai (test_yeu_cau_huy.TestYeuCauHuy.test_constructor_tu_choi_thoi_gian_sai) ... ok
@@ -80,6 +100,6 @@ test_tu_choi_hop_le (test_yeu_cau_huy.TestYeuCauHuy.test_tu_choi_hop_le) ... ok
 test_tu_choi_phai_co_ly_do (test_yeu_cau_huy.TestYeuCauHuy.test_tu_choi_phai_co_ly_do) ... ok
 
 ----------------------------------------------------------------------
-Ran 80 tests in 3.258s
+Ran 100 tests in 2.583s
 
 OK

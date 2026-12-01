@@ -29,13 +29,15 @@ class DotKhoiHanh:
         gia_ap_dung: Decimal,
         suc_chua: int,
         trang_thai: str = MO_BAN,
+        cho_phep_thieu_gia: bool = False,
     ) -> None:
         self.ma_dot_khoi_hanh: str = self._chuoi_bat_buoc(ma_dot_khoi_hanh, "Mã đợt khởi hành")
         self.ma_tour: str = self._chuoi_bat_buoc(ma_tour, "Mã tour")
         self._kiem_tra_ngay(ngay_di, ngay_ve)
         self.ngay_di: datetime = ngay_di
         self.ngay_ve: datetime = ngay_ve
-        self.gia_ap_dung: Decimal = self._kiem_tra_gia(gia_ap_dung)
+        self.gia_ap_dung = (None if gia_ap_dung is None and cho_phep_thieu_gia
+                           else self._kiem_tra_gia(gia_ap_dung))
         self.suc_chua: int = self._kiem_tra_suc_chua(suc_chua)
         self.trang_thai: str = self._kiem_tra_trang_thai(trang_thai)
 
@@ -59,8 +61,8 @@ class DotKhoiHanh:
 
     @staticmethod
     def _kiem_tra_gia(gia: Decimal) -> Decimal:
-        if not isinstance(gia, Decimal) or not gia.is_finite() or gia <= Decimal("0"):
-            raise ValueError("Giá áp dụng phải là Decimal dương, hữu hạn.")
+        if not isinstance(gia, Decimal) or not gia.is_finite() or gia < Decimal("0"):
+            raise ValueError("Giá áp dụng phải là Decimal không âm, hữu hạn.")
         return gia
 
     @staticmethod

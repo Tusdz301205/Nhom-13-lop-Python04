@@ -1,1 +1,6 @@
-CHƯA CẬP NHẬT lên GitHub. Nhánh làm việc local codex/tien-do-tour-v1 xuất phát từ main tại 2446fd6, trùng mã commit của GitHub khi đối chiếu. Nhóm tạm giữ thay đổi trên máy để rà soát trước khi quyết định push và mở Pull Request.
+Nhánh làm việc cục bộ: codex/tien-do-tour-v1
+Nhánh gốc trên máy: main tại 2446fd6
+Mốc ứng dụng V1 ngay trước đợt nâng cấp: ed0f9c1
+Xem toàn bộ thay đổi từ nhánh gốc: git diff --stat main...HEAD
+Xem riêng đợt nâng cấp: git diff --stat ed0f9c1..HEAD
+Bản nâng cấp được bàn giao trên máy. Chưa push lên GitHub, chưa mở Pull Request và chưa merge vào main.
