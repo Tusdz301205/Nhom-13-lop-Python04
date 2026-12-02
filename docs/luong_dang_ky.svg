@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1490" viewBox="0 0 1200 1490">
+<rect width="100%" height="100%" fill="white"/>
+<text x="40" y="51.959999999999994" font-family="Arial, sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#20364A">Quy trình đăng ký Tour</text>
+<text x="40" y="98.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">Báo giá trước và kiểm tra lại khi xác nhận đơn</text>
+<rect x="400" y="130" width="740" height="85" rx="14" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="178.26" font-family="Arial, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#20364A">Tìm và chọn đợt khởi hành</text>
+<rect x="400" y="255" width="740" height="85" rx="14" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="303.26" font-family="Arial, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#20364A">Nhập liên hệ, hành khách và dịch vụ</text>
+<polygon points="770,380 1140,455 770,530 400,455" fill="#E8F3EF" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="441.38" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="middle" fill="#20364A">Có quyền, còn chỗ,</text>
+<text x="770" y="477.56" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="middle" fill="#20364A">Tour và đợt cho phép đăng ký?</text>
+<rect x="400" y="580" width="740" height="85" rx="14" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="628.26" font-family="Arial, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#20364A">Tính tuổi, giá vé và dịch vụ</text>
+<rect x="400" y="705" width="740" height="85" rx="14" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="753.26" font-family="Arial, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#20364A">Xem bảng tính và xác nhận</text>
+<polygon points="770,830 1140,905 770,980 400,905" fill="#E8F3EF" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="891.38" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="middle" fill="#20364A">Kiểm tra lại điều kiện</text>
+<text x="770" y="927.56" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="middle" fill="#20364A">và báo giá dưới khóa ghi</text>
+<rect x="400" y="1035" width="740" height="85" rx="14" fill="#E8F3EF" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="1083.26" font-family="Arial, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#20364A">Chốt chính sách và tạo bản ghi đơn</text>
+<rect x="400" y="1160" width="740" height="85" rx="14" fill="#FBF2DF" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="1208.26" font-family="Arial, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#20364A">Sao lưu và ghi JSON an toàn</text>
+<rect x="400" y="1340" width="740" height="85" rx="14" fill="#E8F3EF" stroke="#536B7E" stroke-width="2"/>
+<text x="770" y="1388.26" font-family="Arial, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#20364A">Hiển thị đơn đã xác nhận</text>
+<polyline points="770,215 770,255" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="760.0,236.0 770,255 780.0,236.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="770,340 770,380" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="760.0,361.0 770,380 780.0,361.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="770,530 770,580" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="760.0,561.0 770,580 780.0,561.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="770,665 770,705" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="760.0,686.0 770,705 780.0,686.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="770,790 770,830" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="760.0,811.0 770,830 780.0,811.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="770,980 770,1035" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="760.0,1016.0 770,1035 780.0,1016.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="770,1120 770,1160" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="760.0,1141.0 770,1160 780.0,1141.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="770,1245 770,1340" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="760.0,1321.0 770,1340 780.0,1321.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="790" y="560.56" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#20364A">Hợp lệ</text>
+<text x="790" y="1009.56" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#20364A">Hợp lệ</text>
+<rect x="35" y="385" width="300" height="190" rx="14" fill="#F2F5F7" stroke="#536B7E" stroke-width="2"/>
+<text x="59" y="431.14" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="start" fill="#20364A">Thông báo lỗi</text>
+<text x="59" y="476.38" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" fill="#20364A">Quyền, trạng thái</text>
+<text x="59" y="512.5600000000001" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" fill="#20364A">hoặc chỗ trống</text>
+<text x="59" y="548.74" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" fill="#20364A">chưa đáp ứng</text>
+<polyline points="400,455 335,455" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="354.0,445.0 335,455 354.0,465.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="342" y="437.56" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#20364A">Sai</text>
+<rect x="35" y="830" width="300" height="220" rx="14" fill="#F2F5F7" stroke="#536B7E" stroke-width="2"/>
+<text x="59" y="876.14" font-family="Arial, sans-serif" font-size="31" font-weight="700" text-anchor="start" fill="#20364A">Yêu cầu sửa</text>
+<text x="59" y="921.38" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" fill="#20364A">Đợt đã thay đổi</text>
+<text x="59" y="957.56" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" fill="#20364A">hoặc báo giá đổi</text>
+<text x="59" y="993.74" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" fill="#20364A">Xem lại trước</text>
+<text x="59" y="1029.92" font-family="Arial, sans-serif" font-size="27" font-weight="400" text-anchor="start" fill="#20364A">khi xác nhận</text>
+<polyline points="400,905 335,905" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="354.0,895.0 335,905 354.0,915.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="342" y="887.56" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#20364A">Sai</text>
+<text x="40" y="1143.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">Nếu ghi file lỗi,</text>
+<text x="40" y="1178.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">hệ thống báo lỗi</text>
+<text x="40" y="1213.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">và giữ dữ liệu cũ.</text>
+<polyline points="400,1202 330,1202" fill="none" stroke="#536B7E" stroke-width="2" stroke-dasharray="8 7"/>
+<polyline points="349.0,1192.0 330,1202 349.0,1212.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="435" y="1472.56" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#20364A">Quá trình ghi thành công mới công nhận đơn được lưu.</text>
+</svg>

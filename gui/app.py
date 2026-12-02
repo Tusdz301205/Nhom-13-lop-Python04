@@ -3,6 +3,8 @@
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
+import ttkbootstrap as bootstrap
+from datetime import datetime
 from gui.widgets import (
     BG,
     BLUE,
@@ -16,6 +18,7 @@ from gui.widgets import (
     error_text,
     field,
     header,
+    navigation_icon,
 )
 from gui.catalog import ItineraryView, TourView
 from gui.departures import DepartureView
@@ -37,26 +40,48 @@ class MainWindow:
         root.minsize(940, 600)
         root.configure(bg=BG)
         root.protocol("WM_DELETE_WINDOW", self.close)
-        style = ttk.Style(root)
-        style.theme_use("clam")
+        style = bootstrap.Style(theme="litera")
+        self.style = style
+        self.icons = [navigation_icon(index) for index in range(8)]
         style.configure(".", font=("Segoe UI", 10), background=BG, foreground=INK)
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG)
         style.configure("Title.TLabel", font=("Segoe UI", 23, "bold"), foreground=NAVY)
         style.configure("Muted.TLabel", foreground=MUTED)
-        style.configure("TButton", padding=(12, 8), background="white", borderwidth=1)
-        style.map("TButton", background=[("active", "#E6EDF7")])
+        style.configure(
+            "TButton",
+            foreground=INK,
+            padding=(14, 9),
+            background="white",
+            borderwidth=1,
+            bordercolor="#CBD9DF",
+            lightcolor="#CBD9DF",
+            darkcolor="#CBD9DF",
+        )
+        style.map(
+            "TButton",
+            background=[("active", "#E7F1F2"), ("!active", "white")],
+            foreground=[("disabled", "#8A9AA4"), ("!disabled", INK)],
+            bordercolor=[("focus", BLUE), ("!focus", "#CBD9DF")],
+        )
         style.configure("Primary.TButton", background=BLUE, foreground="white", borderwidth=0)
-        style.map("Primary.TButton", background=[("active", "#194FA3")])
+        style.map(
+            "Primary.TButton",
+            background=[("active", "#06636D"), ("!active", BLUE)],
+            foreground=[("!disabled", "white")],
+            bordercolor=[("!disabled", BLUE)],
+        )
+        style.configure("Danger.TButton", foreground="#B42338", background="white", padding=(14, 9))
+        style.map("Danger.TButton", foreground=[("!disabled", "#B42338")])
         style.configure("TEntry", padding=7, fieldbackground="white")
         style.configure("TCombobox", padding=6)
         style.configure(
-            "Treeview", background="white", fieldbackground="white", rowheight=36, borderwidth=0
+            "Treeview", background="white", fieldbackground="white", rowheight=42, borderwidth=0
         )
         style.configure(
-            "Treeview.Heading", background="#E7EDF5", font=("Segoe UI", 10, "bold"), padding=10
+            "Treeview.Heading", background="#E9F0F4", font=("Segoe UI", 10, "bold"), padding=10
         )
-        style.map("Treeview", background=[("selected", "#D8E7FC")], foreground=[("selected", INK)])
+        style.map("Treeview", background=[("selected", "#D9EEF0")], foreground=[("selected", INK)])
         self.login_screen()
 
     def guard(self, action):
@@ -77,13 +102,19 @@ class MainWindow:
         self.clear()
         self.page = None
         setup = self.session.needs_setup()
-        panel = tk.Frame(self.root, bg=NAVY)
+        panel = tk.Frame(self.root, autostyle=False, bg=NAVY)
         panel.place(relx=0, rely=0, relwidth=0.43, relheight=1)
         tk.Label(
-            panel, text="NHÓM 13 / PYTHON04", bg=NAVY, fg="#AAC7EB", font=("Segoe UI", 12, "bold")
+            panel,
+            autostyle=False,
+            text="NHÓM 13 / PYTHON04",
+            bg=NAVY,
+            fg="#AAC7EB",
+            font=("Segoe UI", 12, "bold"),
         ).place(relx=0.12, rely=0.18)
         tk.Label(
             panel,
+            autostyle=False,
             text="Quản lý tour và\nlịch trình du lịch",
             justify="left",
             bg=NAVY,
@@ -92,6 +123,7 @@ class MainWindow:
         ).place(relx=0.12, rely=0.33)
         tk.Label(
             panel,
+            autostyle=False,
             text="Ứng dụng điều hành nội bộ",
             justify="left",
             bg=NAVY,
@@ -136,31 +168,73 @@ class MainWindow:
 
     def home(self):
         self.clear()
-        sidebar = tk.Frame(self.root, bg=NAVY, width=210)
+        sidebar = tk.Frame(self.root, autostyle=False, bg=NAVY, width=224)
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
         tk.Label(
-            sidebar, text="NHÓM 13", bg=NAVY, fg="white", font=("Segoe UI", 20, "bold"), anchor="w"
-        ).pack(fill="x", padx=24, pady=(30, 4))
+            sidebar,
+            autostyle=False,
+            text="NHÓM 13",
+            bg=NAVY,
+            fg="white",
+            font=("Segoe UI", 19, "bold"),
+            anchor="w",
+        ).pack(fill="x", padx=24, pady=(18, 4))
         tk.Label(
-            sidebar, text="ĐIỀU HÀNH TOUR", bg=NAVY, fg="#AAC7EB", font=("Segoe UI", 9), anchor="w"
+            sidebar,
+            autostyle=False,
+            text="ĐIỀU HÀNH TOUR",
+            bg=NAVY,
+            fg="#AAC7EB",
+            font=("Segoe UI", 9),
+            anchor="w",
         ).pack(fill="x", padx=24, pady=(0, 16))
+        tk.Label(
+            sidebar,
+            autostyle=False,
+            text=f"{self.session.username}\n{'Quản trị viên' if self.session.role == 'Admin' else 'Nhân viên'}",
+            justify="left",
+            anchor="w",
+            bg=NAVY,
+            fg="#AAC7EB",
+        ).pack(side="bottom", fill="x", padx=24, pady=8)
+        ttk.Button(sidebar, text="Đăng xuất", command=self.logout).pack(
+            side="bottom", fill="x", padx=20, pady=8
+        )
+        nav_canvas = tk.Canvas(sidebar, autostyle=False, bg=NAVY, highlightthickness=0)
+        nav_canvas.pack(fill="both", expand=True)
+        nav_body = tk.Frame(nav_canvas, autostyle=False, bg=NAVY)
+        nav_item = nav_canvas.create_window(0, 0, anchor="nw", window=nav_body)
+        nav_body.bind(
+            "<Configure>", lambda event: nav_canvas.configure(scrollregion=nav_canvas.bbox("all"))
+        )
+        nav_canvas.bind(
+            "<Configure>", lambda event: nav_canvas.itemconfigure(nav_item, width=event.width)
+        )
+        nav_body.bind(
+            "<MouseWheel>", lambda event: nav_canvas.yview_scroll(-int(event.delta / 120), "units")
+        )
         self.nav_buttons = {}
-        for name in (
-            "Tổng quan",
-            "Quản lý Tour",
-            "Lịch trình",
-            "Đợt khởi hành",
-            "Đơn đăng ký",
-            "Yêu cầu hủy",
-            "Thống kê",
-            "Tài khoản",
+        for index, name in enumerate(
+            (
+                "Tổng quan",
+                "Quản lý Tour",
+                "Lịch trình",
+                "Đợt khởi hành",
+                "Đơn đăng ký",
+                "Yêu cầu hủy",
+                "Thống kê",
+                "Tài khoản",
+            )
         ):
             if name == "Thống kê" and self.session.role != "Admin":
                 continue
             nav = tk.Button(
-                sidebar,
+                nav_body,
+                autostyle=False,
                 text=name,
+                image=self.icons[index],
+                compound="left",
                 command=lambda n=name: self.guard(lambda: self.show(n)),
                 anchor="w",
                 relief="flat",
@@ -170,24 +244,46 @@ class MainWindow:
                 activeforeground="white",
                 font=("Segoe UI", 11),
                 cursor="hand2",
-                padx=20,
-                pady=6,
+                padx=12,
+                pady=5,
             )
             nav.pack(fill="x", padx=10, pady=2)
+            nav.bind(
+                "<MouseWheel>", lambda event: nav_canvas.yview_scroll(-int(event.delta / 120), "units")
+            )
             self.nav_buttons[name] = nav
+        workspace = ttk.Frame(self.root)
+        workspace.pack(side="left", fill="both", expand=True)
+        top = tk.Frame(workspace, autostyle=False, bg="white", height=48)
+        top.pack(fill="x")
         tk.Label(
-            sidebar,
-            text=f"{self.session.username}\n{self.session.role}",
-            justify="left",
-            anchor="w",
-            bg=NAVY,
-            fg="#AAC7EB",
-        ).pack(side="bottom", fill="x", padx=24, pady=18)
-        ttk.Button(sidebar, text="Đăng xuất", command=self.logout).pack(
-            side="bottom", fill="x", padx=20, pady=8
+            top,
+            autostyle=False,
+            text="ĐIỀU HÀNH DU LỊCH",
+            bg="white",
+            fg=MUTED,
+            font=("Segoe UI", 9, "bold"),
+        ).pack(side="left", padx=24, pady=14)
+        tk.Label(
+            top, autostyle=False, text=datetime.now().strftime("%d/%m/%Y"), bg="white", fg=MUTED
+        ).pack(side="right", padx=24)
+        viewport = tk.Canvas(workspace, autostyle=False, bg=BG, highlightthickness=0)
+        scroll = ttk.Scrollbar(workspace, orient="vertical", command=viewport.yview)
+        scroll.pack(side="right", fill="y")
+        viewport.pack(fill="both", expand=True)
+        viewport.configure(yscrollcommand=scroll.set)
+        self.content = ttk.Frame(viewport, padding=(24, 18))
+        item = viewport.create_window(0, 0, anchor="nw", window=self.content)
+
+        def resize_content(event):
+            viewport.itemconfigure(item, width=event.width, height=max(700, event.height))
+            viewport.configure(scrollregion=viewport.bbox("all"))
+
+        viewport.bind("<Configure>", resize_content)
+        self.content.bind(
+            "<Configure>", lambda event: viewport.configure(scrollregion=viewport.bbox("all"))
         )
-        self.content = ttk.Frame(self.root, padding=24)
-        self.content.pack(side="left", fill="both", expand=True)
+        self.viewport = viewport
         self.show("Tổng quan")
 
     def logout(self):
@@ -196,8 +292,9 @@ class MainWindow:
 
     def show(self, name):
         self.current = name
+        self.viewport.yview_moveto(0)
         for key, widget in self.nav_buttons.items():
-            widget.configure(bg="#24496F" if key == name else NAVY)
+            widget.configure(bg="#205361" if key == name else NAVY)
         for child in self.content.winfo_children():
             child.destroy()
         self.page = None
@@ -269,7 +366,7 @@ class MainWindow:
         )
         ttk.Label(
             self.content,
-            text="Giá trị đơn và báo cáo doanh thu thể hiện số dự kiến.",
+            text="Các khoản trên đơn và báo cáo là giá trị dự kiến.",
             style="Muted.TLabel",
         ).pack(anchor="w", pady=(12, 0))
 

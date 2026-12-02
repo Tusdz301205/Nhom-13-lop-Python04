@@ -1,0 +1,173 @@
+{
+  "HN-HTTL": {
+    "provider": "Trung tâm Bảo tồn Di sản Thăng Long – Hà Nội",
+    "url": "https://hoangthanhthanglong.vn/tour-dem-giai-ma-hoang-thanh-thang-long-2/",
+    "schedule": "19:00–20:30 tối thứ Sáu và thứ Bảy. Tập trung lúc 18:45 ở 19C Hoàng Diệu.",
+    "price": "300.000 đ từ 12 tuổi. 150.000 đ cho trẻ 5–11 tuổi. Miễn phí dưới 5 tuổi.",
+    "included": "Tham quan di tích, hoạt động giải mã hiện vật và thưởng trà sen.",
+    "conditions": "",
+    "max_guests": null
+  },
+  "HN-XB2T": {
+    "provider": "Ảnh Việt Hop On – Hop Off Việt Nam",
+    "url": "https://www.hopon-hopoff.vn/tour/1-round-hanoi-panoramic-bus-tour/",
+    "schedule": "08:00–20:30, mỗi 30 phút có một lượt công bố. Một vòng khoảng 60 phút.",
+    "price": "150.000 đ người lớn. 100.000 đ cho trẻ 5–11 tuổi cao dưới 1,3 m. 50.000 đ cho trẻ dưới 5 tuổi.",
+    "included": "Một vòng xe buýt mui trần, thuyết minh âm thanh, Wi-Fi, bảo hiểm trên xe.",
+    "conditions": "Đón tại quảng trường Đông Kinh Nghĩa Thục trong tuần và Nhà hát Lớn cuối tuần.",
+    "max_guests": null
+  },
+  "PN-GT1": {
+    "provider": "Vườn quốc gia Phong Nha – Kẻ Bàng",
+    "url": "https://phongnhakebang.vn/du-lich/dong-thien-duong13",
+    "schedule": "08:00–16:00, xác nhận ngày với khu du lịch.",
+    "price": "2.000.000 đ/khách",
+    "included": "Vé cổng, xe điện, hướng dẫn viên, thiết bị, ăn trưa, nước và bảo hiểm.",
+    "conditions": "Từ 16 tuổi, có điều kiện sức khỏe. Xác nhận số khách tối thiểu trực tiếp với khu du lịch.",
+    "max_guests": null
+  },
+  "PN-GT2": {
+    "provider": "Vườn quốc gia Phong Nha – Kẻ Bàng",
+    "url": "https://phongnhakebang.vn/du-lich/dong-thien-duong13",
+    "schedule": "Bắt đầu 13:00. Ngày thứ hai rời điểm nghỉ trưa lúc 11:30 để về trung tâm.",
+    "price": "4.000.000 đ/khách",
+    "included": "Vé cổng, xe điện, hướng dẫn viên, thiết bị, ăn trưa, nước và bảo hiểm.",
+    "conditions": "Từ 16 tuổi, có điều kiện sức khỏe. Xác nhận số khách tối thiểu trực tiếp với khu du lịch.",
+    "max_guests": null
+  },
+  "PQ-CM": {
+    "provider": "John’s Tours",
+    "url": "https://phuquoctrip.com/vi/tour-bien-hang-ngay/option-2-ngam-hoang-hon-va-cau-muc-dem.html",
+    "schedule": "17:00–21:00, giờ đón tiêu chuẩn 16:45–17:00.",
+    "price": "430.000 đ từ 10 tuổi. 300.000 đ cho trẻ 4–9 tuổi. Miễn phí dưới 4 tuổi.",
+    "included": "Xe đưa đón trong khu vực, tàu, dụng cụ câu mực, hướng dẫn viên và bữa tối.",
+    "conditions": "Hành trình đổi theo thời tiết. Một số khu vực đưa đón tính phụ thu.",
+    "max_guests": null
+  },
+  "PQ-NAM": {
+    "provider": "John’s Tours",
+    "url": "https://phuquoctrip.com/vi/tour-bo-hang-ngay/land-tour-1-tham-quan-nam-dao-dong-dao.html",
+    "schedule": "Hằng ngày 09:00–16:30, đón từ 08:45.",
+    "price": "620.000 đ từ 10 tuổi. 430.000 đ cho trẻ 4–9 tuổi. Miễn phí dưới 4 tuổi.",
+    "included": "Xe đưa đón trong khu vực, hướng dẫn viên và bữa trưa ở Bãi Sao.",
+    "conditions": "Một số vé tại Thị trấn Hoàng Hôn tính riêng.",
+    "max_guests": null
+  },
+  "PQ-BAC": {
+    "provider": "John’s Tours",
+    "url": "https://phuquoctrip.com/vi/tour-bo-hang-ngay/land-tour-2-tham-quan-bac-dao-cheo-kayak-kham-pha-rach-vem.html",
+    "schedule": "08:30–16:00, đón từ 08:15.",
+    "price": "990.000 đ từ 10 tuổi. 690.000 đ cho trẻ 4–9 tuổi. Miễn phí dưới 4 tuổi.",
+    "included": "Xe đưa đón trong khu vực, trải nghiệm chèo thuyền và bữa trưa ở Rạch Vẹm.",
+    "conditions": "Đoạn Mũi Hàm Rồng áp dụng vào mùa khô từ tháng 11 đến tháng 4.",
+    "max_guests": null
+  },
+  "PQ-2DAO": {
+    "provider": "John’s Tours",
+    "url": "https://phuquoctrip.com/vi/tour-bien-hang-ngay/tour-cano-2-dao.html",
+    "schedule": "09:00–15:00, đón từ 08:45.",
+    "price": "Người lớn từ 10 tuổi 1.150.000 đ. Trang công bố 890.000 đ cho nhóm 4–9 tuổi và miễn phí cho nhóm 1–4 tuổi.",
+    "included": "Xe, ca nô, hướng dẫn viên, buffet trưa và dụng cụ ngắm san hô.",
+    "conditions": "Hai nhóm giá công bố cùng gồm trẻ 4 tuổi. Xác nhận giá cho độ tuổi này trước khi đặt.",
+    "max_guests": null
+  },
+  "PQ-3DAO": {
+    "provider": "John’s Tours",
+    "url": "https://phuquoctrip.com/vi/tour-bien-hang-ngay/tour-cano-3-dao-phia-nam.html",
+    "schedule": "Hằng ngày 08:30–16:00, đón từ 08:15.",
+    "price": "850.000 đ từ 10 tuổi. 590.000 đ cho trẻ 4–9 tuổi. Miễn phí dưới 4 tuổi.",
+    "included": "Xe, ca nô, hướng dẫn viên, buffet trưa, dụng cụ ngắm san hô và gói ảnh theo nhóm.",
+    "conditions": "Đi bộ dưới biển là lựa chọn tính phí riêng.",
+    "max_guests": null
+  },
+  "SG-CC": {
+    "provider": "Les Rives",
+    "url": "https://lesrivesexperience.com/tours/cu-chi-tunnels-tour/",
+    "schedule": "07:00–13:00 hoặc 11:00–17:00.",
+    "price": "2.399.000 đ người lớn. 1.799.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi.",
+    "included": "Ca nô, hướng dẫn viên, vé tham quan và bữa ăn theo khung giờ.",
+    "conditions": "",
+    "max_guests": 15
+  },
+  "SG-CG": {
+    "provider": "Les Rives",
+    "url": "https://lesrivesexperience.com/tours/can-gio-forest-tour/",
+    "schedule": "08:00–16:00.",
+    "price": "3.099.000 đ người lớn. 2.399.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi.",
+    "included": "Ca nô, ghe chèo, hướng dẫn viên và bữa trưa trong khu bảo tồn.",
+    "conditions": "Đơn vị khai thác yêu cầu tối thiểu 4 khách. Nhóm ít hơn liên hệ để kiểm tra.",
+    "max_guests": 15
+  },
+  "MK-CS": {
+    "provider": "Les Rives",
+    "url": "https://lesrivesexperience.com/tours/mekong-delta-tour/",
+    "schedule": "Đón lúc 08:00. Lịch chi tiết về bến khoảng 15:30. Khung giờ giới thiệu đến 16:00.",
+    "price": "3.099.000 đ người lớn. 2.399.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi.",
+    "included": "Ca nô, ghe chèo, hướng dẫn viên và bữa trưa ven sông.",
+    "conditions": "",
+    "max_guests": 15
+  },
+  "SG-HH": {
+    "provider": "Les Rives",
+    "url": "https://lesrivesexperience.com/tours/saigon-sunset-cruise/",
+    "schedule": "16:00–18:00, giờ đón 15:30.",
+    "price": "1.699.000 đ người lớn. 1.299.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi.",
+    "included": "Chuyến ca nô ngắm hoàng hôn và phần đưa đón theo điều kiện của nhà cung cấp.",
+    "conditions": "",
+    "max_guests": 12
+  },
+  "SG-CCMK": {
+    "provider": "Les Rives",
+    "url": "https://lesrivesexperience.com/tours/cu-chi-tunnels-mekong-delta-tour/",
+    "schedule": "Đón lúc 07:00. Lịch chi tiết về bến khoảng 17:15. Khung giờ giới thiệu đến 17:30.",
+    "price": "5.499.000 đ người lớn. 4.199.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi.",
+    "included": "Ca nô, tham quan địa đạo và các điểm miền Tây, bữa trưa ven sông.",
+    "conditions": "",
+    "max_guests": 10
+  },
+  "SG-GT": {
+    "provider": "Les Rives",
+    "url": "https://lesrivesexperience.com/tours/fireworks-cruise-by-speedboat/",
+    "schedule": "Đêm 31/12, tập trung lúc 22:00. Chương trình kết thúc lúc 01:00 ngày 01/01.",
+    "price": "3.999.000 đ người lớn. 2.899.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi.",
+    "included": "Ca nô, hướng dẫn viên, đồ ăn nhẹ, nước uống và bảo hiểm trong ngày tour.",
+    "conditions": "Tập trung ở bến Saigon Waterbus. Chương trình có đưa về khách sạn ở Quận 1 hoặc Quận 3.",
+    "max_guests": null
+  },
+  "DN-CLC": {
+    "provider": "Đà Nẵng Xanh",
+    "url": "https://www.danangxanh.com/18-tour-ghep-cu-lao-cham.html",
+    "schedule": "07:30–15:00 từ Đà Nẵng, xác nhận ngày với nhà cung cấp.",
+    "price": "Người lớn 900.000 đ với nhóm 6–9 khách hoặc 750.000 đ với nhóm từ 10. Trẻ 5–9 tuổi tính 80%. Trẻ 1–4 tuổi 300.000 đ tiền ca nô.",
+    "included": "Xe và ca nô, tham quan đảo, ngắm san hô, bữa trưa ở Bãi Ông.",
+    "conditions": "",
+    "max_guests": null
+  },
+  "DN-HUE": {
+    "provider": "Đà Nẵng Xanh",
+    "url": "https://www.danangxanh.com/2-tour-da-nang-hue-1-ngay.html",
+    "schedule": "Đón từ 07:30 đến 08:00, trả khách lúc 18:00. Xác nhận ngày với nhà cung cấp.",
+    "price": "Người lớn 1.200.000 đ với nhóm 5–9 khách hoặc 870.000 đ với nhóm từ 10. Trẻ 5–10 tuổi tính 50%. Trẻ dưới 5 tuổi liên hệ theo bảng giá.",
+    "included": "Xe đưa đón, hướng dẫn viên, tham quan Đại Nội, chùa Thiên Mụ, lăng Khải Định và bữa trưa.",
+    "conditions": "Mục chính sách trẻ em ghi miễn phí dưới 5 tuổi. Xác nhận với nhà cung cấp vì bảng giá ghi liên hệ.",
+    "max_guests": null
+  },
+  "HL-AMB": {
+    "provider": "Ambassador Cruise",
+    "url": "https://ambassadorcruise.com/wp-content/uploads/2025/08/EN-Ambassador-Day-Cruise-Itinerary.pdf",
+    "schedule": "Làm thủ tục lúc 08:00, về cảng lúc 16:00.",
+    "price": "Liên hệ nhà cung cấp.",
+    "included": "Bữa sáng nhẹ và bữa trưa trên tàu theo lịch trình. Tham quan hang Sửng Sốt, đảo Ti Tốp và hang Luồn.",
+    "conditions": "",
+    "max_guests": null
+  },
+  "PN-TL1": {
+    "provider": "Oxalis Adventure",
+    "url": "https://oxalisadventure.com/vi/tour/trai-nghiem-tu-lan/",
+    "schedule": "Hoạt động quanh năm theo ngày nhà cung cấp xác nhận. Đón 07:00–07:30, về Phong Nha khoảng 17:30–19:00.",
+    "price": "2.000.000 đ/khách.",
+    "included": "Xe đưa đón, hướng dẫn viên, thiết bị an toàn, bữa ăn, phí tham quan và phí môi trường rừng.",
+    "conditions": "Dành cho khách 16–70 tuổi, có yêu cầu thể lực. Mượn giày đi rừng có phí giặt 50.000 đ.",
+    "max_guests": 12
+  }
+}

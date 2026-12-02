@@ -1,8 +1,10 @@
 """Rebuild the progress report from checked source and evidence files."""
 
+import re
 from pathlib import Path
 from docx import Document
 from docx.shared import Cm, Pt, RGBColor
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -12,6 +14,16 @@ OUT = ROOT / "docs"
 
 
 def field(paragraph, instruction, text=""):
+    sequence = re.match(r"SEQ (Bang|Hinh)\b", instruction)
+    if sequence:
+        prefix = "ref" + sequence.group(1)
+        bookmarks = paragraph.part.element.xpath(".//w:bookmarkStart")
+        serial = 1 + sum(b.get(qn("w:name"), "").startswith(prefix) for b in bookmarks)
+        bookmark_id = str(1 + max((int(b.get(qn("w:id"))) for b in bookmarks), default=0))
+        start = OxmlElement("w:bookmarkStart")
+        start.set(qn("w:id"), bookmark_id)
+        start.set(qn("w:name"), prefix + str(serial))
+        paragraph._p.append(start)
     begin = OxmlElement("w:fldChar")
     begin.set(qn("w:fldCharType"), "begin")
     code = OxmlElement("w:instrText")
@@ -25,6 +37,10 @@ def field(paragraph, instruction, text=""):
         paragraph.add_run()._r.append(element)
     paragraph.add_run(text)
     paragraph.add_run()._r.append(end)
+    if sequence:
+        close = OxmlElement("w:bookmarkEnd")
+        close.set(qn("w:id"), bookmark_id)
+        paragraph._p.append(close)
 
 
 def build():
@@ -44,6 +60,9 @@ def build():
     ]:
         style = doc.styles[name]
         style.font.name = "Times New Roman"
+        lang = OxmlElement("w:lang")
+        lang.set(qn("w:val"), "vi-VN")
+        style.element.get_or_add_rPr().append(lang)
         style.font.size = Pt(size)
         style.font.color.rgb = RGBColor(0, 0, 0)
         rf = style.element.get_or_add_rPr().find(qn("w:rFonts"))
@@ -58,13 +77,26 @@ def build():
             for border in list(pp.findall(qn("w:pBdr"))):
                 pp.remove(border)
         style.paragraph_format.space_after = Pt(6)
-        style.paragraph_format.line_spacing = 1.15
+        style.paragraph_format.line_spacing = 1.5 if name == "Normal" else 1.12
         style.paragraph_format.widow_control = True
         style.paragraph_format.first_line_indent = Cm(1 if name == "Normal" else 0)
         if name.startswith("Heading"):
             style.font.bold = True
             style.paragraph_format.keep_with_next = True
             style.paragraph_format.space_before = Pt(9)
+    for label in ("TOC 1", "TOC 2", "Table of Figures"):
+        if label not in doc.styles:
+            doc.styles.add_style(label, WD_STYLE_TYPE.PARAGRAPH)
+        nav = doc.styles[label]
+        nav.base_style = doc.styles["Normal"]
+        nav.font.name = "Times New Roman"
+        nav.font.size = Pt(12)
+        nav.paragraph_format.line_spacing = 1.08
+        nav.paragraph_format.space_after = Pt(3)
+        nav.paragraph_format.space_before = Pt(2 if label == "TOC 1" else 0)
+        nav.paragraph_format.first_line_indent = Cm(0)
+        nav.paragraph_format.left_indent = Cm(0.5 if label == "TOC 2" else 0)
+        nav.font.bold = label == "TOC 1"
     doc.styles["Title"].font.bold = True
     # Heading numbering is linked to Word paragraph styles.
     nums = doc.part.numbering_part.element
@@ -97,7 +129,16 @@ def build():
         pp.append(np)
     h = sec.header.paragraphs[0]
     h.text = "Nhóm 13 | Python04 | Báo cáo tiến độ"
-    h.style = "Caption"
+    h.style = "Header"
+    h.runs[0].font.name = "Times New Roman"
+    h.runs[0].font.size = Pt(10)
+    h.paragraph_format.first_line_indent = Cm(0)
+    border = OxmlElement("w:pBdr")
+    bottom = OxmlElement("w:bottom")
+    for key, value in {"val": "single", "sz": "4", "space": "3", "color": "CAD6D5"}.items():
+        bottom.set(qn("w:" + key), value)
+    border.append(bottom)
+    h._p.get_or_add_pPr().append(border)
     foot = sec.footer.paragraphs[0]
     foot.alignment = WD_ALIGN_PARAGRAPH.CENTER
     field(foot, "PAGE")
@@ -105,7 +146,12 @@ def build():
         r.font.size = Pt(11)
 
     def p(text):
-        para = doc.add_paragraph(text)
+        para = doc.add_paragraph()
+        for part in re.split(r"(\{ref(?:Bang|Hinh)\d+\})", text):
+            if part.startswith("{ref") and part.endswith("}"):
+                field(para, "REF " + part[1:-1] + r" \h")
+            else:
+                para.add_run(part)
         para.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         return para
 
@@ -122,8 +168,10 @@ def build():
         t.autofit = False
         widths = {
             6: (1.5, 2.45, 3.25, 3.65, 3.65, 1.5),
-            3: ((8, 4, 4) if headers[0] == "Nhóm" else (3.45, 5.25, 7.3)),
-            2: ((5.8, 10.2) if headers[0] == "Class và module" else (7, 9)),
+            3: ((5.9, 1.8, 8.3) if headers[0] == "Nhóm" else (3.45, 5.25, 7.3)),
+            2: (5.0, 11.0),
+            4: (3.3, 3.4, 4.2, 5.1),
+            5: (2.2, 3.0, 3.5, 3.8, 3.5),
         }[len(headers)]
         for col, width in zip(t.columns, widths):
             col.width = Cm(width)
@@ -155,7 +203,7 @@ def build():
                 for para in c.paragraphs:
                     para.paragraph_format.first_line_indent = Cm(0)
                     para.paragraph_format.line_spacing = 1.05
-                    para.paragraph_format.space_after = Pt(3)
+                    para.paragraph_format.space_after = Pt(2)
                     if ri == 0 or (
                         len(headers) == 6 and para.text.startswith("TC") and para.text[2:].isdigit()
                     ):
@@ -169,7 +217,7 @@ def build():
 
     def section(text):
         para = heading(text, 1)
-        para.paragraph_format.page_break_before = True
+        para.paragraph_format.page_break_before = text == "PHÂN TÍCH YÊU CẦU"
 
     title = doc.add_paragraph("BÁO CÁO TIẾN ĐỘ ĐỒ ÁN PYTHON", style="Title")
     title.alignment = 1
@@ -182,7 +230,7 @@ def build():
         "Hồ Ngọc Tú",
         "Trang Trung Tiến",
         "Phạm Bảo Ngọc",
-        "Ngày ghi nhận tiến độ 01/12/2026",
+        "Ngày ghi nhận tiến độ 02/12/2026",
     ]:
         par = doc.add_paragraph(text)
         par.alignment = 1

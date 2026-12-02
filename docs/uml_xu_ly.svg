@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1320" viewBox="0 0 1200 1320">
+<rect width="100%" height="100%" fill="white"/>
+<text x="40" y="51.959999999999994" font-family="Arial, sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#20364A">Phối hợp xử lý và lưu trữ</text>
+<text x="40" y="98.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">Một số lớp tiêu biểu trong luồng đăng ký và xác thực</text>
+<rect x="50" y="145" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="50" y="145" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="295.0" y="180.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">ServiceBase</text>
+<text x="68" y="229.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ store, session, now</text>
+<polyline points="50,247 540,247" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="68" y="280.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">- _change()</text>
+<text x="68" y="314.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">- _occupied()</text>
+<rect x="680" y="145" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="680" y="145" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="925.0" y="180.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">JsonStore</text>
+<text x="698" y="229.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ path, collections</text>
+<polyline points="680,247 1170,247" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="698" y="280.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ read(), update()</text>
+<text x="698" y="314.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ restore_backup()</text>
+<rect x="50" y="465" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="50" y="465" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="295.0" y="500.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">DatTourService</text>
+<text x="68" y="549.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A"></text>
+<polyline points="50,567 540,567" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="68" y="600.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ book(), quote()</text>
+<text x="68" y="634.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ amend_booking(), resolve_cancel()</text>
+<rect x="680" y="465" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="680" y="465" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="925.0" y="500.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">AccountRepository</text>
+<text x="698" y="549.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A"></text>
+<polyline points="680,567 1170,567" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="698" y="600.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ get(), all_users()</text>
+<text x="698" y="634.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ add(), replace_password()</text>
+<rect x="50" y="785" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="50" y="785" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="295.0" y="820.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">TourService</text>
+<text x="68" y="869.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A"></text>
+<polyline points="50,887 540,887" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="68" y="920.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ book(), quote() {inherited}</text>
+<rect x="680" y="785" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="680" y="785" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="925.0" y="820.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">Session</text>
+<text x="698" y="869.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ username, role</text>
+<polyline points="680,887 1170,887" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="698" y="920.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ login(), require()</text>
+<text x="698" y="954.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ change_password()</text>
+<rect x="50" y="1050" width="1110" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="50" y="1050" width="1110" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="605.0" y="1085.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">DomainMapper</text>
+<text x="68" y="1134.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A"></text>
+<polyline points="50,1152 1160,1152" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="68" y="1185.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ departure(), passenger(), booking() {static}</text>
+<text x="68" y="1219.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ service_line(), total() {static}</text>
+<polyline points="295,465 295,325" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polygon points="295,325 305.0,344.0 285.0,344.0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<polyline points="925,465 925,325" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polygon points="925,325 935.0,344.0 915.0,344.0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<polyline points="295,785 295,645" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polygon points="295,645 305.0,664.0 285.0,664.0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<polyline points="925,785 925,645" fill="none" stroke="#536B7E" stroke-width="2" stroke-dasharray="8 7"/>
+<polyline points="935.0,664.0 925,645 915.0,664.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="540,220 680,220" fill="none" stroke="#536B7E" stroke-width="2" stroke-dasharray="8 7"/>
+<polyline points="661.0,230.0 680,220 661.0,210.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="557" y="200.56" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#20364A">sử dụng</text>
+<polyline points="540,280 610,280 610,870 680,870" fill="none" stroke="#536B7E" stroke-width="2" stroke-dasharray="8 7"/>
+<polyline points="661.0,880.0 680,870 661.0,860.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polyline points="75,645 20,645 20,1120 50,1120" fill="none" stroke="#536B7E" stroke-width="2" stroke-dasharray="8 7"/>
+<polyline points="31.0,1130.0 50,1120 31.0,1110.0" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="50" y="1302.56" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#20364A">Tam giác rỗng hướng về lớp cha. Nét đứt hướng về lớp được sử dụng.</text>
+</svg>

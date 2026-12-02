@@ -1,3 +1,7 @@
+Lần chạy ngày 02/12/2026 trên Windows, Python 3.12.10, ttkbootstrap 1.20.4 và Pillow 12.3.0
+100/100 unittest và 23/23 ca tích hợp đạt. Kịch bản giao diện qua Admin và nhân viên đạt, bao gồm mở lịch, từ chối điện thoại sai, giữ nguyên dữ liệu khi lỗi, báo giá, lập đơn, duyệt hủy, xuất và đọc lại CSV/JSON. Đã kiểm tra tám màn hình ở 1024 × 700 và 940 × 600 cùng kích thước ban đầu 1280 × 820.
+
+Kết quả đợt trước và phép kiểm tra tương thích
 Mốc V1 chạy lại đạt 80/80 unittest và 16/16 ca tích hợp. Sau nâng cấp, Python 3.12.10 trên Windows chạy đạt 100/100 unittest và 23/23 ca tích hợp trong bảng trên. Kịch bản tương tác Tkinter đạt khi mở tám màn hình Admin và hoàn thành luồng đăng ký đến duyệt hủy qua hai vai trò. Thử nghiệm đọc, cập nhật và ghi lại dữ liệu V1 cũng đạt.
 
 Trên bộ mẫu Huế, một vé người lớn cùng bữa trưa và xe đón có tổng giá 1.040.000 đồng. Sau xác nhận, đợt còn 11/12 chỗ. Khi nhân viên gửi yêu cầu hủy, doanh thu dự kiến vẫn là 1.040.000 đồng. Sau khi Admin duyệt, hệ thống trả lại 12/12 chỗ.

@@ -93,371 +93,388 @@ def inventory(root):
 
 
 def populate(doc, p, h, table, section, field, root, out):
-    facts = (
-        json.loads((out / "upgrade_facts.json").read_text(encoding="utf8"))
-        if (out / "upgrade_facts.json").exists()
-        else {}
-    )
+    """Write the required student progress report from product and test evidence."""
+    import re
+    from docx.shared import Pt
+
     classes = inventory(root)
 
-    def topic(title, text):
+    def topic(title, *paragraphs):
         h(title)
-        p(text)
+        for text in paragraphs:
+            p(text)
 
-    def figure(path, label):
+    def figure(filename, label):
+        path = out / filename
+        if not path.exists():
+            raise FileNotFoundError(path)
         para = doc.add_paragraph()
         para.alignment = 1
         para.paragraph_format.first_line_indent = Cm(0)
         para.paragraph_format.keep_with_next = True
-        para.add_run().add_picture(str(path), width=Cm(15.8))
+        para.paragraph_format.space_before = Pt(8)
+        para.add_run().add_picture(str(path), width=Cm(15.5))
         cap = doc.add_paragraph(style="Caption")
+        cap.alignment = 1
+        cap.paragraph_format.first_line_indent = Cm(0)
         cap.add_run("Hình ")
         field(cap, "SEQ Hinh \\* ARABIC")
         cap.add_run(" " + label)
 
+    def json_example(value):
+        paragraph = doc.add_paragraph()
+        paragraph.paragraph_format.first_line_indent = Cm(0)
+        paragraph.paragraph_format.line_spacing = 1
+        paragraph.paragraph_format.keep_together = True
+        run = paragraph.add_run(json.dumps(value, ensure_ascii=False, indent=2))
+        run.font.name = "Courier New"
+        run.font.size = Pt(10)
+
     section("PHÂN TÍCH YÊU CẦU")
     topic(
         "Mục tiêu hệ thống",
-        "Ứng dụng desktop hỗ trợ doanh nghiệp du lịch quản lý Tour, lịch trình, đợt khởi hành và đơn đăng ký. Giai đoạn tiến độ này nâng cấp kiến trúc nhiều tầng và biểu mẫu Tkinter, bảo toàn dữ liệu JSON và quy tắc nghiệp vụ. Kết quả được đối chiếu với mã nguồn, kiểm thử và hình chạy thực tế.",
+        "Trong bài toán quản lý du lịch, một Tour có thể được tổ chức nhiều lần với ngày đi, sức chứa và số người đăng ký khác nhau. Vì vậy, nhóm xây dựng ứng dụng để quản lý đồng thời nội dung Tour và từng đợt khởi hành. Nhân viên có thể tra cứu chuyến phù hợp, tính giá cho khách và theo dõi đơn đăng ký trong cùng một chương trình.",
+        "Ở giai đoạn hiện tại, nhóm tập trung vào phân tích yêu cầu, tổ chức các lớp, thiết kế giao diện, lưu dữ liệu và kiểm thử các nghiệp vụ chính. Kết quả hướng tới một ứng dụng desktop có thể chạy thử với dữ liệu mẫu và giải thích được quá trình xử lý từ lúc nhập liệu đến khi lưu xuống tệp.",
     )
     topic(
-        "Tác nhân sử dụng",
-        "Admin quản lý Tour, lịch trình, giá, dịch vụ, đợt, tài khoản, yêu cầu hủy và báo cáo tài chính. User là nhân viên tìm kiếm, đăng ký khách và gửi yêu cầu hủy. Khách hàng liên hệ có thể khác hành khách và được lưu dưới dạng dữ liệu.",
+        "Các tác nhân sử dụng hệ thống",
+        "Nhóm xác định hai tác nhân trực tiếp là Admin và User. Admin phụ trách danh mục Tour, lịch trình, giá, dịch vụ, các đợt khởi hành và tài khoản nhân viên. User đóng vai trò nhân viên tiếp nhận nhu cầu, tìm đợt, đăng ký hành khách và gửi yêu cầu hủy khi khách thay đổi kế hoạch.",
+        "Khách hàng liên hệ và hành khách được quản lý dưới dạng dữ liệu. Người liên hệ có thể đặt Tour cho nhiều người nên nhóm tách thông tin liên hệ khỏi danh sách hành khách. Cách tổ chức này giúp lưu đúng người cần liên lạc và tính vé riêng theo tuổi của từng người đi.",
     )
     topic(
         "Yêu cầu chức năng",
-        "Năm nghiệp vụ ưu tiên theo đề tài 19 gồm lịch trình nhiều ngày, đăng ký và kiểm tra chỗ, tính giá theo dịch vụ, tìm kiếm ngày–điểm đến–giá và thống kê doanh thu dự kiến cùng tỷ lệ lấp đầy. Các yêu cầu chung còn gồm CRUD, tài khoản, phân quyền, xuất dữ liệu, JSON, ngoại lệ và kiểm thử. Bảng đối chiếu dưới đây gắn yêu cầu với nơi xác minh.",
-    )
-    table(
-        "Đối chiếu quy định đồ án",
-        ["Yêu cầu và nguồn PDF", "Căn cứ kiểm tra"],
-        [
-            (
-                "Tối thiểu 4 lớp, dữ liệu và quản lý, OOP nâng cao · trang 1–2, 6",
-                "Kiểm kê Class và UML tại phần 2. Mục tiêu 30–40 lớp do nhóm chọn.",
-            ),
-            (
-                "CRUD, Search ít nhất hai tiêu chí, ít nhất 8 nghiệp vụ · trang 2, 5",
-                "Luồng Service và bộ kiểm thử tại phần 5, 8.",
-            ),
-            (
-                "JSON an toàn, with, file thiếu/rỗng/hỏng/quyền · trang 2, 5",
-                "Storage, Repository và kiểm thử phần 6–8.",
-            ),
-            ("Regex ít nhất hai loại · trang 2, 6", "Email và số điện thoại tại phần 7."),
-            ("6 widget, Custom Widget, Treeview · trang 2–3, 5", "GUI thực tế và kiểm chứng phần 3."),
-            ("DateEntry và Canvas tuyến · trang 20", "Màn hình lịch trình và đợt khởi hành."),
-            (
-                "Đăng ký tài khoản, đăng nhập/xuất, đổi mật khẩu, hai vai trò · trang 3, 6",
-                "Tầng xác thực và quyền Service.",
-            ),
-            ("Thống kê, xuất dữ liệu, dữ liệu mẫu · trang 2–3", "Màn hình thống kê và ví dụ JSON."),
-            (
-                "API/Crawl và đóng gói · trang 3, 5–7, 26",
-                "Chưa hoàn thiện trong bản tiến độ. Trang 26 gọi khuyến khích trong khi yêu cầu và thang điểm có nội dung bắt buộc. Tiếp tục đưa vào kế hoạch nộp cuối kỳ.",
-            ),
-            ("Tối thiểu 10 ca kiểm thử · trang 3", "Kết quả thực chạy ở phần 8."),
-        ],
+        "Từ yêu cầu của đề tài 19, nhóm xây dựng các chức năng quản lý lịch trình nhiều ngày, đăng ký Tour có kiểm tra sức chứa, tính giá vé và dịch vụ, tìm kiếm theo nhiều điều kiện và thống kê hoạt động của từng đợt. Chương trình còn hỗ trợ quản lý tài khoản, phân quyền, điều chỉnh đơn, xử lý hủy và xuất dữ liệu.",
+        "Dữ liệu cần quản lý gồm thông tin Tour, nhóm tuổi và giá vé, hoạt động từng ngày, dịch vụ, ngày khởi hành, hành khách và trạng thái đơn. Các chức năng cùng sử dụng kho JSON để thông tin có thể được đọc lại trong những lần chạy tiếp theo.",
     )
     topic(
         "Yêu cầu phi chức năng",
-        "Python 3.12, Tkinter và JSON là nền tảng của hệ thống. Các tầng có trách nhiệm rõ ràng, đường dẫn cấu hình độc lập máy, dữ liệu UTF-8, lỗi có thông báo và thao tác lưu giữ được dữ liệu trước khi thất bại. Giao diện cần co giãn và thao tác bàn phím trên form chính.",
+        "Nhóm lựa chọn Python 3.12 và Tkinter theo định hướng của môn học. Giao diện dùng tiếng Việt, có nhãn cho các trường nhập và có thanh cuộn khi nội dung dài. Những thao tác thường gặp cần thực hiện được với nhân viên hiểu nghiệp vụ du lịch.",
+        "Về dữ liệu, nhóm sử dụng UTF-8 để lưu tiếng Việt và tổ chức xử lý lỗi khi tệp rỗng, sai định dạng hoặc thiếu quyền truy cập. Các phần giao diện, nghiệp vụ và lưu trữ có trách nhiệm riêng để việc sửa bố cục thuận tiện và hạn chế ảnh hưởng đến các quy tắc tính giá, giữ chỗ.",
     )
     topic(
         "Quy tắc nghiệp vụ",
-        "Tour ngừng kinh doanh được lưu khi chưa hoàn chỉnh. Chỉ kích hoạt khi thông tin, bảng giá và lịch trình hợp lệ. Đợt mới đóng bán. Chỉ nhận khách trước giờ đi khi Tour hoạt động, đợt mở và còn chỗ. Mỗi khách chiếm một suất. Bản chốt giá, lịch trình và dịch vụ giữ nguyên từ đơn đầu tiên dù đơn bị hủy. Giá khách tính theo tuổi ngày đi, giá tham chiếu tìm kiếm là giá người lớn. Yêu cầu hủy chờ duyệt vẫn chiếm chỗ và tính doanh thu dự kiến. Admin duyệt hủy mới giải phóng chỗ. Thống kê theo ngày hoặc tháng khởi hành.",
+        "Một Tour có thể được lưu ở trạng thái ngừng kinh doanh để tiếp tục hoàn thiện. Trước khi kích hoạt, chương trình kiểm tra bảng giá, lịch trình đủ số ngày, các ngày liên tục và thời gian hoạt động hợp lệ. Đợt mới được tạo ở trạng thái đóng bán. Hệ thống nhận đăng ký khi Tour hoạt động, đợt mở bán, còn chỗ và chưa đến giờ đi.",
+        "Mỗi hành khách chiếm một chỗ, kể cả người được miễn tiền vé. Giá vé được xác định theo tuổi tại ngày khởi hành. Sau đơn đầu tiên, đợt giữ bản chốt lịch trình, giá và dịch vụ để các đơn sau cùng sử dụng chính sách đã áp dụng. Bản chốt tiếp tục được giữ khi các đơn đã hủy.",
+        "Đơn đang chờ duyệt hủy vẫn chiếm chỗ và được tính vào doanh thu dự kiến. Khi Admin duyệt hủy, số chỗ được trả lại và giá trị đơn được loại khỏi thống kê. Số liệu được tổng hợp theo ngày hoặc tháng khởi hành.",
     )
     topic(
-        "Phân quyền Admin/User",
-        "Service kiểm tra quyền ngoài việc ẩn hoặc vô hiệu hóa thao tác trên GUI. Admin quản lý cấu hình và quyết định hủy. User được đăng ký, bổ sung dữ liệu trong phạm vi cho phép và gửi yêu cầu hủy. Giảm khách hoặc dịch vụ cần Admin cùng lý do. Giá trị đơn được dùng để tổng hợp doanh thu dự kiến.",
+        "Phân quyền Admin và User",
+        "Nhóm phân quyền theo trách nhiệm công việc. Admin thay đổi cấu hình, quản lý nhân viên, quyết định yêu cầu hủy và xem số liệu tài chính. User tìm đợt, đăng ký khách, bổ sung dữ liệu trong điều kiện cho phép và gửi yêu cầu hủy.",
+        "Thao tác giảm hành khách hoặc dịch vụ yêu cầu quyền Admin cùng lý do điều chỉnh. Quyền được kiểm tra tại tầng xử lý nghiệp vụ, đồng thời các nút trên giao diện được hiển thị phù hợp với tài khoản đang đăng nhập.",
     )
+
     section("THIẾT KẾ LỚP")
     topic(
-        "Kiến trúc hệ thống",
-        "GUI gọi các Service để xử lý nghiệp vụ. Service phối hợp các đối tượng domain và Repository. DomainMapper phục hồi đối tượng từ bản ghi JSON. Service cập nhật bản ghi và chuyển cho Storage ghi xuống đĩa. Storage xử lý giao dịch file, sao lưu và khôi phục. Authentication cung cấp phiên và kiểm tra quyền. Các façade giữ điểm gọi đang được sử dụng để bảo đảm tương thích.",
+        "Kiến trúc tổng thể hệ thống",
+        "Nhóm tổ chức chương trình thành các thành phần phụ trách giao diện, xử lý nghiệp vụ, đối tượng dữ liệu, lưu trữ và xác thực. Khi người dùng xác nhận biểu mẫu, giao diện chuyển dữ liệu cho Service. Service kiểm tra điều kiện, sử dụng các lớp nghiệp vụ để tính toán và chuyển trạng thái cần lưu cho JsonStore.",
+        "Cách phân chia này phù hợp với những chức năng có nhiều điều kiện như đăng ký và hủy Tour. Cùng một quy tắc có thể được gọi từ màn hình hoặc chương trình kiểm thử. Hình {refHinh1} thể hiện hướng phối hợp giữa các thành phần chính.",
     )
+    figure("uml_tich_hop.png", "Kiến trúc tổng thể của ứng dụng")
     h("Phân chia các nhóm Class")
     p(
-        "Bảng sau đếm trực tiếp Class khai báo ở cấp module trong mã sản phẩm, loại trừ tests và bộ tạo báo cáo. Mốc trước refactor có 19 Class gồm 12 domain, 1 service, 2 storage kể cả StorageError, 3 GUI và 1 authentication. Số lượng thiết kế là mục tiêu do nhóm lựa chọn."
+        "Trong quá trình thiết kế, nhóm chia chương trình thành năm nhóm lớp chính. Mỗi nhóm phụ trách một công việc cụ thể để thuận tiện cho việc phát triển và giải thích. Bảng {refBang1} thể hiện số lớp hiện có và trách nhiệm của từng nhóm."
     )
     groups = [
-        "Model / Domain",
-        "Service / Manager",
-        "Repository / Storage",
-        "GUI / Tkinter",
-        "Utilities / Authentication",
+        ("Model / Domain", "Biểu diễn Tour, đợt, đơn và các đối tượng liên quan."),
+        ("Service / Manager", "Kiểm tra quyền và điều phối quy tắc nghiệp vụ."),
+        ("Repository / Storage", "Đọc bản ghi, dựng đối tượng và lưu tệp."),
+        ("GUI / Tkinter", "Tổ chức màn hình, biểu mẫu và phản hồi thao tác."),
+        ("Utilities / Authentication", "Quản lý phiên và xác thực mật khẩu."),
     ]
     table(
-        "Số Class thực tế theo tầng",
-        ["Nhóm", "Trước", "Sau"],
-        [(g, [12, 1, 2, 3, 1][i], sum(c["group"] == g for c in classes)) for i, g in enumerate(groups)]
-        + [("Tổng", 19, len(classes))],
+        "Các nhóm lớp của chương trình",
+        ["Nhóm", "Số lớp", "Trách nhiệm"],
+        [(name, sum(c["group"] == name for c in classes), role) for name, role in groups]
+        + [("Tổng", len(classes), "")],
     )
-    p(
-        "Nhóm giữ 12 model ban đầu và phân tách các trách nhiệm xử lý, lưu trữ, giao diện và xác thực. ServiceBase và TourService có vai trò dùng chung và giữ API tương thích. StorageError là ngoại lệ chuyên biệt. DiemDen và DanhGiaTour có hành vi riêng, được giữ cùng kiểm thử model, còn phần tích hợp sản phẩm tiếp tục hoàn thiện. Nhóm tiếp tục rà soát mức sử dụng từng Class theo bảng đối chiếu."
+    topic(
+        "Các Class nghiệp vụ chính",
+        "Tour lưu thông tin nhận diện sản phẩm du lịch. LichTrinh quản lý HoatDongLichTrinh theo ngày và thời gian. DotKhoiHanh đại diện cho lần tổ chức cụ thể, còn DatTour quản lý đơn cùng phần tính tiền. HanhKhach, DichVu và DichVuDatTour hỗ trợ xác thực người đi và tính các khoản dịch vụ.",
+        "Các Service chia công việc theo nhóm chức năng. CatalogService quản lý Tour, LichTrinhService kiểm tra lịch, DotKhoiHanhService xử lý đợt, DatTourService xử lý đơn và BaoCaoService phục vụ tìm kiếm, thống kê. TourService kết hợp các khả năng này để giao diện sử dụng chung một đầu mối.",
+        "Nhóm giữ DiemDen và DanhGiaTour trong mô hình và bộ kiểm thử. Hiện tại tên điểm tham quan được nhập trong lịch trình, còn danh mục tọa độ và màn hình đánh giá cần tiếp tục tích hợp.",
     )
-    h("Danh sách và trách nhiệm từng Class")
+    h("Thuộc tính và phương thức tiêu biểu")
     p(
-        "Bảng kiểm kê dưới đây lấy tên Class, module và mô tả trách nhiệm trực tiếp từ source. Chi tiết thuộc tính/phương thức đầy đủ được lưu trong docs/class_inventory.json để đối chiếu."
+        "Nhóm lựa chọn những thuộc tính và phương thức gắn trực tiếp với bài toán để trình bày trong Bảng {refBang2}. Các thành phần này cho thấy dữ liệu được giữ ở đâu và lớp nào chịu trách nhiệm thực hiện từng thao tác."
     )
     table(
-        "Danh sách Class đã triển khai",
-        ["Class và module", "Trách nhiệm"],
+        "Một số thành phần tiêu biểu",
+        ["Class", "Dữ liệu chính", "Thao tác tiêu biểu"],
         [
-            (
-                c["name"] + "\n" + c["file"],
-                c["role"].split("\n")[0] or ("Các phương thức " + ", ".join(c["methods"][:5])),
-            )
-            for c in classes
-        ],
-    )
-    h("Thuộc tính và phương thức chính")
-    p(
-        "Các thuộc tính được nhận diện từ phép gán self trong mã nguồn. Bảng tiếp theo ghi các phương thức công khai quan trọng, hỗ trợ đối chiếu trách nhiệm với lời gọi thực tế."
-    )
-    table(
-        "Giao diện các lớp xử lý",
-        ["Class", "Thuộc tính chính", "Phương thức chính"],
-        [
-            (c["name"], ", ".join(c["attrs"][:6]), ", ".join(c["methods"][:7]))
-            for c in classes
-            if c["group"] not in ("GUI / Tkinter",)
+            ("Tour", "Mã, tên, điểm đến, trạng thái", "Cập nhật thông tin và trạng thái."),
+            ("LichTrinh", "Danh sách hoạt động", "them_hoat_dong() kiểm tra hoạt động."),
+            ("DotKhoiHanh", "Ngày đi, sức chứa, trạng thái", "co_du_cho(), cap_nhat_suc_chua()."),
+            ("DatTour", "Khách, giá vé và dịch vụ", "tinh_tong_tien() tính giá trị đơn."),
+            ("DichVuDatTour", "Số lượng, đơn giá đã chốt", "tinh_thanh_tien() tính tiền dịch vụ."),
+            ("DatTourService", "Kho dữ liệu và phiên", "quote(), book(), resolve_cancel()."),
+            ("JsonStore", "Đường dẫn tệp và tập bản ghi", "read(), update(), restore_backup()."),
         ],
     )
     topic(
         "Quan hệ giữa các Class",
-        "Tour có nhiều đợt. Đợt có nhiều đơn. Đơn chứa hành khách và các dòng dịch vụ. LichTrinh quản lý nhiều HoatDongLichTrinh. Service dùng Repository để phục hồi domain từ JSON, kiểm tra và tính toán rồi ghi lại trong giao dịch. Bản chốt đợt tách dữ liệu áp dụng khỏi Tour chuẩn. Các quan hệ kế thừa GUI và quan hệ sử dụng giữa module được thể hiện trong UML.",
+        "Một Tour có thể có nhiều đợt khởi hành và mỗi đợt có nhiều đơn. Trong kho dữ liệu, những quan hệ này được lưu bằng mã Tour và mã đợt. Một đơn có danh sách hành khách và các dòng dịch vụ. LichTrinh giữ tập hoạt động để kiểm tra thời gian trong từng ngày.",
+        "DomainMapper chuyển bản ghi thành DatTour, DotKhoiHanh và các đối tượng liên quan khi cần xác thực hoặc tính toán. Nhờ vậy, phép tính của lớp nghiệp vụ được sử dụng trong luồng lập đơn, trong khi dữ liệu trên đĩa vẫn có cấu trúc JSON dễ đọc.",
     )
-    h("Sơ đồ UML")
-    p(
-        "Hình sau tóm tắt các tầng. Sơ đồ Class đầy đủ có tên, phương thức và quan hệ được sinh từ mã nguồn tại docs/uml_he_thong.mmd."
+    topic(
+        "Sơ đồ lớp UML",
+        "Hình {refHinh2} trình bày các quan hệ nghiệp vụ khi lập một đơn đăng ký. Cách trình bày này giúp đọc tên lớp, phương thức và bội số trên trang A4. Các ký hiệu phân biệt quan hệ chứa dữ liệu, tham chiếu, kế thừa và sử dụng.",
     )
-    if (out / "uml_tich_hop.png").exists():
-        figure(out / "uml_tich_hop.png", "Các tầng và quan hệ sử dụng sau nâng cấp")
-    if (out / "uml_dang_ky.png").exists():
+    figure("uml_dang_ky.png", "Quan hệ giữa các lớp nghiệp vụ chính")
+    if (out / "uml_xu_ly.png").exists():
         p(
-            "Hình tiếp theo mô tả các Class trong luồng đăng ký. TourService kế thừa DatTourService cùng các Service khác. DatTourService kế thừa ServiceBase, gọi DomainMapper để khởi tạo và tính giá qua DatTour cùng DichVuDatTour. Mũi tên kế thừa hướng về lớp cha, phụ thuộc hướng về lớp được sử dụng."
+            "Hình {refHinh3} minh họa cách Service, Repository và xác thực phối hợp. Quan hệ kế thừa giúp chia sẻ các bước dùng chung như kiểm tra quyền và cập nhật dữ liệu."
         )
-        figure(out / "uml_dang_ky.png", "UML Class tập trung vào luồng đăng ký và tính giá")
+        figure("uml_xu_ly.png", "Các lớp điều phối nghiệp vụ và lưu trữ")
     topic(
-        "Cách ứng dụng OOP",
-        "Constructor kiểm tra dữ liệu nội tại. Domain đóng gói dữ liệu và các phép tính. Service điều phối nhiều đối tượng. Thành phần GUI kế thừa Tkinter chuẩn và mở rộng sự kiện. Repository chịu trách nhiệm chuyển đổi, giúp luồng nghiệp vụ sử dụng đối tượng có tên và trách nhiệm rõ ràng.",
-    )
-    topic(
-        "Đối chiếu UML với mã nguồn thực tế",
-        "Sơ đồ, kiểm kê Class và bảng đối chiếu model được tạo từ source hiện có. DiemDen và DanhGiaTour còn ở phạm vi tiếp tục tích hợp. Các model còn lại tham gia xác thực, tính toán hoặc chuyển trạng thái theo đường gọi được ghi trong docs/doi_chieu_model.md. Bảng số lượng dùng mã sau refactor. StorageError được tính như một Class ngoại lệ thuộc nhóm lưu trữ. Các thuộc tính thừa kế có thể được khai báo ở lớp cha, không lặp trong bảng.",
+        "Áp dụng lập trình hướng đối tượng",
+        "Nhóm sử dụng hàm khởi tạo và các phương thức kiểm tra để bảo đảm đối tượng có dữ liệu hợp lệ. Các lớp nghiệp vụ đóng gói thuộc tính và cung cấp thao tác có ý nghĩa như kiểm tra chỗ, thêm hoạt động hoặc tính tiền. DatTour sử dụng các dòng DichVuDatTour để cộng tiền dịch vụ với tiền vé.",
+        "Kế thừa được sử dụng ở các Service và thành phần giao diện. Các Service cùng dùng ServiceBase, AccountRepository mở rộng JsonStore và DataTable kế thừa ttk.Frame và kết hợp Treeview với thanh cuộn. Nhóm lựa chọn những quan hệ này để sử dụng lại hành vi có chung trách nhiệm.",
     )
     section("THIẾT KẾ GIAO DIỆN")
     topic(
-        "Công nghệ Tkinter",
-        "Ứng dụng sử dụng Tkinter, ttk và tkcalendar.DateEntry. Custom Widget kế thừa widget chuẩn. GUI gọi Service và chuyển ngoại lệ thành thông báo rõ ràng.",
+        "Công nghệ xây dựng giao diện",
+        "Nhóm sử dụng Tkinter làm nền tảng cửa sổ và xử lý sự kiện. ttkbootstrap bổ sung bộ màu, kiểu nút và thành phần ttk đồng nhất. Pillow hỗ trợ chuẩn bị và hiển thị tài nguyên ảnh. Chương trình giữ tham chiếu ảnh trong thời gian sử dụng. tkcalendar.DateEntry cung cấp lịch chọn ngày cho đợt khởi hành và ngày sinh.",
+        "Canvas được dùng cho tuyến tham quan và biểu đồ. Các thành phần xuất hiện ở nhiều nơi như bảng dữ liệu và hộp nhập liệu được xây dựng dùng lại, giúp các màn hình có cách thao tác nhất quán.",
     )
     topic(
-        "Định hướng UX/UI",
-        "Giao diện quản trị desktop dùng nền trung tính sáng, sidebar navy, màu nhấn xanh, phân cấp tiêu đề và khoảng cách thống nhất. Các tài liệu UX/UI trên máy được nhóm khảo sát và chọn nguyên tắc phù hợp cho phần mềm desktop. Nội dung nhập liệu dùng trường có nhãn và bảng chỉnh sửa từng dòng.",
+        "Định hướng thiết kế UX/UI",
+        "Giao diện hướng đến nhân viên điều hành cần tra cứu và nhập liệu thường xuyên. Nhóm chọn nền sáng, màu nhấn rõ và khoảng cách thống nhất để phân biệt khu vực điều hướng, dữ liệu và hành động. Trạng thái được thể hiện bằng chữ kết hợp màu để người dùng nhận biết được ý nghĩa khi xem bảng.",
+        "Biểu mẫu chia dữ liệu thành trường có nhãn và bảng theo dòng. Nhân viên thêm từng hành khách, dịch vụ hoặc hoạt động rồi kiểm tra kết quả trước khi lưu. Những thao tác thay đổi quan trọng có bước xác nhận để người dùng xem lại lựa chọn.",
     )
     topic(
-        "Cấu trúc điều hướng",
-        "Sidebar tổ chức tổng quan, Tour, lịch trình, đợt khởi hành, đơn, yêu cầu hủy, thống kê và tài khoản theo quyền. Nội dung có tiêu đề, bộ lọc, bảng và hành động theo lựa chọn. Mỗi luồng dùng dữ liệu thật từ Service.",
+        "Bố cục và điều hướng",
+        "Thanh điều hướng bên trái dẫn đến Tổng quan, Quản lý Tour, Lịch trình, Đợt khởi hành, Đơn đăng ký, Yêu cầu hủy, Thống kê và Tài khoản. Khu vực bên phải chứa tiêu đề, bộ lọc, bảng và nút thao tác của màn hình đang chọn. Nhân viên có thể chuyển công việc mà vẫn giữ cách bố trí quen thuộc.",
+        "Thông tin người đăng nhập được đặt cùng khu vực điều hướng. Nội dung được cập nhật theo phiên và quyền sử dụng. Với bảng rộng hoặc biểu mẫu dài, các thanh cuộn giúp truy cập đủ cột và trường nhập.",
     )
     topic(
         "Thiết kế các màn hình chính",
-        "Tour nhập tên, điểm đến, thời lượng, nhóm tuổi và giá. Lịch trình chọn ngày rồi thêm/sửa/xóa hoạt động. Đợt chọn Tour, DateEntry, giờ, sức chứa và dịch vụ. Đăng ký nhập liên hệ, thêm từng hành khách và chọn dịch vụ, xem bảng tính trước khi xác nhận. Thống kê lọc tháng khởi hành, tổng hợp và xuất file.",
+        "Trang Tổng quan tập hợp số liệu và các đợt để nhân viên bắt đầu công việc. Màn hình Tour cho phép xem danh mục, tìm tên hoặc điểm đến và chỉnh bảng giá. Màn hình Lịch trình thể hiện hoạt động theo ngày, kèm tuyến các điểm dừng trên Canvas.",
+        "Đợt khởi hành hỗ trợ chọn ngày, giờ đi, sức chứa, dịch vụ và trạng thái bán. Đăng ký Tour tập trung vào người liên hệ, danh sách khách và bảng tính giá. Yêu cầu hủy trình bày đơn cần xử lý cùng lý do. Thống kê phục vụ xem số liệu và xuất bảng. Tài khoản cung cấp các thao tác theo vai trò đang đăng nhập.",
     )
     topic(
-        "Thành phần giao diện",
-        "Label, Entry, Button, Combobox, Checkbutton, Treeview, Scrollbar, DateEntry và Canvas phục vụ các thao tác tương ứng. Dữ liệu rỗng và lỗi được thông báo theo ngữ cảnh. Các thành phần kế thừa được đối chiếu trong kiểm kê Class.",
+        "Các thành phần giao diện",
+        "Nhóm kết hợp Label, Entry, Button, Combobox, Checkbutton, Treeview, Scrollbar, DateEntry và Canvas. Mỗi thành phần được chọn theo loại dữ liệu, chẳng hạn Combobox cho danh mục, DateEntry cho ngày và Treeview cho nhiều bản ghi.",
+        "DataTable thống nhất cách chọn dòng, cuộn và thông báo dữ liệu trống. Dialog cung cấp vùng nhập có thể cuộn và vị trí lưu dễ nhận biết. Việc sử dụng lại những thành phần này giúp giảm khác biệt giữa các biểu mẫu và thuận tiện khi chỉnh kích thước.",
     )
     h("Hình ảnh giao diện thực tế")
     p(
-        facts.get(
-            "gui_summary", "Chờ xác minh GUI mới và cập nhật bằng chứng chạy thực tế trước khi bàn giao."
-        )
+        "Các hình dưới đây được chụp từ chương trình chạy với dữ liệu thử. Hình {refHinh4} cho thấy tình hình mở bán và Hình {refHinh5} trình bày các điểm dừng theo lịch. Hình {refHinh6} ghi từng khoản tiền trước xác nhận. Trên Hình {refHinh7}, báo cáo vẫn tính giá trị của đơn đang chờ duyệt hủy."
     )
     for name, label in [
-        ("tong_quan", "Tổng quan dành cho Admin"),
+        ("tong_quan", "Trang Tổng quan dành cho Admin"),
         ("lich_trinh", "Lịch trình nhiều ngày và tuyến tham quan"),
-        ("bao_gia", "Báo giá chi tiết trước khi xác nhận đơn"),
-        ("thong_ke", "Doanh thu dự kiến trong lúc đơn đang chờ hủy"),
+        ("bao_gia", "Chi tiết báo giá trước khi xác nhận"),
+        ("thong_ke", "Thống kê khi đơn đang chờ duyệt hủy"),
     ]:
-        figure(out / "evidence" / ("upgrade_" + name + ".png"), label)
-    h("Những cải tiến so với phiên bản cũ")
-    p(
-        "Phiên bản trước dùng nhiều biểu mẫu Text nhập JSON. Phiên bản nâng cấp chuyển sang trường nhập có nhãn, danh sách hành khách, bảng giá và hoạt động theo dòng. Bố cục sidebar và hành động theo ngữ cảnh giúp truy cập nghiệp vụ. Các ảnh cũ ở hồ sơ baseline được giữ để đối chiếu thời điểm, ảnh nâng cấp mang tiền tố upgrade_."
-    )
-    old = out / "evidence" / "gui_tours.png"
-    if old.exists():
-        p(
-            "Hình dưới ghi nhận giao diện Tour của phiên bản trước để so sánh bố cục với các màn hình nâng cấp ở mục 3.6."
-        )
-        figure(old, "Giao diện Tour trước nâng cấp tại mốc tiến độ V1")
+        figure("evidence/upgrade_" + name + ".png", label)
+
     section("THIẾT KẾ CẤU TRÚC DỮ LIỆU")
     topic(
-        "Kiến trúc dữ liệu JSON",
-        "Kho nghiệp vụ lưu các tập Tour, đợt và đơn trong một trạng thái giao dịch. Kho tài khoản tách riêng. Repository chuyển đổi cấu trúc này thành đối tượng domain để xử lý. Trường bổ sung cần có giá trị mặc định hoặc quy tắc đọc tương thích dữ liệu đã tạo trước refactor.",
+        "Phương pháp lưu trữ JSON",
+        "Nhóm lựa chọn JSON vì cấu trúc này phù hợp với yêu cầu lưu tệp của đồ án và biểu diễn được dữ liệu nhiều cấp. Một lịch trình gồm các ngày, mỗi ngày gồm nhiều hoạt động. Một đơn chứa nhiều hành khách và dịch vụ. Danh sách và đối tượng JSON thể hiện được các cấu trúc đó mà vẫn thuận tiện khi đọc để kiểm tra.",
+        "Trong Python, dữ liệu trên tệp được đọc thành dictionary và list. Những đối tượng nghiệp vụ cần cho từng thao tác được dựng từ bản ghi. Mã và định dạng ngày được sử dụng thống nhất để các phần dữ liệu liên kết được với nhau.",
     )
     topic(
-        "Danh sách file JSON",
-        "data/tours.json lưu nghiệp vụ, data/accounts.json lưu tài khoản. examples/tours.json là dữ liệu mẫu. File .json.bak lưu phiên bản trước để khôi phục. docs/class_inventory.json là kiểm kê kỹ thuật phục vụ báo cáo.",
+        "Danh sách các tệp dữ liệu",
+        "Tệp data/tours.json lưu ba tập tours, departures và bookings. Tệp data/accounts.json lưu tài khoản gồm tên đăng nhập, vai trò và mã băm mật khẩu. Nhóm tách tài khoản khỏi dữ liệu Tour để mỗi kho có trách nhiệm rõ ràng.",
+        "Tệp examples/tours.json cung cấp dữ liệu minh họa. Khi nạp bằng demo.py, chương trình chọn ngày đi trong tương lai và kiểm tra kho đích trước khi ghi. Các tệp có đuôi .json.bak giữ phiên bản trước lần cập nhật gần nhất để khôi phục.",
     )
     topic(
-        "Cấu trúc các bản ghi",
-        facts.get(
-            "schema_summary",
-            "Tour gồm mã, tên, điểm đến, số ngày, bảng nhóm tuổi, lịch trình, dịch vụ và trạng thái. Đợt gồm mã Tour, giờ đi, sức chứa, trạng thái, chi phí và bản chốt. Đơn gồm liên hệ, danh sách hành khách, dịch vụ, tổng tiền, yêu cầu hủy và lịch sử.",
-        ),
+        "Cấu trúc dữ liệu Tour, đợt khởi hành và đơn đăng ký",
+        "Bản ghi Tour gồm mã, tên, điểm đến, số ngày, bảng giá theo tuổi, lịch trình, dịch vụ và trạng thái. Đợt khởi hành bổ sung ngày giờ đi, sức chứa, chi phí, trạng thái bán và bản chốt chính sách. Nhóm tách đợt khỏi Tour để một sản phẩm được tổ chức ở nhiều thời điểm.",
+        "Đơn đăng ký lưu mã đợt, người liên hệ, hành khách đã tính tuổi và giá vé, các dòng dịch vụ, tổng tiền và trạng thái. Lịch sử điều chỉnh giữ thông tin phục vụ tra cứu. Mỗi dòng dịch vụ có đơn giá và số lượng đã áp dụng để tính lại tổng đơn khi cần.",
     )
     topic(
-        "Quan hệ và khóa định danh",
-        "Mã bản ghi là duy nhất. Đợt tham chiếu Tour, đơn tham chiếu đợt. Chi tiết hành khách và dịch vụ thuộc đơn. Repository kiểm tra cấu trúc, Service kiểm tra quan hệ và trạng thái trước cập nhật. Sức chứa được đối chiếu với đơn còn hiệu lực.",
+        "Quan hệ giữa các bản ghi",
+        "Trong từng tập dữ liệu, mã bản ghi được dùng làm khóa. tour_code của đợt liên kết đến Tour, còn departure_code của đơn liên kết đến đợt. Khi đọc tệp, chương trình kiểm tra mã và các tham chiếu để phát hiện bản ghi thiếu liên kết.",
+        "Hành khách và dịch vụ đã chọn được đặt bên trong đơn. Bản chốt snapshot nằm trong đợt và giữ chính sách sau đăng ký đầu tiên. Nhờ đó, việc sửa danh mục Tour cho lần tổ chức khác có phạm vi áp dụng rõ ràng.",
+    )
+    h("Ví dụ dữ liệu JSON")
+    p(
+        "Đoạn trích dưới đây lấy các trường trong Tour mẫu Huế. Giá được lưu bằng số nguyên đồng, còn cờ is_adult xác định nhóm giá tham chiếu khi tìm đợt. Các trường lịch trình, dịch vụ và nhóm tuổi còn lại được lưu trong cùng bản ghi."
+    )
+    json_example(
+        {
+            "code": "T-HUE",
+            "name": "Hai ngày khám phá Huế",
+            "destination": "Huế",
+            "days": 2,
+            "price_bands": [{"min_age": 12, "max_age": 130, "is_adult": True, "price": 750000}],
+        }
+    )
+    p(
+        "Đối với đợt khởi hành, mã Tour giữ liên kết đến danh mục. Giá trị snapshot bằng null thể hiện đợt mẫu chưa có bản chốt. Khi xác nhận đơn đầu tiên, chương trình lưu chính sách áp dụng vào trường này."
+    )
+    json_example(
+        {
+            "code": "HUE01",
+            "tour_code": "T-HUE",
+            "capacity": 12,
+            "status": "open",
+            "locked": False,
+            "snapshot": None,
+        }
     )
     topic(
-        "Dữ liệu mẫu",
-        "Lệnh demo.py tạo dữ liệu thử vào thư mục trống, đặt ngày khởi hành ở tương lai và từ chối ghi đè dữ liệu nghiệp vụ đã có. Giá mẫu phục vụ kiểm thử. Tài khoản được khởi tạo riêng qua màn hình đăng nhập.",
+        "Ràng buộc dữ liệu",
+        "Mã Tour, mã đợt và mã đơn phải phân biệt trong từng tập. Các nhóm tuổi bắt đầu từ tuổi 0, liên tục và có giá hợp lệ. Lịch trình cần phù hợp số ngày. Các khoảng thời gian hoạt động cùng ngày được kiểm tra để tránh giao nhau.",
+        "Đơn phải có ít nhất một hành khách. Số chỗ hiệu lực được tính lại khi đăng ký hoặc điều chỉnh. Sức chứa mới phải đủ cho những khách đã giữ chỗ. Ngày và giờ được kiểm tra trước xử lý, còn bản chốt cùng lịch sử được giữ khi đơn chuyển sang trạng thái hủy.",
     )
-    topic(
-        "Các ràng buộc toàn vẹn",
-        "Bảo toàn mã và liên kết khi đọc dữ liệu cũ. Ngày ISO, giá nguyên đồng và bảng tuổi được xác thực. Không giảm sức chứa dưới số khách hiệu lực. Đơn hủy giữ lịch sử. Bản chốt vẫn khóa sau đơn đầu tiên và mọi thay đổi ghi nhất quán trong giao dịch.",
-    )
+
     section("XÂY DỰNG CHỨC NĂNG NGHIỆP VỤ")
     topic(
-        "Các chức năng đã xây dựng",
-        facts.get(
-            "business_summary",
-            "Có CRUD Tour, lịch trình, mở đóng bán, đăng ký và tính giá, điều chỉnh đơn, hủy, tìm kiếm và thống kê. Sau refactor, từng chức năng được đối chiếu bằng kết quả chạy thực tế trong phần 8.",
-        ),
+        "Quản lý tài khoản và phân quyền",
+        "Lần đầu sử dụng, người dùng tạo tài khoản Admin trên màn hình khởi tạo. Sau đó, Admin tạo nhân viên trong mục Tài khoản. Mỗi người đăng nhập bằng tên và mật khẩu, có thể đổi mật khẩu và đăng xuất khi kết thúc công việc.",
+        "Session quản lý tài khoản đang sử dụng và yêu cầu quyền trước các thao tác. Mật khẩu được lưu dưới dạng mã băm có salt. Khi đăng nhập sai hoặc dùng quyền chưa phù hợp, chương trình thông báo để người dùng điều chỉnh.",
     )
     topic(
-        "Luồng xử lý",
-        "Admin tạo Tour, cấu hình giá và lịch trình, tạo đợt rồi mở bán. Nhân viên chọn đợt, nhập liên hệ, hành khách và dịch vụ. Service kiểm tra tuổi, quyền, trạng thái và sức chứa, tính tổng rồi lưu qua Repository. Admin xử lý yêu cầu hủy trước giờ đi. Dữ liệu mở lại được so sánh với kết quả đã lưu.",
+        "Quản lý Tour và lịch trình",
+        "Admin nhập tên, điểm đến và thời lượng, sau đó cấu hình bảng tuổi, dịch vụ và hoạt động. Tour có thể được lưu nháp ở trạng thái ngừng kinh doanh. Khi hoàn tất, Admin kích hoạt để chuẩn bị mở bán.",
+        "Trước khi lưu, chương trình kiểm tra mã, giá và trình tự ngày. Mỗi hoạt động có giờ bắt đầu, kết thúc, địa điểm và nội dung. Nếu hai hoạt động cùng ngày giao nhau, hệ thống yêu cầu sửa thời gian. Tour đã có đợt được quản lý bằng trạng thái kinh doanh để giữ dữ liệu liên quan.",
     )
     topic(
-        "Các Class/Service liên quan",
-        "Phân tầng tách quản lý Tour, lịch trình, đợt, đăng ký và báo cáo. Tầng tài khoản cung cấp đăng nhập và phân quyền. Repository sử dụng các model nghiệp vụ trong chuyển đổi và tính toán. Danh sách tên Class và phương thức thực tế nằm tại phần 2.",
+        "Quản lý đợt khởi hành và sức chứa",
+        "Admin chọn Tour, ngày giờ đi và sức chứa rồi tạo đợt. Dịch vụ áp dụng cùng chi phí dự kiến được cấu hình theo lần tổ chức. Đợt mới đóng bán để Admin kiểm tra trước khi nhận khách.",
+        "Khi mở bán, hệ thống kiểm tra Tour đang hoạt động và ngày đi còn trong tương lai. Khi cập nhật sức chứa, số khách trong các đơn hiệu lực được đối chiếu với giá trị mới. Đợt đã hủy được giữ để tra cứu và các đơn liên quan được xử lý đồng bộ.",
+    )
+    topic(
+        "Đăng ký Tour và tính giá",
+        "Nhân viên tìm và chọn đợt, nhập người liên hệ, thêm từng hành khách theo ngày sinh rồi chọn dịch vụ. Chức năng tính giá xác định tuổi tại ngày đi và áp dụng nhóm giá tương ứng. Dịch vụ tính theo người nhân số khách, còn dịch vụ tính theo đơn áp dụng cho cả đơn.",
+        "Trước khi ghi, hệ thống kiểm tra quyền, trạng thái bán, thời điểm đi và chỗ còn. Bảng báo giá được kiểm tra lại khi xác nhận để phát hiện chính sách đã thay đổi. Lần đăng ký đầu đồng thời chốt lịch trình, bảng giá và dịch vụ.",
+        "Hình {refHinh8} thể hiện các bước đăng ký và nhánh xử lý khi chưa đủ điều kiện. Sau thông báo lỗi, nhân viên cần sửa lựa chọn hoặc dữ liệu trước khi xác nhận lại.",
+    )
+    figure("luong_dang_ky.png", "Quy trình đăng ký Tour và lưu dữ liệu")
+    topic(
+        "Điều chỉnh đơn và xử lý hủy",
+        "Từ màn hình đơn đăng ký, nhân viên có thể bổ sung khách và dịch vụ trong điều kiện cho phép. Chương trình kiểm tra lại chỗ và tính giá theo bản chốt. Thao tác giảm yêu cầu Admin ghi lý do và lưu thông tin thay đổi vào lịch sử.",
+        "Khi khách muốn hủy, nhân viên gửi yêu cầu kèm lý do. Trong thời gian chờ, đơn tiếp tục giữ chỗ. Admin xem nội dung rồi duyệt hoặc từ chối trước giờ đi. Nếu duyệt, đơn chuyển trạng thái hủy và trả lại chỗ. Nếu từ chối, đơn tiếp tục có hiệu lực.",
+    )
+    topic(
+        "Tìm kiếm Tour",
+        "Nhân viên sử dụng bộ lọc ngày đi, điểm đến và khoảng giá để tìm từng đợt. Kết quả có ngày giờ, chỗ còn và trạng thái bán, giúp đối chiếu nhu cầu của khách. Các điều kiện có thể kết hợp trong một lần tìm.",
+        "Giá dùng để lọc là giá vé của nhóm được đánh dấu người lớn, trước khi cộng dịch vụ. Với dữ liệu trước đây thiếu cờ này, chương trình nhận nhóm chứa tuổi 18 khi xác định được. Tour nháp chưa có giá vẫn có thể được xem để tiếp tục hoàn thiện.",
+    )
+    topic(
+        "Thống kê doanh thu dự kiến và tỷ lệ lấp đầy",
+        "Admin chọn ngày hoặc tháng khởi hành để xem số khách, doanh thu, chi phí và mức lấp đầy. Tỷ lệ lấp đầy bằng số hành khách hiệu lực chia sức chứa. Chi phí dự kiến gồm phần cố định và phần theo mỗi khách.",
+        "Đơn đã hủy được loại khỏi doanh thu, còn đơn chờ duyệt vẫn được tính. Bảng và biểu đồ hỗ trợ xem nhanh mức sử dụng chỗ của từng đợt. Nút xuất CSV hoặc JSON lưu bảng theo bộ lọc hiện tại để sử dụng ngoài chương trình.",
     )
     topic(
         "Kết quả chạy thử",
-        facts.get(
-            "run_summary",
-            "Kết quả cuối cùng được cập nhật từ lần chạy unit test, tích hợp, tương thích dữ liệu và GUI sau khi hoàn tất refactor.",
-        ),
-    )
-    topic(
-        "Hình minh chứng",
-        "Các hình GUI thực tế ở mục 3.6 thể hiện điểm vào của các nghiệp vụ. Kết quả cho từng thao tác được ghi trong docs/test_cases.json. Nhật ký tương thích ở docs/evidence/v1_compatibility.txt ghi số chỗ, giá trị đơn và kết quả đọc lại sau khi duyệt hủy.",
-    )
-    topic(
-        "Chức năng đang hoàn thiện",
-        "Tiếp tục API/Crawl, đóng gói, kiểm thử trên máy khác và hoàn thiện hồ sơ cuối kỳ. Model mở rộng chưa có giao diện được ghi rõ trong bảng đối chiếu. Phạm vi kiểm thử GUI được giới hạn theo thao tác thật đã chạy.",
+        "Với Tour Huế mẫu, nhóm sử dụng giá người lớn 750.000 đồng, bữa trưa 90.000 đồng theo người và xe đón 200.000 đồng theo đơn. Một khách chọn hai dịch vụ có tổng 1.040.000 đồng. Sau xác nhận, đợt 12 chỗ còn 11 chỗ.",
+        "Khi nhân viên gửi yêu cầu hủy, doanh thu dự kiến vẫn gồm đơn này. Sau khi Admin duyệt, số chỗ trở về 12 và đơn được lưu với trạng thái hủy. Các hình trong phần giao diện minh họa báo giá và thống kê, còn bảng ở phần kiểm thử ghi kết quả từng tình huống.",
     )
     section("LƯU FILE")
     topic(
-        "Cơ chế đọc/ghi JSON",
-        "Storage sử dụng with, UTF-8, khóa file khi cập nhật, ghi file tạm, flush và đồng bộ trước khi thay thế. Repository chuyển đổi dữ liệu cho domain. Ngoại lệ ghi được chuyển thành lỗi có thể hiển thị trên GUI.",
+        "Phương pháp đọc và ghi JSON",
+        "Nhóm dùng JsonStore để tập trung việc truy cập tệp. Dữ liệu được đọc bằng with để tệp được đóng sau thao tác. Khi ghi, chương trình sử dụng UTF-8 và cấu trúc có thụt dòng để thuận tiện kiểm tra.",
+        "Lỗi định dạng và truy cập được chuyển thành StorageError với thông tin liên quan đến tệp. Giao diện tiếp nhận lỗi để người dùng biết thao tác lưu đã gặp vấn đề và có thể kiểm tra dữ liệu.",
     )
     topic(
-        "Quy trình lưu trữ",
-        "Mỗi thao tác đọc bản mới nhất dưới khóa, xác thực, thực hiện cập nhật trên trạng thái làm việc, ghi sao lưu rồi thay file đích. Nếu thao tác nghiệp vụ hoặc ghi thất bại, bản dữ liệu trước thao tác được bảo toàn theo cơ chế và ca kiểm thử tương ứng.",
+        "Quy trình lưu dữ liệu",
+        "Khi cập nhật, chương trình khóa tệp thao tác rồi đọc trạng thái mới nhất. Service thực hiện kiểm tra và thay đổi trên trạng thái vừa đọc. Sau khi xác thực dữ liệu, JsonStore ghi bản sao trạng thái trước đó và chuẩn bị tệp tạm chứa trạng thái mới.",
+        "Tệp tạm được ghi đầy đủ, đồng bộ rồi thay thế tệp chính. Nhóm chọn trình tự này để hạn chế việc tệp đích bị ghi dở khi xảy ra lỗi. Những thao tác đồng thời cùng đi qua cơ chế khóa để lần sau đọc được kết quả của lần trước.",
     )
     topic(
-        "Cách chuyển đổi dữ liệu",
-        "Repository ánh xạ trạng thái JSON sang domain, bao gồm giá và danh sách khách, dịch vụ. Khi ghi, ngày giờ đổi sang chuỗi ISO và số tiền sang biểu diễn JSON nhất quán. Dữ liệu cũ được đọc với ánh xạ và giá trị mặc định phù hợp, bảo toàn mã và tổng tiền lịch sử.",
+        "Chuyển đổi dữ liệu giữa đối tượng và JSON",
+        "Khi đọc đơn, DomainMapper dựng DatTour và các dòng DichVuDatTour từ bản ghi. Phương thức nghiệp vụ kiểm tra dữ liệu và tính thành tiền. Service cập nhật các trường cần lưu trong dictionary rồi chuyển cho JsonStore.",
+        "Ngày giờ được biểu diễn bằng chuỗi ISO, tiền lưu theo số nguyên đồng và các danh sách giữ thứ tự dữ liệu. Cách chuyển đổi này giúp sử dụng đối tượng Python trong xử lý và lưu được cấu trúc JSON giữa các lần chạy.",
     )
     topic(
-        "Sao lưu và bảo vệ dữ liệu",
-        facts.get(
-            "backup_summary",
-            "Bản sao .json.bak được tạo trước khi ghi đè. Khôi phục phải đọc, kiểm tra cấu trúc và liên kết, sau đó ghi an toàn. Kết quả khôi phục được đối chiếu trong ca kiểm thử thực tế.",
-        ),
+        "Sao lưu và khôi phục",
+        "Mỗi lần thay tệp đã tồn tại, chương trình giữ phiên bản ngay trước cập nhật trong tệp .json.bak. Khi khôi phục dữ liệu nghiệp vụ, công cụ restore.py đọc và kiểm tra bản sao trước khi thay tệp chính.",
+        "Công cụ giữ riêng nội dung tệp hiện tại để đối chiếu sau khôi phục. Nếu bản sao sai cấu trúc hoặc thiếu liên kết, chương trình thông báo để người vận hành kiểm tra lại nguồn dữ liệu.",
     )
     topic(
-        "Minh chứng dữ liệu được lưu và đọc lại",
-        facts.get(
-            "compatibility_summary",
-            "Kết quả tương thích được cập nhật từ lần đọc dữ liệu baseline, xử lý qua Service mới và ghi đọc lại. Các giá trị đơn, bản chốt và chỗ phải giữ đúng trong phạm vi kiểm thử.",
-        ),
+        "Kết quả kiểm tra lưu trữ",
+        "Nhóm kiểm tra ghi đơn, đọc lại tệp, phục hồi bản sao và lỗi khi thay tệp. Các ca kiểm thử so sánh trạng thái trước và sau nhằm bảo đảm chỉ công nhận cập nhật khi lưu thành công.",
+        "Trong phép thử dữ liệu từ phiên bản trước, chương trình đọc được tài khoản và đơn đã có, bổ sung khách rồi ghi lại. Sau khi duyệt hủy và mở lại dữ liệu, số chỗ được trả đúng và bản chốt lịch sử tiếp tục được giữ. Kết quả chi tiết được lưu trong nhật ký đi kèm.",
     )
+
     section("XỬ LÝ LỖI")
     topic(
-        "Kiểm tra đầu vào",
-        "Kiểm tra chuỗi bắt buộc, số nguyên dương hoặc không âm, mã trùng, nhóm tuổi, thứ tự ngày, khoảng thời gian và dữ liệu tham chiếu. Biểu mẫu mới chuyển kiểu trước khi gọi Service và hiển thị lỗi để người dùng sửa.",
+        "Kiểm tra dữ liệu đầu vào",
+        "Nhóm kiểm tra các trường bắt buộc trước khi lưu. Sức chứa và thời lượng phải là số nguyên dương, giá dịch vụ hợp lệ và danh sách khách phải có người. Ngày hoặc giờ sai định dạng phát sinh lỗi khi chuyển đổi để yêu cầu nhập lại.",
+        "Các điều kiện liên quan nhiều trường được kiểm tra ở Service. Ví dụ, mã Tour trùng bị từ chối và hoạt động kết thúc trước lúc bắt đầu cần được sửa. Những kiểm tra này được đặt gần phần xử lý để các cách gọi cùng áp dụng một quy tắc.",
     )
     topic(
-        "Regex",
-        "Email và điện thoại Việt Nam được kiểm tra theo biểu thức chính quy. Các trường hợp rỗng, sai kiểu và sai định dạng có ca kiểm tra. Các trường bắt buộc của người liên hệ được kiểm tra trước xác nhận đơn.",
+        "Kiểm tra email và số điện thoại bằng Regex",
+        "Trong chức năng đăng ký, email được kiểm tra để có phần tên, ký tự @ và tên miền. Số điện thoại được kiểm tra theo các đầu số di động Việt Nam mà chương trình hỗ trợ, với cách viết bắt đầu bằng 0 hoặc +84.",
+        "Nếu nhân viên nhập email thiếu tên miền hoặc điện thoại thiếu chữ số, hệ thống yêu cầu sửa trước khi lưu đơn. Regex kiểm tra hình thức dữ liệu. Thông tin liên hệ thực tế vẫn cần được nhân viên xác nhận với khách.",
     )
     topic(
-        "Xử lý ngoại lệ",
-        "Validation phát sinh lỗi có nội dung nghiệp vụ, quyền phát sinh PermissionError, lỗi JSON và truy cập file được Storage bao bọc. GUI bắt các lỗi dự kiến để hiển thị, không bỏ qua ngoại lệ chung không có xử lý.",
+        "Xử lý ngoại lệ bằng try...except",
+        "Khi người dùng nhấn Lưu, biểu mẫu gọi Service trong một khối try...except. ValueError báo dữ liệu chưa hợp lệ, PermissionError báo thiếu quyền và StorageError báo lỗi kho JSON.",
+        "Nếu gặp lỗi, biểu mẫu vẫn giữ các giá trị vừa nhập để nhân viên có thể sửa tại chỗ.",
     )
     topic(
-        "Xử lý lỗi file",
-        "Phân biệt file chưa có với file rỗng, hỏng hoặc sai cấu trúc. File hỏng được báo để khôi phục từ bản sao đã xác minh. Ghi lỗi không được công nhận cập nhật thành công. Thao tác khôi phục có kiểm tra và xác nhận phù hợp.",
+        "Xử lý lỗi đọc/ghi JSON",
+        "Tệp chưa được tạo được xử lý như kho mới. Với tệp đã có nhưng rỗng, sai JSON hoặc sai cấu trúc, chương trình báo lỗi để kiểm tra bản sao. Thiếu quyền đọc hoặc ghi cũng được chuyển thành thông báo có tên tệp.",
+        "Khi khôi phục, một đơn trỏ tới đợt không tồn tại cũng khiến bản sao bị từ chối.",
     )
     topic(
-        "Xử lý vi phạm quy tắc nghiệp vụ",
-        "Từ chối đợt đóng bán, quá giờ, vượt sức chứa, Tour ngừng hoạt động, hủy lặp, sửa đơn sai trạng thái và thao tác giảm thiếu quyền hoặc lý do. Dữ liệu chốt dùng lại dù Tour chuẩn đã đổi. Kích hoạt lại Tour cần Admin mở từng đợt.",
+        "Xử lý lỗi nghiệp vụ",
+        "Đơn bị từ chối nếu đợt đóng bán, Tour ngừng hoạt động, đã đến giờ đi hoặc hành khách vượt chỗ còn. Nếu User thực hiện thao tác dành cho Admin, kiểm tra quyền dừng xử lý trước khi cập nhật.",
+        "Hệ thống còn kiểm tra trạng thái yêu cầu hủy và đơn điều chỉnh. Đơn đang chờ hủy cần được xử lý yêu cầu trước khi thay đổi tiếp. Các điều kiện giúp tránh số chỗ hoặc giá trị đơn mâu thuẫn giữa các màn hình.",
     )
     topic(
         "Thông báo lỗi trên giao diện",
-        facts.get(
-            "gui_errors",
-            "Thông báo nêu trường cần sửa hoặc điều kiện nghiệp vụ chưa đáp ứng. Thao tác quan trọng có xác nhận. Tính đúng của các thông báo được kiểm tra theo kịch bản GUI đã chạy.",
-        ),
+        "Trong lần thử lập đơn, nhóm nhập 123 vào ô điện thoại. Dòng báo lỗi xuất hiện cạnh nút lưu, đơn chưa ghi và các hành khách vẫn còn trên biểu mẫu.",
+        "Sau khi thay bằng số hợp lệ, nhân viên xác nhận được chính đơn đang nhập.",
     )
+
     section("KIỂM THỬ BƯỚC ĐẦU")
     topic(
         "Mục tiêu kiểm thử",
-        "Bảo toàn nghiệp vụ đang hoạt động sau refactor, xác minh domain tham gia xử lý, dữ liệu cũ đọc được và GUI mới gọi logic thật. Phạm vi gồm hợp lệ, sai, biên, quyền, JSON và tương tác chính.",
+        "Một phép thử trọng tâm của nhóm là theo dõi cùng một đơn lúc vừa xác nhận, khi đang chờ hủy và sau khi duyệt hủy. Số chỗ và doanh thu phải thay đổi đúng ở từng thời điểm.",
+        "Các ca còn lại xét tuổi sát ranh giới nhóm vé, quyền và dữ liệu sau khôi phục.",
     )
     topic(
         "Phương pháp kiểm thử",
-        "Chạy unittest từ gốc dự án, chạy kịch bản tích hợp có đối chiếu mong đợi và thực tế, kiểm tra tương thích dữ liệu baseline, chạy GUI và chụp ảnh trạng thái thật. Các dữ liệu thử dùng kho riêng.",
+        "Các kiểm thử tự động dùng unittest trên kho riêng, gồm kho trong bộ nhớ và tệp JSON. Kịch bản tích hợp thực hiện nhiều bước liên tiếp rồi so sánh kết quả mong đợi với giá trị thực tế.",
+        "Với Tkinter, nhóm chạy ứng dụng trên kho tạm và thao tác qua cửa sổ thật bằng cả hai vai trò.",
     )
-    h("Kịch bản kiểm thử")
+    h("Các trường hợp kiểm thử")
     p(
-        "Bảng sau ghi các ca được thực thi trong đợt nâng cấp. Log đầy đủ và kịch bản chạy nằm trong docs/evidence và tests."
+        "Bảng {refBang3} ghi lại kết quả của từng bước trên cùng bộ dữ liệu thử."
     )
-    casefile = out / "test_cases.json"
-    if casefile.exists():
-        cases = json.loads(casefile.read_text(encoding="utf8"))
-        table(
-            "Kiểm thử sau nâng cấp",
-            ["Mã", "Chức năng", "Đầu vào", "Mong đợi", "Thực tế", "Trạng thái"],
-            [
-                (
-                    c["id"],
-                    c.get("function", c.get("chức_năng", "")),
-                    c["input"],
-                    c["expected"],
-                    c["actual"],
-                    c["status"],
-                )
-                for c in cases
-            ],
-        )
-    else:
-        p("Chưa có bảng kết quả kiểm thử nâng cấp cuối cùng tại thời điểm dựng bản này.")
-    topic(
-        "Kết quả thực tế",
-        facts.get(
-            "test_summary",
-            "Chờ log chạy sau refactor. Kết quả 80/80 và 16/16 của bản trước là mốc lịch sử, cần chạy lại để công nhận cho bản mới.",
-        ),
+    cases = json.loads((out / "test_cases.json").read_text(encoding="utf8"))
+    table(
+        "Kết quả các trường hợp kiểm thử",
+        ["Mã", "Chức năng", "Đầu vào", "Mong đợi", "Thực tế", "Trạng thái"],
+        [
+            (
+                c["id"],
+                c.get("function", c.get("chức_năng", "")),
+                c["input"],
+                c["expected"],
+                c["actual"],
+                "Đạt" if c["status"] == "PASS" else "Chưa đạt",
+            )
+            for c in cases
+        ],
     )
-    topic(
-        "Các lỗi phát hiện và sửa chữa",
-        facts.get(
-            "fixes_summary",
-            "Các lỗi và biện pháp sửa được ghi từ kiểm thử sau refactor, sau đó chạy lại ca hồi quy liên quan.",
-        ),
+    h("Kết quả kiểm thử")
+    log = (out / "evidence" / "unittest.txt").read_text(encoding="utf-8-sig")
+    count = re.search(r"Ran (\d+) tests", log)
+    if not count or not re.search(r"\nOK\s*$", log):
+        raise ValueError("Cần nhật ký unittest đã chạy đạt trước khi dựng báo cáo.")
+    passed = sum(c["status"] == "PASS" for c in cases)
+    p(
+        f"Kết quả chạy unittest ghi nhận {count.group(1)}/{count.group(1)} lượt kiểm thử đạt. Kịch bản tích hợp có {passed}/{len(cases)} trường hợp đạt theo bảng trên."
+    )
+    p(
+        "Luồng thử giao diện kiểm tra các màn hình quản trị, đăng nhập nhân viên, lập đơn giá 1.040.000 đồng, gửi yêu cầu hủy và duyệt trả chỗ. Nhóm cũng mở lịch chọn ngày, nhập sai số điện thoại để kiểm tra phản hồi và đọc lại hai tệp CSV, JSON vừa xuất."
     )
     topic(
-        "Đánh giá mức độ hoàn thành",
-        facts.get(
-            "completion_summary",
-            "Ứng dụng được đánh giá theo chức năng có mã, đã chạy và có bằng chứng. API/Crawl, đóng gói và kiểm thử trên môi trường khác còn trong kế hoạch trước nộp cuối kỳ.",
-        ),
+        "Những lỗi phát hiện và khắc phục",
+        "Qua các lần kiểm tra, nhóm đã điều chỉnh chọn giá tham chiếu để bộ lọc dùng đúng nhóm người lớn khi giá trẻ em cao hơn. Phép tính đơn được bổ sung giá theo từng khách, kể cả vé miễn phí. Hệ thống so sánh bảng báo giá chi tiết để phát hiện thay đổi có cùng tổng tiền.",
+        "Cập nhật sức chứa cùng chi phí được thực hiện trong một giao dịch. Khi thử giao diện ở 940 × 600, nhóm phát hiện nút Đăng xuất bị khuất và hai bảng Lịch trình, Thống kê bị thu quá thấp. Nhóm cố định vùng đăng xuất và cho phép cuộn phần nội dung. Sau khi sửa, hai bảng giữ đủ chiều cao để xem và người dùng có thể cuộn đến phần cuối.",
+    )
+    topic(
+        "Đánh giá kết quả của giai đoạn hiện tại",
+        "Trong các ca đã thử, giá chốt, số khách và doanh thu dự kiến của cùng một đợt khớp nhau giữa đơn, bảng thống kê và tệp đã lưu.",
+        "Nhóm mới thử trên một máy Windows. Danh mục điểm đến bằng tọa độ và đánh giá Tour hiện ở mức mô hình. Việc lấy dữ liệu qua API, đóng gói và thử trên máy khác còn dành cho giai đoạn sau.",
     )
     (out / "class_inventory.json").write_text(
         json.dumps(classes, ensure_ascii=False, indent=2), encoding="utf8"

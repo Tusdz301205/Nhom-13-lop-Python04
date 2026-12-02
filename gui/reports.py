@@ -18,12 +18,14 @@ class ReportView(ttk.Frame):
         bar = header(
             self, "Thống kê", "Tổng hợp theo thời điểm khởi hành. Các đợt đã hủy được loại khỏi báo cáo."
         )
-        ttk.Label(bar, text="Tháng YYYY-MM").pack(side="left", padx=(0, 8))
-        self.month = ttk.Entry(bar, width=10)
+        filter_row = ttk.Frame(bar)
+        filter_row.pack(fill="x", pady=(0, 6))
+        ttk.Label(filter_row, text="Tháng YYYY-MM").pack(side="left", padx=(0, 8))
+        self.month = ttk.Entry(filter_row, width=10)
         self.month.pack(side="left", padx=(0, 8))
         self.use_day = tk.BooleanVar()
-        ttk.Checkbutton(bar, text="Ngày cụ thể", variable=self.use_day).pack(side="left")
-        self.day = DateEntry(bar, date_pattern="yyyy-mm-dd", width=12)
+        ttk.Checkbutton(filter_row, text="Ngày cụ thể", variable=self.use_day).pack(side="left")
+        self.day = DateEntry(filter_row, date_pattern="yyyy-mm-dd", width=12)
         self.day.pack(side="left", padx=8)
         button(bar, "Áp dụng", lambda: app.guard(self.refresh), True)
         button(bar, "Xuất CSV", lambda: app.guard(lambda: self.export("csv")))
@@ -42,7 +44,7 @@ class ReportView(ttk.Frame):
             ],
             8,
         )
-        self.canvas = tk.Canvas(self, height=130, bg="white", highlightthickness=0)
+        self.canvas = tk.Canvas(self, autostyle=False, height=130, bg="white", highlightthickness=0)
         self.canvas.pack(side="bottom", fill="x", pady=(10, 0))
         self.table.pack(fill="both", expand=True)
         self.rows = []
@@ -83,10 +85,31 @@ class ReportView(ttk.Frame):
 
     def draw(self):
         self.canvas.delete("all")
-        self.canvas.create_text(16, 18, anchor="w", text="Tỷ lệ lấp đầy theo đợt", fill=INK)
+        self.canvas.create_text(
+            16, 18, anchor="w", text="Tỷ lệ lấp đầy theo đợt", fill=INK, font=("Segoe UI", 10, "bold")
+        )
+        if not self.rows:
+            self.canvas.create_text(
+                16,
+                60,
+                anchor="w",
+                text="Chưa có đợt khởi hành trong khoảng thời gian đã chọn.",
+                fill=MUTED,
+            )
+        if len(self.rows) > 4:
+            self.canvas.create_text(
+                self.canvas.winfo_width() - 18,
+                18,
+                anchor="e",
+                text="4 đợt đầu · xem đủ ở bảng",
+                fill=MUTED,
+            )
         for i, r in enumerate(self.rows[:4]):
             y = 42 + i * 22
             self.canvas.create_text(16, y, anchor="w", text=r["code"], fill=MUTED)
+            self.canvas.create_rectangle(
+                130, y - 6, max(131, self.canvas.winfo_width() - 110), y + 6, fill="#E8F0F2", outline=""
+            )
             self.canvas.create_rectangle(
                 130,
                 y - 6,

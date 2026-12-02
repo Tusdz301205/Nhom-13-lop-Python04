@@ -4,24 +4,43 @@
 
 ## Cài đặt trên Windows
 
-Cần Python 3.12 có Tkinter và thư viện chọn ngày tkcalendar. Từ thư mục chứa `main.py`, chạy trong PowerShell.
+Cần Python 3.12 có Tkinter. Lệnh cài đặt bên dưới bổ sung ttkbootstrap cho giao diện, Pillow cho biểu tượng và tkcalendar cho lịch chọn ngày. Từ thư mục chứa `main.py`, chạy trong PowerShell.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python demo.py
 .\.venv\Scripts\python main.py
 ```
 
-`demo.py` nạp tour Huế hai ngày vào kho nghiệp vụ trống và đặt đợt khởi hành vào tương lai. Để bắt đầu với danh mục trống, chạy thẳng `main.py`. Cả hai lệnh nhận tùy chọn `--data-dir THU_MUC`. Ở lần mở đầu tiên, nhập tên và mật khẩu ít nhất 8 ký tự để tạo tài khoản Admin. Để thử vai trò User, tạo một tài khoản nhân viên ở màn hình tài khoản rồi đăng xuất và đăng nhập lại.
+Khi mở lần đầu, ứng dụng nạp danh mục công bố vào kho nghiệp vụ mới. Tùy chọn `--data-dir THU_MUC` cho phép chọn thư mục lưu. Ở lần mở đầu tiên, nhập tên và mật khẩu ít nhất 8 ký tự để tạo tài khoản Admin.
 
-## Thử quy trình đặt tour
+## Danh mục tour và nguồn dữ liệu
 
-1. Mở mục lịch trình để xem hai ngày của tour Huế. Treeview hiển thị hoạt động theo ngày và giờ. Canvas thể hiện thứ tự các điểm dừng.
-2. Mở danh sách đợt khởi hành. Lọc theo Huế để tìm HUE01 với 12 chỗ. Cột giá và bộ lọc sử dụng **giá vé người lớn** trước khi cộng dịch vụ.
-3. Chọn HUE01 và nhập người liên hệ. Thêm một hành khách người lớn và chọn dịch vụ bữa trưa, đón riêng. Với chính sách mẫu, giá vé 750.000 đồng cộng 90.000 đồng tiền ăn và 200.000 đồng tiền xe cho **tổng giá trị 1.040.000 đồng**. Kiểm tra báo giá rồi xác nhận đăng ký.
-4. Mở đơn vừa tạo để kiểm tra hành khách và dịch vụ. Thoát và mở lại ứng dụng với cùng thư mục dữ liệu để xem đơn đã lưu.
-5. Nhân viên gửi yêu cầu hủy. Trước khi Admin duyệt, đợt vẫn còn 11 chỗ và báo cáo tính cả giá trị đơn. Khi Admin duyệt, đợt trở lại 12 chỗ, đơn còn trong lịch sử và doanh thu dự kiến của đơn đó về 0.
+Mở **Quản lý Tour** để tìm theo tên hoặc điểm đến. Mục **Lịch trình** hiển thị các hoạt động từng ngày. Các mã dưới đây là mã quản lý nội bộ. Trong **Đợt khởi hành**, mở **Lịch công bố** để xem giờ chạy, giá, dịch vụ, điều kiện, giới hạn số khách nếu có và trang nguồn. Số khách tối đa là giới hạn của nhà cung cấp. Chỗ còn và đơn đặt chỗ được theo dõi trong kho nghiệp vụ khi nhóm có số liệu xác nhận.
+
+| Mã tour | Nội dung và giá theo nguồn công bố | Nguồn |
+| --- | --- | --- |
+| HN-HTTL | Tour đêm Hoàng thành Thăng Long, khoảng 90 phút. Người từ 12 tuổi trả 300.000 đồng, trẻ 5–11 tuổi trả 150.000 đồng, trẻ dưới 5 tuổi miễn phí. | [Trung tâm Bảo tồn Di sản Thăng Long – Hà Nội](https://hoangthanhthanglong.vn/tour-dem-giai-ma-hoang-thanh-thang-long-2/) |
+| HN-XB2T | Một vòng Hà Nội bằng xe buýt hai tầng, khoảng 60 phút. Vé người lớn 150.000 đồng. Giá trẻ em phụ thuộc tuổi và chiều cao. | [Ảnh Việt Hop On – Hop Off Việt Nam](https://www.hopon-hopoff.vn/tour/1-round-hanoi-panoramic-bus-tour/) |
+| PN-GT1 | Đi 7 km trong động Thiên Đường đến Giếng Trời và về trong ngày, giá 2.000.000 đồng/khách. | [Vườn quốc gia Phong Nha – Kẻ Bàng](https://phongnhakebang.vn/du-lich/dong-thien-duong13) |
+| PN-GT2 | Khám phá Giếng Trời trong hai ngày, nghỉ đêm trong động, giá 4.000.000 đồng/khách. | [Vườn quốc gia Phong Nha – Kẻ Bàng](https://phongnhakebang.vn/du-lich/dong-thien-duong13) |
+| PQ-CM | Ngắm hoàng hôn và câu mực đêm. Người lớn 430.000 đồng, trẻ 4–9 tuổi 300.000 đồng, dưới 4 tuổi miễn phí. | [John’s Tours](https://phuquoctrip.com/vi/tour-bien-hang-ngay/option-2-ngam-hoang-hon-va-cau-muc-dem.html) |
+| PQ-NAM | Nam đảo Phú Quốc – Bãi Sao và Thị trấn Hoàng Hôn. Người lớn 620.000 đồng, trẻ 4–9 tuổi 430.000 đồng, dưới 4 tuổi miễn phí. | [John’s Tours](https://phuquoctrip.com/vi/tour-bo-hang-ngay/land-tour-1-tham-quan-nam-dao-dong-dao.html) |
+| PQ-BAC | Bắc đảo Phú Quốc – Cửa Cạn và Rạch Vẹm. Người lớn 990.000 đồng, trẻ 4–9 tuổi 690.000 đồng, dưới 4 tuổi miễn phí. | [John’s Tours](https://phuquoctrip.com/vi/tour-bo-hang-ngay/land-tour-2-tham-quan-bac-dao-cheo-kayak-kham-pha-rach-vem.html) |
+| SG-CC | Địa đạo Củ Chi bằng ca nô. Người lớn 2.399.000 đồng, trẻ 4–12 tuổi 1.799.000 đồng, dưới 4 tuổi miễn phí. | [Les Rives](https://lesrivesexperience.com/tours/cu-chi-tunnels-tour/) |
+| SG-CG | Khám phá rừng ngập mặn Cần Giờ. Người lớn 3.099.000 đồng, trẻ 4–12 tuổi 2.399.000 đồng, dưới 4 tuổi miễn phí. | [Les Rives](https://lesrivesexperience.com/tours/can-gio-forest-tour/) |
+| MK-CS | Miền Tây bằng ca nô – chợ ven sông và miệt vườn. Người lớn 3.099.000 đồng, trẻ 4–12 tuổi 2.399.000 đồng, dưới 4 tuổi miễn phí. | [Les Rives](https://lesrivesexperience.com/tours/mekong-delta-tour/) |
+| SG-HH | Ngắm hoàng hôn trên sông Sài Gòn. Người lớn 1.699.000 đồng, trẻ 4–12 tuổi 1.299.000 đồng, dưới 4 tuổi miễn phí. | [Les Rives](https://lesrivesexperience.com/tours/saigon-sunset-cruise/) |
+| SG-CCMK | Một ngày từ địa đạo Củ Chi đến miền Tây. Người lớn 5.499.000 đồng, trẻ 4–12 tuổi 4.199.000 đồng, dưới 4 tuổi miễn phí. | [Les Rives](https://lesrivesexperience.com/tours/cu-chi-tunnels-mekong-delta-tour/) |
+| DN-CLC | Cù Lao Chàm từ Đà Nẵng. Người lớn 750.000–900.000 đồng tùy quy mô đoàn. | [Đà Nẵng Xanh](https://www.danangxanh.com/18-tour-ghep-cu-lao-cham.html) |
+| DN-HUE | Từ Đà Nẵng thăm Đại Nội Huế, chùa Thiên Mụ và lăng Khải Định. Người lớn 870.000–1.200.000 đồng tùy quy mô đoàn. | [Đà Nẵng Xanh](https://www.danangxanh.com/2-tour-da-nang-hue-1-ngay.html) |
+| HL-AMB | Du thuyền Hạ Long – hang Sửng Sốt, đảo Ti Tốp và hang Luồn. Lịch trình 08:00–16:00. Tài liệu hành trình không niêm yết giá. | [Ambassador Cruise](https://ambassadorcruise.com/wp-content/uploads/2025/08/EN-Ambassador-Day-Cruise-Itinerary.pdf) |
+| PQ-2DAO | Ca nô hai đảo Phú Quốc và buffet trưa. Người lớn từ 10 tuổi 1.150.000 đ. Trang công bố 890.000 đ cho nhóm 4–9 tuổi và miễn phí cho nhóm 1–4 tuổi. | [John’s Tours](https://phuquoctrip.com/vi/tour-bien-hang-ngay/tour-cano-2-dao.html) |
+| PQ-3DAO | Ca nô ba đảo phía nam Phú Quốc. 850.000 đ từ 10 tuổi. 590.000 đ cho trẻ 4–9 tuổi. Miễn phí dưới 4 tuổi. | [John’s Tours](https://phuquoctrip.com/vi/tour-bien-hang-ngay/tour-cano-3-dao-phia-nam.html) |
+| PN-TL1 | Trải nghiệm Tú Làn trong ngày. 2.000.000 đ/khách. | [Oxalis Adventure](https://oxalisadventure.com/vi/tour/trai-nghiem-tu-lan/) |
+| SG-GT | Đón giao thừa bằng ca nô trên sông Sài Gòn. 3.999.000 đ người lớn. 2.899.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi. | [Les Rives](https://lesrivesexperience.com/tours/fireworks-cruise-by-speedboat/) |
+
+Giá và lịch trình được đối chiếu ngày 02/12/2026. Những tour có bảng giá theo tuổi được nhập theo giá cơ bản của nhà cung cấp. Phụ thu đưa đón ngoài khu vực tiêu chuẩn và các lựa chọn trả phí tính riêng. Các tour có điều kiện về chiều cao, độ tuổi tối thiểu, quy mô đoàn hoặc chưa xác nhận được giá được lưu ở trạng thái **Ngừng**. Admin xác nhận ngày đi, điều kiện bán và sức chứa với đơn vị khai thác trước khi tạo đợt khởi hành.
 
 Với tour tự tạo, Admin có thể lưu bản nháp, khai báo đủ lịch trình và đánh dấu một nhóm giá người lớn trước khi kích hoạt. Mỗi đợt mới mặc định đóng bán. Admin chọn danh sách dịch vụ áp dụng, khai báo sức chứa và mở bán trước khi nhận khách. Đơn đầu tiên chốt chính sách giá, dịch vụ và lịch trình cho đợt.
 
@@ -34,7 +53,7 @@ Với tour tự tạo, Admin có thể lưu bản nháp, khai báo đủ lịch 
 | `models/`, `repositories.py` | Các lớp miền nghiệp vụ và phép ánh xạ bản ghi với đối tượng |
 | `auth.py`, `account_repository.py` | Xác thực, phân quyền và truy xuất tài khoản |
 | `storage.py`, `json_schema.py`, `restore.py` | Ghi JSON dưới khóa, kiểm tra cấu trúc và liên kết, khôi phục bản sao |
-| `examples/tours.json`, `demo.py` | Chính sách giá và dịch vụ minh họa, nạp dữ liệu mẫu |
+| `catalog/tours.json`, `catalog/references.json`, `published_catalog.py` | Danh mục, dữ liệu tham khảo theo nhà cung cấp và khởi tạo kho mới |
 | `tests/`, `docs/evidence/` | Kiểm thử và bằng chứng lần chạy của bản tiến độ |
 
 `data/tours.json` lưu tour, đợt và đơn. `data/accounts.json` lưu tài khoản và mã băm PBKDF2 có salt. Dữ liệu vận hành nằm ngoài Git. Tệp V1 tiếp tục dùng được. Với bảng giá V1 chưa có cờ `is_adult`, ứng dụng đọc giá nhóm chứa tuổi 18. Nếu không thể xác định giá, đợt vẫn xuất hiện khi xem toàn bộ và sẽ bị loại khi lọc theo khoảng giá. Với dữ liệu mới, Admin chọn nhóm người lớn của từng tour.
@@ -53,7 +72,7 @@ Sau mỗi lần cập nhật một tệp đã tồn tại, bản trước lần 
 .\.venv\Scripts\python -m tests.gui_progress
 ```
 
-Các kiểm thử nghiệp vụ dùng dữ liệu riêng. Lệnh thứ hai tái tạo bảng [kết quả tích hợp](docs/test_cases.json). Lệnh thứ ba mở các cửa sổ Tkinter thật và thực hiện luồng đăng ký, báo giá, duyệt hủy trên kho tạm. Chi tiết phiên bản nằm trong [danh sách thay đổi](docs/thay_doi_ban_nang_cap.md). Nhóm có thể xem [báo cáo Word](docs/Bao_cao_tien_do_Nhom13.docx), [hiện trạng dự án](docs/hien_trang_du_an.md), [sơ đồ lớp](docs/uml_he_thong.mmd) và [đối chiếu các model](docs/doi_chieu_model.md).
+Các kiểm thử nghiệp vụ dùng dữ liệu riêng. Lệnh thứ hai tái tạo bảng [kết quả tích hợp](docs/test_cases.json). Lệnh thứ ba mở các cửa sổ Tkinter thật và thực hiện luồng đăng ký, báo giá, duyệt hủy trên kho tạm. Các thay đổi giao diện và tài liệu ngày 02/12/2026 nằm trong [bảng bàn giao](docs/ban_giao_gui_bao_cao.md). Chi tiết phiên bản trước nằm trong [danh sách thay đổi](docs/thay_doi_ban_nang_cap.md). Nhóm có thể xem [báo cáo Word](docs/Bao_cao_tien_do_Nhom13.docx), [hiện trạng dự án](docs/hien_trang_du_an.md), [sơ đồ lớp](docs/uml_he_thong.mmd) và [đối chiếu các model](docs/doi_chieu_model.md).
 
 ## Phân công lớp ban đầu
 

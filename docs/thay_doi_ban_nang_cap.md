@@ -1,6 +1,6 @@
 # Thay đổi từ bản tiến độ V1
 
-Mốc đối chiếu là `ed0f9c1` trên nhánh `codex/tien-do-tour-v1`. Hai phiên bản dùng cùng định dạng kho nghiệp vụ Tour, đợt và đơn. Nhóm tiếp tục sử dụng Python 3.12, Tkinter, ttk, tkcalendar và tệp JSON. Các thay đổi tích hợp, giao diện, kiểm thử và tài liệu trong đợt này có sự hỗ trợ của Codex.
+Mốc đối chiếu là `ed0f9c1` trên nhánh `codex/tien-do-tour-v1`. Chi tiết riêng của đợt hoàn thiện báo cáo và GUI ngày 02/12/2026 nằm trong [bảng bàn giao](ban_giao_gui_bao_cao.md). Hai phiên bản dùng cùng định dạng kho nghiệp vụ Tour, đợt và đơn. Nhóm tiếp tục sử dụng Python 3.12, Tkinter, ttk, tkcalendar và tệp JSON. Các thay đổi tích hợp, giao diện, kiểm thử và tài liệu trong đợt này có sự hỗ trợ của Codex.
 
 ## Số lớp trước và sau
 
@@ -47,7 +47,7 @@ Tra cứu thuộc tính, phương thức, lớp cha và module trong [kiểm kê
 | Chạy bản nâng cấp trên Windows, Python 3.12.10 | 100/100 unittest và 23/23 ca tích hợp đạt. Có ca vé miễn phí, giá trẻ em cao hơn giá người lớn, báo giá thay đổi nhưng giữ nguyên tổng, rollback khi lưu lỗi, khôi phục và quyền truy cập. |
 | Các cửa sổ Tkinter thật | Mở đủ 8 màn hình Admin, tạo nhân viên, tạo Tour và lịch, mở bán, đăng nhập vai trò nhân viên, báo giá 1.040.000 đồng, xác nhận đơn, gửi yêu cầu hủy, xuất CSV/JSON, duyệt và lấy lại 12 chỗ. Kịch bản tự động thao tác trên widget, dùng kho tạm và chọn đường dẫn xuất thử. |
 | Dữ liệu V1 thực | Dùng mã V1 tạo tài khoản và đơn, sau đó mở ở V2. Bổ sung khách thành 1.580.000 đồng. Duyệt hủy và đọc lại file xác nhận 12 chỗ trống, bản chốt cũ giữ nguyên. |
-| Báo cáo Word | 22 trang, 8 phần nội dung, 5 bảng và 7 hình. Có hai sơ đồ, bốn ảnh bản nâng cấp và một ảnh giao diện V1 để so sánh. Mục lục và danh mục hình/bảng đã cập nhật trong Word. |
+| Báo cáo Word | Bản hiện hành có 25 trang, 8 phần nội dung, 3 bảng và 8 hình. Có bốn sơ đồ và bốn ảnh ứng dụng đã nâng cấp. Mục lục và danh mục hình/bảng đã cập nhật trong Word. |
 
 [Bảng 23 ca tích hợp](test_cases.json) · [Log unittest](evidence/unittest.txt) · [Log GUI](evidence/gui_tests.txt) · [Log đọc lại dữ liệu V1](evidence/v1_compatibility.txt) · [Báo cáo Word](Bao_cao_tien_do_Nhom13.docx)
 

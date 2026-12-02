@@ -1,0 +1,992 @@
+{
+  "tours": {
+    "HN-HTTL": {
+      "code": "HN-HTTL",
+      "name": "Giải mã Hoàng thành Thăng Long",
+      "destination": "Hà Nội",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 4,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 5,
+          "max_age": 11,
+          "price": 150000,
+          "is_adult": false
+        },
+        {
+          "min_age": 12,
+          "max_age": 130,
+          "price": 300000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "19:00",
+              "end": "20:30",
+              "place": "Hoàng thành Thăng Long",
+              "description": "Có mặt tại 19C Hoàng Diệu lúc 18:45. Tối thứ Sáu và thứ Bảy, hành trình khoảng 90 phút qua Đoan Môn, điện Kính Thiên và khu khảo cổ 18 Hoàng Diệu. Cuối buổi có hoạt động giải mã hiện vật và thưởng trà sen."
+            }
+          ]
+        }
+      ]
+    },
+    "HN-XB2T": {
+      "code": "HN-XB2T",
+      "name": "Một vòng Hà Nội bằng xe buýt hai tầng",
+      "destination": "Hà Nội",
+      "days": 1,
+      "active": false,
+      "price_bands": [],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:00",
+              "end": "09:00",
+              "place": "Trung tâm Hà Nội",
+              "description": "Khung giờ chuyến đầu trong lịch công bố. Xe đi một vòng khoảng 60 phút, qua hồ Hoàn Kiếm và các điểm trong trung tâm. Vé người lớn 150.000 đồng. Trẻ 5–11 tuổi cao dưới 1,3 m trả 100.000 đồng, trẻ dưới 5 tuổi trả 50.000 đồng. Thứ Hai đến thứ Sáu đón ở quảng trường Đông Kinh Nghĩa Thục, cuối tuần ở Nhà hát Lớn."
+            }
+          ]
+        }
+      ]
+    },
+    "PN-GT1": {
+      "code": "PN-GT1",
+      "name": "Động Thiên Đường – Giếng Trời trong ngày",
+      "destination": "Phong Nha – Kẻ Bàng",
+      "days": 1,
+      "active": false,
+      "price_bands": [],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:00",
+              "end": "08:30",
+              "place": "Trung tâm du lịch Động Thiên Đường",
+              "description": "Nhận đồ bảo hộ rồi đi xe điện tới chân động. Giá công bố 2.000.000 đồng mỗi khách. Khách từ 16 tuổi và cần đáp ứng điều kiện sức khỏe của khu du lịch."
+            },
+            {
+              "start": "08:30",
+              "end": "09:15",
+              "place": "Cửa động Thiên Đường",
+              "description": "Nghe hướng dẫn viên phổ biến quy định đi hang."
+            },
+            {
+              "start": "09:15",
+              "end": "12:00",
+              "place": "Từ cửa động đến km 4",
+              "description": "Đi bộ khám phá các khoang động trên chặng đầu."
+            },
+            {
+              "start": "12:00",
+              "end": "13:00",
+              "place": "Bờ suối tại km 4",
+              "description": "Dùng bữa trưa và nghỉ bên suối."
+            },
+            {
+              "start": "13:00",
+              "end": "14:30",
+              "place": "Giếng Trời tại km 7",
+              "description": "Qua suối bằng kayak, tiếp tục đi bộ đến nơi ánh sáng chiếu xuống lòng hang."
+            },
+            {
+              "start": "14:30",
+              "end": "16:00",
+              "place": "Trung tâm du lịch Động Thiên Đường",
+              "description": "Theo đường trong động trở về điểm đón."
+            }
+          ]
+        }
+      ]
+    },
+    "PN-GT2": {
+      "code": "PN-GT2",
+      "name": "Động Thiên Đường – qua đêm tại Giếng Trời",
+      "destination": "Phong Nha – Kẻ Bàng",
+      "days": 2,
+      "active": false,
+      "price_bands": [],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "13:00",
+              "end": "13:30",
+              "place": "Trung tâm du lịch Động Thiên Đường",
+              "description": "Gặp hướng dẫn viên. Giá công bố 4.000.000 đồng mỗi khách. Khách từ 16 tuổi và cần đáp ứng điều kiện sức khỏe của khu du lịch."
+            },
+            {
+              "start": "13:30",
+              "end": "13:45",
+              "place": "Trung tâm du lịch Động Thiên Đường",
+              "description": "Nghe giới thiệu tuyến đi và nội quy tham quan."
+            },
+            {
+              "start": "13:45",
+              "end": "17:30",
+              "place": "Động Thiên Đường",
+              "description": "Đi xuyên các khoang hang về phía Giếng Trời."
+            },
+            {
+              "start": "17:30",
+              "end": "19:00",
+              "place": "Giếng Trời tại km 7",
+              "description": "Tắm suối, nghỉ và ăn tối. Từ 19 giờ đoàn sinh hoạt chung rồi nghỉ đêm tại đây."
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "activities": [
+            {
+              "start": "07:30",
+              "end": "09:00",
+              "place": "Từ Giếng Trời về km 4",
+              "description": "Rời điểm nghỉ đêm và theo đường hang trở lại bờ suối."
+            },
+            {
+              "start": "09:00",
+              "end": "11:00",
+              "place": "Bờ suối tại km 4",
+              "description": "Trải nghiệm tắm bùn và tắm lại ở suối."
+            },
+            {
+              "start": "11:00",
+              "end": "11:30",
+              "place": "Bờ suối tại km 4",
+              "description": "Ăn trưa tại điểm nghỉ. Từ 11 giờ 30 đoàn quay về trung tâm du lịch."
+            }
+          ]
+        }
+      ]
+    },
+    "PQ-CM": {
+      "code": "PQ-CM",
+      "name": "Ngắm hoàng hôn và câu mực đêm",
+      "destination": "Phú Quốc",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 9,
+          "price": 300000,
+          "is_adult": false
+        },
+        {
+          "min_age": 10,
+          "max_age": 130,
+          "price": 430000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "16:45",
+              "end": "17:00",
+              "place": "Dương Đông",
+              "description": "Đón tại khách sạn trong khu vực hoặc tại văn phòng của đơn vị tổ chức."
+            },
+            {
+              "start": "17:00",
+              "end": "21:00",
+              "place": "Vùng biển Phú Quốc",
+              "description": "Lên tàu, câu mực và ăn tối trên biển. Từ tháng 5 đến tháng 10 có thể xuất phát từ Bãi Sao hoặc An Thới, khi đó hành trình không có phần ngắm hoàng hôn."
+            }
+          ]
+        }
+      ]
+    },
+    "PQ-NAM": {
+      "code": "PQ-NAM",
+      "name": "Nam đảo Phú Quốc – Bãi Sao và Thị trấn Hoàng Hôn",
+      "destination": "Phú Quốc",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 9,
+          "price": 430000,
+          "is_adult": false
+        },
+        {
+          "min_age": 10,
+          "max_age": 130,
+          "price": 620000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:45",
+              "end": "09:00",
+              "place": "Dương Đông",
+              "description": "Đón đoàn tại khách sạn hoặc văn phòng."
+            },
+            {
+              "start": "09:00",
+              "end": "15:30",
+              "place": "Nam đảo Phú Quốc",
+              "description": "Ghé cơ sở ngọc trai, vườn tiêu, nhà thùng nước mắm và chùa Hộ Quốc. Ăn trưa ở Bãi Sao rồi tìm hiểu di tích Nhà tù Phú Quốc."
+            },
+            {
+              "start": "15:30",
+              "end": "16:30",
+              "place": "Thị trấn Hoàng Hôn",
+              "description": "Dạo khu tháp đồng hồ trước khi xe đưa khách trở về. Vé vào Cầu Hôn tính riêng."
+            }
+          ]
+        }
+      ]
+    },
+    "PQ-BAC": {
+      "code": "PQ-BAC",
+      "name": "Bắc đảo Phú Quốc – Cửa Cạn và Rạch Vẹm",
+      "destination": "Phú Quốc",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 9,
+          "price": 690000,
+          "is_adult": false
+        },
+        {
+          "min_age": 10,
+          "max_age": 130,
+          "price": 990000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:15",
+              "end": "08:30",
+              "place": "Dương Đông",
+              "description": "Đón khách trước khi đi về phía bắc đảo."
+            },
+            {
+              "start": "08:30",
+              "end": "16:00",
+              "place": "Cửa Cạn – Rạch Vẹm",
+              "description": "Xem nghề dệt lụa, chèo kayak hoặc đi thuyền thúng trên sông Cửa Cạn. Ghé trại ong, đi bộ trong rừng rồi ăn trưa tại Rạch Vẹm. Chặng Mũi Hàm Rồng áp dụng từ tháng 11 đến tháng 4."
+            }
+          ]
+        }
+      ]
+    },
+    "SG-CC": {
+      "code": "SG-CC",
+      "name": "Địa đạo Củ Chi bằng ca nô",
+      "destination": "Củ Chi, TP. Hồ Chí Minh",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 12,
+          "price": 1799000,
+          "is_adult": false
+        },
+        {
+          "min_age": 13,
+          "max_age": 130,
+          "price": 2399000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "07:00",
+              "end": "07:20",
+              "place": "Bến Bạch Đằng",
+              "description": "Đón khách tại khách sạn và đưa đến bến."
+            },
+            {
+              "start": "07:20",
+              "end": "08:40",
+              "place": "Sông Sài Gòn",
+              "description": "Đi ca nô tới Củ Chi, dùng bữa sáng nhẹ trên tàu."
+            },
+            {
+              "start": "08:40",
+              "end": "11:00",
+              "place": "Khu di tích địa đạo Củ Chi",
+              "description": "Xem phim giới thiệu rồi theo hướng dẫn viên tham quan hầm ngầm và bếp dã chiến."
+            },
+            {
+              "start": "11:00",
+              "end": "11:30",
+              "place": "Bờ sông tại Củ Chi",
+              "description": "Ăn trưa bên sông."
+            },
+            {
+              "start": "11:30",
+              "end": "13:00",
+              "place": "Củ Chi – Bạch Đằng",
+              "description": "Trở về trung tâm thành phố bằng đường thủy."
+            }
+          ]
+        }
+      ]
+    },
+    "SG-CG": {
+      "code": "SG-CG",
+      "name": "Khám phá rừng ngập mặn Cần Giờ",
+      "destination": "Cần Giờ, TP. Hồ Chí Minh",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 12,
+          "price": 2399000,
+          "is_adult": false
+        },
+        {
+          "min_age": 13,
+          "max_age": 130,
+          "price": 3099000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:00",
+              "end": "08:15",
+              "place": "Trung tâm TP. Hồ Chí Minh",
+              "description": "Đón khách và di chuyển ra bến ca nô."
+            },
+            {
+              "start": "08:15",
+              "end": "10:00",
+              "place": "Chợ Cần Giuộc",
+              "description": "Theo đường sông đến chợ ven bờ rồi tiếp tục về rừng ngập mặn."
+            },
+            {
+              "start": "10:00",
+              "end": "11:15",
+              "place": "Đầm Dơi",
+              "description": "Đi ghe chèo khám phá đầm và đi bộ trong rừng."
+            },
+            {
+              "start": "11:15",
+              "end": "13:00",
+              "place": "Vàm Sát",
+              "description": "Quan sát sinh cảnh chim và tìm hiểu hệ động vật trong rừng."
+            },
+            {
+              "start": "13:00",
+              "end": "14:15",
+              "place": "Khu dự trữ sinh quyển Cần Giờ",
+              "description": "Dùng bữa trưa trong khu bảo tồn."
+            },
+            {
+              "start": "14:15",
+              "end": "16:00",
+              "place": "Cần Giờ – trung tâm thành phố",
+              "description": "Đi ca nô về lại thành phố."
+            }
+          ]
+        }
+      ]
+    },
+    "MK-CS": {
+      "code": "MK-CS",
+      "name": "Miền Tây bằng ca nô – chợ ven sông và miệt vườn",
+      "destination": "Đồng bằng sông Cửu Long",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 12,
+          "price": 2399000,
+          "is_adult": false
+        },
+        {
+          "min_age": 13,
+          "max_age": 130,
+          "price": 3099000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:00",
+              "end": "09:15",
+              "place": "TP. Hồ Chí Minh",
+              "description": "Đón khách để ra bến, ca nô rời thành phố lúc 08:15."
+            },
+            {
+              "start": "09:15",
+              "end": "10:30",
+              "place": "Vườn cây ăn trái",
+              "description": "Ghé vườn của gia đình địa phương trước khi đi sâu vào vùng sông nước."
+            },
+            {
+              "start": "10:30",
+              "end": "12:30",
+              "place": "Chợ và làng ven sông",
+              "description": "Thăm chợ, đổi sang ghe chèo để vào làng."
+            },
+            {
+              "start": "12:30",
+              "end": "13:30",
+              "place": "Chùa và thánh thất Cao Đài",
+              "description": "Tìm hiểu đời sống tín ngưỡng địa phương."
+            },
+            {
+              "start": "13:30",
+              "end": "14:15",
+              "place": "Nhà hàng ven sông",
+              "description": "Ăn trưa trước chặng về."
+            },
+            {
+              "start": "14:15",
+              "end": "15:30",
+              "place": "Bến tàu thành phố",
+              "description": "Trở lại TP. Hồ Chí Minh bằng ca nô."
+            }
+          ]
+        }
+      ]
+    },
+    "SG-HH": {
+      "code": "SG-HH",
+      "name": "Ngắm hoàng hôn trên sông Sài Gòn",
+      "destination": "TP. Hồ Chí Minh",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 12,
+          "price": 1299000,
+          "is_adult": false
+        },
+        {
+          "min_age": 13,
+          "max_age": 130,
+          "price": 1699000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "15:30",
+              "end": "16:00",
+              "place": "Trung tâm TP. Hồ Chí Minh",
+              "description": "Đón khách và đưa ra bến."
+            },
+            {
+              "start": "16:00",
+              "end": "18:00",
+              "place": "Sông Sài Gòn",
+              "description": "Ngắm thành phố từ mặt nước, qua các nhánh sông và trở về bến Bạch Đằng lúc chiều tối."
+            }
+          ]
+        }
+      ]
+    },
+    "SG-CCMK": {
+      "code": "SG-CCMK",
+      "name": "Một ngày từ địa đạo Củ Chi đến miền Tây",
+      "destination": "Củ Chi – Đồng bằng sông Cửu Long",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 12,
+          "price": 4199000,
+          "is_adult": false
+        },
+        {
+          "min_age": 13,
+          "max_age": 130,
+          "price": 5499000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "07:00",
+              "end": "08:40",
+              "place": "TP. Hồ Chí Minh",
+              "description": "Đón khách và xuống ca nô đi Củ Chi."
+            },
+            {
+              "start": "08:40",
+              "end": "10:45",
+              "place": "Địa đạo Củ Chi",
+              "description": "Xem phim tư liệu và tìm hiểu không gian sinh hoạt dưới lòng đất."
+            },
+            {
+              "start": "10:45",
+              "end": "13:30",
+              "place": "Tuyến sông về miền Tây",
+              "description": "Đi ca nô đến vùng đồng bằng rồi dùng bữa trưa bên sông."
+            },
+            {
+              "start": "13:30",
+              "end": "16:00",
+              "place": "Miệt vườn và làng ven sông",
+              "description": "Thăm vườn trái cây, chợ địa phương, thánh thất Cao Đài và chùa. Đi ghe chèo qua làng trước khi về."
+            },
+            {
+              "start": "16:00",
+              "end": "17:15",
+              "place": "Đường sông về TP. Hồ Chí Minh",
+              "description": "Trở về bến ở trung tâm thành phố."
+            }
+          ]
+        }
+      ]
+    },
+    "DN-CLC": {
+      "code": "DN-CLC",
+      "name": "Cù Lao Chàm từ Đà Nẵng",
+      "destination": "Cù Lao Chàm",
+      "days": 1,
+      "active": false,
+      "price_bands": [],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "07:30",
+              "end": "08:30",
+              "place": "Đà Nẵng – Cửa Đại",
+              "description": "Đón đoàn đi cảng. Giá người lớn 900.000 đồng cho nhóm 6–9 khách, 750.000 đồng cho nhóm từ 10 khách."
+            },
+            {
+              "start": "08:30",
+              "end": "09:00",
+              "place": "Cảng Cửa Đại",
+              "description": "Làm thủ tục và đi ca nô sang đảo."
+            },
+            {
+              "start": "09:00",
+              "end": "10:30",
+              "place": "Cù Lao Chàm",
+              "description": "Thăm bảo tàng trên đảo, giếng cổ và chùa."
+            },
+            {
+              "start": "10:30",
+              "end": "14:15",
+              "place": "Bãi Ông",
+              "description": "Ngắm san hô hoặc tắm biển, dùng bữa trưa lúc 12 giờ rồi nghỉ tại bãi."
+            },
+            {
+              "start": "14:15",
+              "end": "15:00",
+              "place": "Cù Lao Chàm – Đà Nẵng",
+              "description": "Về đất liền qua Cửa Đại, xe trả đoàn tại Đà Nẵng."
+            }
+          ]
+        }
+      ]
+    },
+    "DN-HUE": {
+      "code": "DN-HUE",
+      "name": "Từ Đà Nẵng thăm Đại Nội Huế, chùa Thiên Mụ và lăng Khải Định",
+      "destination": "Huế",
+      "days": 1,
+      "active": false,
+      "price_bands": [],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "07:30",
+              "end": "12:00",
+              "place": "Đà Nẵng – Huế",
+              "description": "Đón đoàn và đi Huế. Giá người lớn 1.200.000 đồng cho nhóm 5–9 khách, 870.000 đồng cho nhóm từ 10 khách. Buổi sáng tham quan Đại Nội."
+            },
+            {
+              "start": "12:00",
+              "end": "13:00",
+              "place": "Huế",
+              "description": "Dùng bữa trưa trước khi đi về phía chùa Thiên Mụ."
+            },
+            {
+              "start": "13:00",
+              "end": "14:00",
+              "place": "Chùa Thiên Mụ",
+              "description": "Thăm chùa bên sông Hương."
+            },
+            {
+              "start": "14:00",
+              "end": "15:30",
+              "place": "Lăng Khải Định",
+              "description": "Xem kiến trúc và nghệ thuật khảm sành sứ tại Ứng Lăng."
+            },
+            {
+              "start": "15:30",
+              "end": "18:00",
+              "place": "Huế – Đà Nẵng",
+              "description": "Xe đưa khách về điểm đón."
+            }
+          ]
+        }
+      ]
+    },
+    "HL-AMB": {
+      "code": "HL-AMB",
+      "name": "Du thuyền Hạ Long – hang Sửng Sốt, đảo Ti Tốp và hang Luồn",
+      "destination": "Vịnh Hạ Long",
+      "days": 1,
+      "active": false,
+      "price_bands": [],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:00",
+              "end": "09:00",
+              "place": "Cảng tàu khách quốc tế Hạ Long",
+              "description": "Làm thủ tục ở Bãi Cháy và chuyển sang du thuyền Ambassador II."
+            },
+            {
+              "start": "09:00",
+              "end": "10:00",
+              "place": "Vịnh Hạ Long",
+              "description": "Ăn sáng nhẹ khi tàu đi giữa các đảo đá vôi."
+            },
+            {
+              "start": "10:00",
+              "end": "11:30",
+              "place": "Hang Sửng Sốt",
+              "description": "Lên đảo và tham quan các khoang hang."
+            },
+            {
+              "start": "11:30",
+              "end": "12:00",
+              "place": "Đảo Ti Tốp",
+              "description": "Ghé bãi biển hoặc lên điểm ngắm toàn cảnh vịnh."
+            },
+            {
+              "start": "12:00",
+              "end": "13:30",
+              "place": "Du thuyền Ambassador II",
+              "description": "Dùng bữa trưa khi tàu tiếp tục hành trình."
+            },
+            {
+              "start": "13:30",
+              "end": "14:30",
+              "place": "Hang Luồn",
+              "description": "Tham quan khu vực hang theo lựa chọn của khách."
+            },
+            {
+              "start": "14:30",
+              "end": "16:00",
+              "place": "Boong du thuyền",
+              "description": "Nghỉ ngơi trên tàu trước khi về cảng lúc 16 giờ."
+            }
+          ]
+        }
+      ]
+    },
+    "PQ-2DAO": {
+      "code": "PQ-2DAO",
+      "name": "Ca nô hai đảo Phú Quốc và buffet trưa",
+      "destination": "Phú Quốc",
+      "days": 1,
+      "active": false,
+      "price_bands": [],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:45",
+              "end": "10:00",
+              "place": "Dương Đông – cảng",
+              "description": "Đón khách, di chuyển ra cảng để lên ca nô."
+            },
+            {
+              "start": "10:00",
+              "end": "10:30",
+              "place": "Vùng biển nam Phú Quốc",
+              "description": "Đi ca nô tới điểm ngắm san hô."
+            },
+            {
+              "start": "10:30",
+              "end": "13:00",
+              "place": "Hòn Gầm Ghì",
+              "description": "Ngắm san hô và tắm biển."
+            },
+            {
+              "start": "13:00",
+              "end": "14:30",
+              "place": "Hòn Xưởng",
+              "description": "Dùng buffet trưa và nghỉ bên bãi biển."
+            },
+            {
+              "start": "14:30",
+              "end": "15:00",
+              "place": "Cảng Phú Quốc",
+              "description": "Ca nô về cảng và xe đưa khách về."
+            }
+          ]
+        }
+      ]
+    },
+    "PQ-3DAO": {
+      "code": "PQ-3DAO",
+      "name": "Ca nô ba đảo phía nam Phú Quốc",
+      "destination": "Phú Quốc",
+      "days": 1,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 9,
+          "price": 590000,
+          "is_adult": false
+        },
+        {
+          "min_age": 10,
+          "max_age": 130,
+          "price": 850000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:15",
+              "end": "08:30",
+              "place": "Dương Đông",
+              "description": "Đón khách tại khu vực đưa đón của nhà cung cấp."
+            },
+            {
+              "start": "08:30",
+              "end": "16:00",
+              "place": "Vùng biển nam Phú Quốc",
+              "description": "Ghé Hòn Xưởng hoặc Hòn Móng Tay, ngắm san hô ở Hòn Gầm Ghì và dùng buffet trên Hòn Mây Rút Trong. Có lựa chọn đi bộ dưới biển trả phí gần Hòn Thơm."
+            }
+          ]
+        }
+      ]
+    },
+    "PN-TL1": {
+      "code": "PN-TL1",
+      "name": "Trải nghiệm Tú Làn trong ngày",
+      "destination": "Tân Hóa, Quảng Trị",
+      "days": 1,
+      "active": false,
+      "price_bands": [],
+      "services": [
+        {
+          "code": "GIAT-GIAY",
+          "name": "Phí giặt khi mượn giày đi rừng",
+          "price": 50000,
+          "unit": "person"
+        }
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "07:00",
+              "end": "07:30",
+              "place": "Phong Nha",
+              "description": "Đón khách để đưa vào Tân Hóa."
+            },
+            {
+              "start": "07:30",
+              "end": "19:00",
+              "place": "Hệ thống hang động Tú Làn",
+              "description": "Sau khi nghe hướng dẫn an toàn, đoàn đi bộ qua Hang Bí Mật, Hang Hung Ton và thung lũng Tổ Mộ. Ăn trưa, trở lại Tân Hóa rồi về Phong Nha khoảng 17:30–19:00."
+            }
+          ]
+        }
+      ]
+    },
+    "SG-GT": {
+      "code": "SG-GT",
+      "name": "Đón giao thừa bằng ca nô trên sông Sài Gòn",
+      "destination": "TP. Hồ Chí Minh",
+      "days": 2,
+      "active": true,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 3,
+          "price": 0,
+          "is_adult": false
+        },
+        {
+          "min_age": 4,
+          "max_age": 12,
+          "price": 2899000,
+          "is_adult": false
+        },
+        {
+          "min_age": 13,
+          "max_age": 130,
+          "price": 3999000,
+          "is_adult": true
+        }
+      ],
+      "services": [],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "22:00",
+              "end": "22:20",
+              "place": "Bến Saigon Waterbus",
+              "description": "Tập trung tại bến đêm 31/12."
+            },
+            {
+              "start": "22:20",
+              "end": "23:59",
+              "place": "Sông Sài Gòn",
+              "description": "Ca nô đi qua Thanh Đa rồi hướng về trung tâm để đón giao thừa."
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "activities": [
+            {
+              "start": "00:00",
+              "end": "00:30",
+              "place": "Sông Sài Gòn",
+              "description": "Đón năm mới trên sông."
+            },
+            {
+              "start": "00:30",
+              "end": "01:00",
+              "place": "Bến Saigon Waterbus",
+              "description": "Quay về bến. Khách ở khách sạn trong Quận 1 hoặc Quận 3 có dịch vụ đưa về."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "departures": {},
+  "bookings": {}
+}

@@ -199,7 +199,7 @@ class ItineraryView(ttk.Frame):
         )
         footer = ttk.LabelFrame(self, text="Tuyến tham quan theo thứ tự hoạt động", padding=5)
         footer.pack(side="bottom", fill="x", pady=(10, 0))
-        self.canvas = tk.Canvas(footer, height=110, bg="white", highlightthickness=0)
+        self.canvas = tk.Canvas(footer, autostyle=False, height=110, bg="white", highlightthickness=0)
         self.canvas.pack(fill="x")
         route_scroll = ttk.Scrollbar(footer, orient="horizontal", command=self.canvas.xview)
         route_scroll.pack(fill="x")
@@ -248,7 +248,8 @@ class ItineraryView(ttk.Frame):
             x = 70 + i * (width - 140) / max(1, len(places) - 1)
             if i:
                 self.canvas.create_line(previous, 45, x, 45, width=3, fill=BLUE, arrow="last")
-            self.canvas.create_oval(x - 6, 39, x + 6, 51, fill=BLUE, outline="")
+            self.canvas.create_oval(x - 13, 32, x + 13, 58, fill=BLUE, outline="")
+            self.canvas.create_text(x, 45, text=str(i + 1), fill="white", font=("Segoe UI", 9, "bold"))
             self.canvas.create_text(x, 75, text=place, width=100, fill=INK)
             previous = x
 

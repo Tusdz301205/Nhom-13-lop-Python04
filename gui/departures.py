@@ -1,9 +1,11 @@
 """Tìm kiếm và quản lý đợt khởi hành."""
 
+import webbrowser
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
 from tkcalendar import DateEntry
+from published_catalog import load_published_references
 from gui.widgets import DataTable, Dialog, STATUS, button, field, header, money
 from gui.bookings import booking_dialog, reason_dialog
 
@@ -19,6 +21,7 @@ class DepartureView(ttk.Frame):
         )
         button(bar, "Đăng ký khách", lambda: app.guard(self.book), True)
         button(bar, "Làm mới", lambda: app.guard(self.refresh))
+        button(bar, "Lịch công bố", lambda: app.guard(self.published_schedule))
         if app.session.role == "Admin":
             button(bar, "Tạo đợt", lambda: app.guard(self.create))
             button(bar, "Mở / đóng", lambda: app.guard(self.toggle))
@@ -26,17 +29,27 @@ class DepartureView(ttk.Frame):
             button(bar, "Hủy đợt", lambda: app.guard(self.cancel))
         filters = ttk.Frame(self)
         filters.pack(fill="x", pady=(0, 12))
+        date_row = ttk.Frame(filters)
+        date_row.pack(fill="x", pady=(0, 7))
         self.use_day = tk.BooleanVar()
-        ttk.Checkbutton(filters, text="Ngày", variable=self.use_day).pack(side="left")
-        self.day = DateEntry(filters, date_pattern="yyyy-mm-dd", width=12)
-        self.day.pack(side="left", padx=5)
+        ttk.Checkbutton(date_row, text="Lọc ngày khởi hành", variable=self.use_day).pack(side="left")
+        self.day = DateEntry(date_row, date_pattern="yyyy-mm-dd", width=12)
+        self.day.pack(side="left", padx=10)
+        input_row = ttk.Frame(filters)
+        input_row.pack(fill="x")
         self.filters = {}
-        for key, label in [("destination", "Điểm đến"), ("min_price", "Giá từ"), ("max_price", "Đến")]:
-            ttk.Label(filters, text=label).pack(side="left", padx=(8, 3))
-            entry = ttk.Entry(filters, width=11)
-            entry.pack(side="left")
+        for index, (key, label) in enumerate(
+            [("destination", "Điểm đến"), ("min_price", "Giá từ (đ)"), ("max_price", "Giá đến (đ)")]
+        ):
+            group = ttk.Frame(input_row)
+            group.grid(row=0, column=index, sticky="ew", padx=(0, 12))
+            input_row.columnconfigure(index, weight=1)
+            ttk.Label(group, text=label, style="Muted.TLabel").pack(anchor="w", pady=(0, 4))
+            entry = ttk.Entry(group, width=12)
+            entry.pack(fill="x")
+            entry.bind("<Return>", lambda event: app.guard(self.refresh))
             self.filters[key] = entry
-        button(filters, "Áp dụng", lambda: app.guard(self.refresh))
+        button(filters, "Áp dụng bộ lọc", lambda: app.guard(self.refresh))
         self.table = DataTable(
             self,
             [
@@ -73,6 +86,62 @@ class DepartureView(ttk.Frame):
             )
             for r in rows
         )
+
+
+    def published_schedule(self):
+        sources = load_published_references()
+        choices = {
+            f"{tour['code']} · {tour['name']}": sources[tour["code"]]
+            for tour in self.app.service.list_tours()
+            if tour["code"] in sources
+        }
+        if not choices:
+            raise ValueError("Kho hiện tại chưa có tour kèm lịch công bố.")
+
+        dialog = Dialog(self.app, "Lịch công bố của nhà cung cấp", 780)
+        ttk.Label(
+            dialog.body,
+            text="Tra cứu lịch và giá trước khi xác nhận chỗ với đơn vị khai thác.",
+            style="Muted.TLabel",
+            wraplength=480,
+        ).pack(anchor="w")
+        tour_picker = field(dialog.body, "Tour", choices=list(choices))
+        details = ttk.Frame(dialog.body)
+        details.pack(fill="x", pady=(12, 0))
+        sections = (
+            ("Lịch công bố", "schedule"),
+            ("Giá công bố", "price"),
+            ("Dịch vụ bao gồm", "included"),
+            ("Lưu ý", "conditions"),
+            ("Số khách tối đa theo nguồn", "max_guests"),
+            ("Nhà cung cấp hoặc nguồn công bố", "provider"),
+        )
+        labels = []
+        for title, key in sections:
+            ttk.Label(details, text=title, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 3))
+            label = ttk.Label(details, justify="left")
+            label.pack(anchor="w", pady=(0, 12))
+            labels.append((label, key))
+
+        def wrap(event):
+            for label, _ in labels:
+                label.configure(wraplength=max(180, event.width - 8))
+
+        def show_details(event=None):
+            source = choices[tour_picker.get()]
+            for label, key in labels:
+                label.configure(text=source[key] or "Chưa công bố")
+
+        def open_source():
+            if not webbrowser.open_new_tab(choices[tour_picker.get()]["url"]):
+                raise ValueError("Không mở được trình duyệt mặc định.")
+
+        details.bind("<Configure>", wrap)
+        tour_picker.bind("<<ComboboxSelected>>", show_details)
+        dialog.save_button.configure(text="Mở trang nguồn")
+        dialog.commit(open_source, close=False)
+        show_details()
+        return dialog
 
     def create(self):
         tours = {t["code"]: t for t in self.app.service.list_tours()}

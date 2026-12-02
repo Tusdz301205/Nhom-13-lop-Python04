@@ -2,7 +2,7 @@
 
 **Nhóm 13 · Python04 · Đề tài 19 · Bản nâng cấp tháng 12/2026**
 
-Ứng dụng Tkinter phục vụ nhân viên điều hành tại doanh nghiệp du lịch. Admin xây dựng lịch trình, thiết lập giá và mở đợt khởi hành. Nhân viên tìm chuyến, báo giá và lập đơn. Thông tin giữ chỗ, giá đã chốt và trạng thái hủy được lưu trên máy bằng JSON.
+Ứng dụng Tkinter dùng ttkbootstrap cho giao diện, Pillow cho biểu tượng và Canvas cho tuyến, biểu đồ. Ứng dụng phục vụ nhân viên điều hành tại doanh nghiệp du lịch. Admin xây dựng lịch trình, thiết lập giá và mở đợt khởi hành. Nhân viên tìm chuyến, báo giá và lập đơn. Thông tin giữ chỗ, giá đã chốt và trạng thái hủy được lưu trên máy bằng JSON.
 
 ## Những việc người dùng có thể làm
 
@@ -30,6 +30,6 @@ Bộ dữ liệu [tour Huế hai ngày](../examples/tours.json) dùng để th�
 
 Bản nâng cấp có 35 lớp trong năm tầng, so với 19 lớp ở V1. Trên Windows, Python 3.12.10 chạy đạt 100/100 unittest, 23/23 ca tích hợp và kịch bản Tkinter kiểm tra tám màn hình Admin cùng luồng báo giá, đăng ký, yêu cầu hủy và duyệt hủy. [Thay đổi theo tệp và lớp](thay_doi_ban_nang_cap.md) · [Ảnh tổng quan](evidence/upgrade_tong_quan.png) · [Ảnh báo giá](evidence/upgrade_bao_gia.png) · [Tương thích dữ liệu V1](evidence/v1_compatibility.txt)
 
-Bản hướng dẫn và báo cáo ghi riêng kết quả chạy nghiệp vụ, kiểm thử giao diện, các mục cần kiểm tra trên máy khác và các tính năng cuối kỳ như API/Crawl, đóng gói. [Báo cáo Word](Bao_cao_tien_do_Nhom13.docx)
+Bản hướng dẫn và báo cáo ghi riêng kết quả chạy nghiệp vụ, kiểm thử giao diện, các mục cần kiểm tra trên máy khác và các tính năng cuối kỳ như API/Crawl, đóng gói. [Báo cáo Word](Bao_cao_tien_do_Nhom13.docx) · [Bảng bàn giao GUI và báo cáo](ban_giao_gui_bao_cao.md)
 
 Mã nguồn được bàn giao trên nhánh local `codex/tien-do-tour-v1`. Mốc trước nâng cấp là `ed0f9c1`. Nhóm sẽ quyết định thời điểm gửi nhánh và mở Pull Request.

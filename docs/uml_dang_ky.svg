@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1300" viewBox="0 0 1200 1300">
+<rect width="100%" height="100%" fill="white"/>
+<text x="40" y="51.959999999999994" font-family="Arial, sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#20364A">Các lớp nghiệp vụ chính</text>
+<text x="40" y="98.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">Liên kết theo mã và các danh sách do đối tượng quản lý</text>
+<rect x="50" y="145" width="490" height="210" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="50" y="145" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="295.0" y="180.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">Tour</text>
+<text x="68" y="229.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_tour, ten_tour</text>
+<text x="68" y="263.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_diem_den, trang_thai</text>
+<polyline points="50,281 540,281" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="68" y="314.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ dang_kinh_doanh()</text>
+<rect x="670" y="145" width="490" height="210" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="670" y="145" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="915.0" y="180.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">LichTrinh</text>
+<text x="688" y="229.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_lich_trinh, ma_tour</text>
+<text x="688" y="263.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">- _danh_sach_hoat_dong</text>
+<polyline points="670,281 1160,281" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="688" y="314.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ them_hoat_dong()</text>
+<rect x="50" y="440" width="490" height="210" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="50" y="440" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="295.0" y="475.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">DotKhoiHanh</text>
+<text x="68" y="524.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_dot_khoi_hanh, ma_tour</text>
+<text x="68" y="558.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ suc_chua, trang_thai</text>
+<polyline points="50,576 540,576" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="68" y="609.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ co_du_cho()</text>
+<rect x="670" y="440" width="490" height="210" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="670" y="440" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="915.0" y="475.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">HoatDongLichTrinh</text>
+<text x="688" y="524.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_lich_trinh, ngay_thu</text>
+<text x="688" y="558.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ gio_bat_dau, gio_ket_thuc</text>
+<polyline points="670,576 1160,576" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="688" y="609.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ kiem_tra_thoi_gian_hop_le()</text>
+<rect x="50" y="735" width="490" height="210" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="50" y="735" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="295.0" y="770.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">DatTour</text>
+<text x="68" y="819.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_dat_tour, ma_dot_khoi_hanh</text>
+<text x="68" y="853.0" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">- _danh_sach_dich_vu</text>
+<polyline points="50,871 540,871" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="68" y="904.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ tinh_tong_tien()</text>
+<rect x="670" y="735" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="670" y="735" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="915.0" y="770.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">HanhKhach</text>
+<text x="688" y="819.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_dat_tour, ho_ten</text>
+<polyline points="670,837 1160,837" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="688" y="870.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ kiem_tra_hop_le()</text>
+<rect x="50" y="1030" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="50" y="1030" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="295.0" y="1065.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">DichVuDatTour</text>
+<text x="68" y="1114.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_dat_tour, ma_dich_vu</text>
+<polyline points="50,1132 540,1132" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="68" y="1165.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ tinh_thanh_tien()</text>
+<rect x="670" y="1030" width="490" height="180" rx="0" fill="white" stroke="#536B7E" stroke-width="2"/>
+<rect x="670" y="1030" width="490" height="50" rx="0" fill="#E8F1FA" stroke="#536B7E" stroke-width="2"/>
+<text x="915.0" y="1065.26" font-family="Arial, sans-serif" font-size="29" font-weight="700" text-anchor="middle" fill="#20364A">DichVu</text>
+<text x="688" y="1114.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ ma_dich_vu, ten_dich_vu</text>
+<polyline points="670,1132 1160,1132" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="688" y="1165.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">+ dang_cung_cap()</text>
+<polyline points="540,250 670,250" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="552" y="235.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1</text>
+<text x="632" y="235.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1</text>
+<polyline points="295,355 295,440" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="313" y="382.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1</text>
+<text x="313" y="425.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">0..*</text>
+<polyline points="915,395 915,440" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polygon points="915,355 927,375 915,395 903,375" fill="#20364A" stroke="#536B7E" stroke-width="2"/>
+<text x="940" y="383.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1</text>
+<text x="940" y="430.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">0..*</text>
+<polyline points="295,650 295,735" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="313" y="677.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1</text>
+<text x="313" y="721.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">0..*</text>
+<polyline points="540,840 670,840" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="552" y="825.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1</text>
+<text x="610" y="825.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1..*</text>
+<polyline points="295,985 295,1030" fill="none" stroke="#536B7E" stroke-width="2"/>
+<polygon points="295,945 307,965 295,985 283,965" fill="#20364A" stroke="#536B7E" stroke-width="2"/>
+<text x="319" y="973.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1</text>
+<text x="319" y="1020.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">0..*</text>
+<polyline points="540,1110 670,1110" fill="none" stroke="#536B7E" stroke-width="2"/>
+<text x="548" y="1095.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">0..*</text>
+<text x="632" y="1095.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">1</text>
+<text x="50" y="1253.5" font-family="Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#20364A">Nét liền là kết hợp theo mã. Hình thoi đặc đặt ở lớp sở hữu thành phần.</text>
+<text x="50" y="1286.56" font-family="Arial, sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#20364A">Tour có một lịch trình chuẩn. Tour nháp có thể chưa khai báo hoạt động.</text>
+</svg>

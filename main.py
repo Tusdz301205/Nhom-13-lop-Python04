@@ -8,7 +8,7 @@ from tkinter import messagebox
 from auth import Session
 from config import DATA_DIR
 from service import TourService
-from storage import JsonStore
+from published_catalog import open_tour_store
 
 
 def enable_windows_dpi():
@@ -35,7 +35,7 @@ def main():
     try:
         from gui.app import TourApp
         session = Session(args.data_dir / "accounts.json")
-        service = TourService(JsonStore(args.data_dir / "tours.json"), session)
+        service = TourService(open_tour_store(args.data_dir), session)
         TourApp(root, service, session)
     except (ImportError, ValueError, OSError, KeyError, tk.TclError) as exc:
         messagebox.showerror("Không thể khởi động", str(exc), parent=root)

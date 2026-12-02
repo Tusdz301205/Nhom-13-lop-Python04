@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 import tempfile
@@ -35,15 +36,23 @@ def exercise(directory, screenshots=None):
         if screenshots:
             from PIL import ImageGrab
 
+            window.deiconify()
             window.lift()
+            window.event_generate("<Motion>", warp=True, x=25, y=18)
             window.attributes("-topmost", True)
             window.update()
             window.after(350, window.quit)
             window.mainloop()
-            x, y = window.winfo_rootx(), window.winfo_rooty()
-            ImageGrab.grab(
-                bbox=(x, y, x + window.winfo_width(), y + window.winfo_height()), all_screens=True
-            ).save(screenshots / ("upgrade_" + name + ".png"))
+            image = None
+            if sys.platform == "win32":
+                # Capture the Tk client, even if another desktop window overlaps it.
+                image = ImageGrab.grab(window=window.winfo_id())
+            if image is None or image.convert("L").getextrema()[0] == image.convert("L").getextrema()[1]:
+                x, y = window.winfo_rootx(), window.winfo_rooty()
+                image = ImageGrab.grab(bbox=(x, y, x + window.winfo_width(), y + window.winfo_height()))
+            if image.convert("L").getextrema() == (0, 0):
+                raise RuntimeError(f"Không chụp được cửa sổ {name}.")
+            image.save(screenshots / ("upgrade_" + name + ".png"))
             window.attributes("-topmost", False)
 
     def save(dialog):
@@ -65,6 +74,23 @@ def exercise(directory, screenshots=None):
             nav.invoke()
             root.update()
             assert app.current == name and not errors, (name, errors)
+        original_geometry = root.geometry()
+        for size in ("1024x700", "940x600"):
+            root.geometry(size)
+            root.update()
+            for name in app.nav_buttons:
+                app.show(name)
+                root.update()
+                table = getattr(app.page, "table", None)
+                if table is not None:
+                    assert table.tree.winfo_height() >= 70, (size, name)
+                # Even at minimum height, the bottom of the content remains reachable.
+                app.viewport.yview_moveto(1)
+                root.update_idletasks()
+                assert app.viewport.yview()[1] >= 0.99, (size, name)
+        root.geometry(original_geometry)
+        root.update()
+        assert not errors, errors
         app.show("Tài khoản")
         user_form = app.page.create()
         inputs = [
@@ -76,7 +102,9 @@ def exercise(directory, screenshots=None):
         enter(inputs[0], "NhanVien")
         enter(inputs[1], "demo-nhanvien")
         save(user_form)
+        capture("tai_khoan", root)
         app.show("Quản lý Tour")
+        capture("tour", root)
         draft = app.page.edit(False)
         for key, value in dict(code="TEST", name="Tour thực hành", destination="Huế", days="1").items():
             enter(draft.entries[key], value)
@@ -104,6 +132,12 @@ def exercise(directory, screenshots=None):
         enter(dep.entries["code"], "DTEST")
         dep.entries["tour"].set("TEST · Tour thực hành")
         dep.entries["tour"].event_generate("<<ComboboxSelected>>")
+        picker = dep.entries["day"]
+        picker.drop_down()
+        root.update()
+        assert picker._top_cal.winfo_viewable(), "Lịch chọn ngày chưa hiển thị"
+        picker.drop_down()
+        root.update()
         dep.entries["day"].set_date(date.today() + timedelta(days=12))
         save(dep)
         app.page.table.tree.selection_set("DTEST")
@@ -120,6 +154,7 @@ def exercise(directory, screenshots=None):
         assert "Thống kê" not in app.nav_buttons
         app.show("Đợt khởi hành")
         app.page.table.tree.selection_set("HUE01")
+        capture("khoi_hanh", root)
         booking = app.page.book()
         for key, value in dict(
             code="GUI01", name="Khách mẫu", email="demo@example.com", phone="0900000000"
@@ -134,10 +169,17 @@ def exercise(directory, screenshots=None):
         assert booking.quote()["total"] == 1040000
         booking.canvas.yview_moveto(1)
         capture("bao_gia", booking)
+        enter(booking.entries["phone"], "123")
+        booking.save_button.invoke()
+        root.update()
+        assert booking.winfo_exists() and "điện thoại" in booking.error.cget("text").lower()
+        assert "GUI01" not in service.store.read()["bookings"]
+        enter(booking.entries["phone"], "0900000000")
         save(booking)
         assert service.search(day="", destination="Huế")[0]["remaining"] == 11
         app.show("Đơn đăng ký")
         app.page.table.tree.selection_set("GUI01")
+        capture("don_dang_ky", root)
         req = app.page.request()
         enter(req.reason, "Thay đổi kế hoạch")
         save(req)
@@ -162,6 +204,7 @@ def exercise(directory, screenshots=None):
             assert any(row["code"] == "HUE01" for row in exported)
         app.show("Yêu cầu hủy")
         app.page.table.tree.selection_set("GUI01")
+        capture("yeu_cau_huy", root)
         decision = app.page.resolve(True)
         enter(decision.reason, "Đã xác minh")
         save(decision)
@@ -186,5 +229,5 @@ if __name__ == "__main__":
     ):
         exercise(Path(folder), args.screenshots)
     print(
-        "PASS - 8 admin screens, staff access, tour, itinerary, departure, preview 1040000, booking, pending revenue, CSV and JSON export, approved cancellation, 12 seats."
+        "PASS - 8 admin screens, resizable content at 1024x700 and 940x600, calendar popup, invalid phone rejected, staff access, tour, itinerary, departure, preview 1040000, booking, pending revenue, CSV and JSON export, approved cancellation, 12 seats."
     )
