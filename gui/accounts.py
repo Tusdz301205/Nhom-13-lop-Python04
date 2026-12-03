@@ -1,49 +1,120 @@
-"""Tài khoản nội bộ và đổi mật khẩu."""
-
-from tkinter import ttk
-from gui.widgets import DataTable, Dialog, button, field, header
+"""Hồ sơ cá nhân, đổi mật khẩu và quản lý nhân viên theo quyền đăng nhập."""
+from tkinter import ttk, messagebox
+from gui.design import DANGER, PRIMARY, status_badge, search_bar
+from gui.widgets import DataTable, field, header, wrapped_label, error_text
 
 
 class AccountView(ttk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent)
         self.app = app
-        bar = header(self, "Tài khoản", "Quản lý tài khoản đăng nhập nội bộ và mật khẩu.")
-        button(bar, "Đổi mật khẩu", self.password, True)
-        if app.session.role == "Admin":
-            button(bar, "Tạo nhân viên", self.create)
-        self.table = DataTable(self, [("username", "Tên đăng nhập"), ("role", "Vai trò")])
-        self.table.pack(fill="both", expand=True)
-        self.refresh()
+        self.draft = None
+        session = app.session
+        bar = header(self, "Tài khoản", "Hồ sơ đăng nhập và quyền truy cập của bạn.")
+        profile = ttk.Frame(bar, style="Card.TFrame", padding=(20, 12))
+        profile.pack(fill="x")
+        username = ttk.Label(profile, text=session.username, style="SurfaceTitle.TLabel", wraplength=260)
+        username.grid(row=0, column=0, sticky="w")
+        username.bind("<Configure>", lambda event: username.configure(wraplength=max(120, event.width)))
+        status_badge(profile, "Quản trị viên" if session.role == "Admin" else "Nhân viên", "success").grid(
+            row=1, column=0, sticky="w", pady=(4, 0))
+        profile.columnconfigure(0, weight=1)
+        ttk.Button(profile, text="Đổi mật khẩu", command=self.password).grid(row=0, column=1, rowspan=2, padx=4)
+        ttk.Button(profile, text="Đăng xuất", command=app.logout).grid(row=0, column=2, rowspan=2)
+        self.editor = ttk.Frame(self)
+        self.editor.pack(fill="x")
+        if session.role == "Admin":
+            group = ttk.Frame(self)
+            group.pack(fill="x", pady=8)
+            ttk.Label(group, text="Tài khoản nội bộ", foreground=PRIMARY, font=("Segoe UI", 13, "bold")).pack(side="left")
+            ttk.Button(group, text="Tạo nhân viên", command=self.create, style="Primary.TButton").pack(side="right")
+            self.query = search_bar(self, "Tìm theo tên đăng nhập hoặc vai trò", self.refresh)
+            self.table = DataTable(self, [("username", "Tên đăng nhập"), ("role", "Vai trò")], height=5)
+            self.table.pack(fill="x", pady=8)
+            self.refresh()
 
     def refresh(self):
-        records = (
-            self.app.session.list_users()
-            if self.app.session.role == "Admin"
-            else [{"username": self.app.session.username, "role": self.app.session.role}]
-        )
-        self.table.fill(
-            (r["username"], (r["username"], "Quản trị viên" if r["role"] == "Admin" else "Nhân viên"))
-            for r in records
-        )
+        if self.app.session.role == "Admin":
+            term = self.query.get().casefold().strip()
+            rows = []
+            for user in self.app.session.list_users():
+                name, role = user["username"], user["role"]
+                label = "Quản trị viên" if role == "Admin" else "Nhân viên"
+                if term in f"{name} {role} {label}".casefold():
+                    rows.append((name, (name, label)))
+            self.table.fill(rows)
 
-    def create(self):
-        dialog = Dialog(self.app, "Tạo tài khoản nhân viên")
-        user = field(dialog.body, "Tên đăng nhập")
-        password = field(dialog.body, "Mật khẩu · tối thiểu 8 ký tự", kind="password")
-        dialog.commit(lambda: self.app.session.create_user(user.get(), password.get()))
-        return dialog
+    def can_leave(self):
+        if self.draft is None or not any(entry.get() for entry in self.draft.entries.values()):
+            return True
+        return messagebox.askyesno("Bỏ thay đổi?", "Thông tin đang nhập chưa được lưu. Bỏ thay đổi?",
+                                   parent=self.app.root)
 
-    def password(self):
-        dialog = Dialog(self.app, "Đổi mật khẩu")
-        old = field(dialog.body, "Mật khẩu hiện tại", kind="password")
-        new = field(dialog.body, "Mật khẩu mới · tối thiểu 8 ký tự", kind="password")
-        confirm = field(dialog.body, "Nhập lại mật khẩu mới", kind="password")
+    def _close(self):
+        if self.draft is not None:
+            self.draft.destroy()
+            self.draft = None
+
+    def _edit(self, title, specs, action, notice):
+        if self.draft is not None:
+            if self.draft.title_text == title or not self.can_leave():
+                return self.draft
+            self._close()
+        panel = self.draft = ttk.Frame(self.editor, style="Card.TFrame", padding=16)
+        panel.pack(fill="x", pady=(0, 8))
+        panel.title_text = title
+        wrapped_label(panel, title, style="SurfaceTitle.TLabel")
+        panel.body = ttk.Frame(panel, style="Surface.TFrame")
+        panel.body.pack(fill="x")
+        panel.entries = {key: field(panel.body, label, kind=kind) for key, label, kind in specs}
+        panel.error = ttk.Label(panel, style="Surface.TLabel", foreground=DANGER, wraplength=480)
+        panel.error.pack(before=panel.body, anchor="w")
+        actions = ttk.Frame(panel, style="Surface.TFrame")
+        actions.pack(before=panel.body, fill="x", pady=(4, 12))
 
         def save():
-            if new.get() != confirm.get():
-                raise ValueError("Mật khẩu nhập lại chưa trùng khớp.")
-            self.app.session.change_password(old.get(), new.get())
+            values = {key: entry.get() for key, entry in panel.entries.items()}
+            try:
+                for key, entry in panel.entries.items():
+                    entry.state(["!invalid"])
+                    if not values[key].strip():
+                        entry.state(["invalid"])
+                        entry.focus_set()
+                        raise ValueError("Điền đầy đủ các trường trước khi lưu.")
+                if "confirm" in values and values["new"] != values["confirm"]:
+                    panel.entries["confirm"].state(["invalid"])
+                    panel.entries["confirm"].focus_set()
+                    raise ValueError("Mật khẩu nhập lại chưa trùng khớp.")
+                action(values)
+            except (ValueError, OSError) as exc:
+                panel.error.configure(text=error_text(exc))
+                return
+            self._close()
+            self.refresh()
+            self.app.toast(notice)
 
-        dialog.commit(save)
-        return dialog
+        panel.save_button = ttk.Button(actions, text="Lưu thay đổi", style="Primary.TButton", command=save)
+        panel.save_button.pack(side="left")
+        ttk.Button(actions, text="Hủy nhập", command=lambda: self.can_leave() and self._close()).pack(side="left", padx=6)
+        first = next(iter(panel.entries.values()))
+        first.focus_set()
+        for entry in panel.entries.values():
+            entry.bind("<Return>", lambda event: panel.save_button.invoke())
+        self.app.viewport.yview_moveto(0)
+        return panel
+
+    def create(self):
+        self.app.session.require("Admin")
+        return self._edit("Tạo tài khoản nhân viên",
+                          [("username", "Tên đăng nhập", "text"), ("password", "Mật khẩu · tối thiểu 8 ký tự", "password")],
+                          lambda v: self.app.session.create_user(v["username"], v["password"]), "Đã tạo tài khoản nhân viên.")
+
+    def password(self):
+        def change(values):
+            if values["new"] != values["confirm"]:
+                raise ValueError("Mật khẩu nhập lại chưa trùng khớp.")
+            self.app.session.change_password(values["old"], values["new"])
+
+        return self._edit("Đổi mật khẩu",
+                          [("old", "Mật khẩu hiện tại", "password"), ("new", "Mật khẩu mới · tối thiểu 8 ký tự", "password"),
+                           ("confirm", "Nhập lại mật khẩu mới", "password")], change, "Đã cập nhật mật khẩu.")

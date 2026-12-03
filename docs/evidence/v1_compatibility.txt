@@ -1,2 +1,0 @@
-V1 generated a 1040000 VND booking and locked snapshot, 11 seats available.
-V2 passed: V1 password login, adult fare 750000, amendment 1580000, pending revenue 1580000, cancelled with 12 seats free, same historical snapshot after reload.

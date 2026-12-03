@@ -1,23 +1,18 @@
 """Đăng ký khách, báo giá, điều chỉnh và hủy đơn."""
+from datetime import date, datetime
+from tkinter import ttk, messagebox
 
-from datetime import date
-from copy import deepcopy
-from tkinter import ttk
-from tkinter import messagebox
-from gui.widgets import DataTable, Dialog, STATUS, button, field, header, list_editor, money
+from gui.record_list import RecordList
+from gui.design import PRIMARY, MUTED, WARNING, DANGER, status_badge
+from gui.widgets import STATUS, button, field, header, list_editor, money, wrapped_label, error_text
 
 
 def passenger_editor(parent, app, passengers):
     return list_editor(
-        parent,
-        app,
-        "Danh sách hành khách",
-        passengers,
+        parent, app, "Danh sách hành khách", passengers,
         [("name", "Họ tên"), ("birth_date", "Ngày sinh")],
-        [
-            ("name", "Họ tên hành khách", "text", "", None),
-            ("birth_date", "Ngày sinh · YYYY-MM-DD", "date", date.today(), None),
-        ],
+        [("name", "Họ tên hành khách", "text", "", None),
+         ("birth_date", "Ngày sinh · YYYY-MM-DD", "date", date.today(), None)],
     )
 
 
@@ -25,326 +20,577 @@ def service_choices(parent, services, title="Dịch vụ bổ sung"):
     panel = ttk.LabelFrame(parent, text=title, padding=10)
     panel.pack(fill="x", pady=10)
     selected = {}
-    for s in services:
-        selected[s["code"]] = field(
-            panel,
-            f"{s['name']} · {money(s['price'])} / {'người' if s['unit'] == 'person' else 'đơn'}",
-            False,
-            "check",
+    for item in services:
+        selected[item["code"]] = field(
+            panel, f"{item['name']} · {money(item['price'])} / {'người' if item['unit'] == 'person' else 'đơn'}",
+            False, "check",
         )
     if not services:
-        ttk.Label(panel, text="Chưa có dịch vụ bổ sung.").pack(anchor="w")
+        wrapped_label(panel, "Chưa có dịch vụ bổ sung.", style="Muted.TLabel")
     return selected
 
 
 def booking_dialog(app, departure_code):
-    departure = next(r for r in app.service.search() if r["code"] == departure_code)
-    dialog = Dialog(app, f"Đăng ký khách · {departure_code}", 900)
-    ttk.Label(dialog.body, text=departure["tour_name"], font=("Segoe UI", 16, "bold")).pack(anchor="w")
-    ttk.Label(
-        dialog.body,
-        text=f"{departure['starts_at'].replace('T', ' ')} · Còn {departure['remaining']} chỗ",
-        style="Muted.TLabel",
-    ).pack(anchor="w", pady=6)
-    entries = {
-        key: field(dialog.body, label)
-        for key, label in [
-            ("code", "Mã đơn đăng ký"),
-            ("name", "Khách hàng liên hệ"),
-            ("email", "Email liên hệ"),
-            ("phone", "Số điện thoại liên hệ"),
-        ]
-    }
-    passengers = []
-    passenger_table = passenger_editor(dialog.body, app, passengers)
-    selected = service_choices(dialog.body, departure.get("services", []))
-    ttk.Label(
-        dialog.body,
-        text="Bảng tính giá · tuổi được tính tại ngày khởi hành",
-        font=("Segoe UI", 11, "bold"),
-    ).pack(anchor="w", pady=(14, 8))
-    preview = DataTable(
-        dialog.body,
-        [
-            ("name", "Hành khách / dịch vụ"),
-            ("age", "Tuổi / số lượng"),
-            ("price", "Đơn giá"),
-            ("total", "Thành tiền"),
-        ],
-        4,
+    return app.show_booking(departure_code)
+
+
+def order_workspace(page):
+    page.selected_code = None
+    page.draft = None
+    page.restoring_selection = False
+    page.workspace = ttk.Frame(page)
+    page.workspace.pack(fill="both", expand=True)
+    page.workspace.columnconfigure(0, weight=2, uniform="orders")
+    page.workspace.columnconfigure(1, weight=3, uniform="orders")
+    page.list_panel = ttk.Frame(page.workspace)
+    page.list_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 16))
+    page.table = RecordList(page.list_panel, page.details, height=410)
+    page.table.pack(fill="both", expand=True)
+    page.detail_card = ttk.Frame(page.workspace, padding=16, style="Card.TFrame")
+    page.detail_card.grid(row=0, column=1, sticky="new")
+    page.detail_panel = ttk.Frame(page.detail_card, style="Surface.TFrame")
+    page.detail_panel.pack(fill="x")
+    page.compact = None
+    page.detail_mode = False
+    page.list_return = ttk.Button(page.detail_card, text="‹ Danh sách", command=lambda: show_order_list(page))
+    page.list_return.pack(before=page.detail_panel, anchor="w", pady=(0, 12))
+    page.show_order_list = lambda: show_order_list(page)
+    page.open_order_detail = lambda: open_order_detail(page)
+    page.bind("<Configure>", lambda event: layout_orders(page, event.width), add="+")
+    page.table.on_select = lambda: choose_order(page)
+    page.table.on_activate = lambda: open_order_detail(page) if page.selected_code else None
+    page.open_selected = ttk.Button(page.list_panel, text="Mở đơn đã chọn", command=lambda: open_order_detail(page) if page.selected_code else None)
+    page.open_selected.pack(before=page.table, anchor="w", pady=(0, 8))
+
+
+def layout_orders(page, width):
+    compact = width < 860
+    if compact == page.compact:
+        return
+    page.compact = compact
+    render_order_layout(page)
+
+
+def render_order_layout(page):
+    if page.compact:
+        page.workspace.columnconfigure(0, weight=1, uniform="")
+        page.workspace.columnconfigure(1, weight=0, uniform="")
+        page.list_panel.grid_remove()
+        page.detail_card.grid_remove()
+        target = page.detail_card if page.detail_mode else page.list_panel
+        target.grid(row=0, column=0, sticky="new", padx=0)
+        page.list_return.pack(before=page.detail_panel, anchor="w", pady=(0, 12))
+    else:
+        page.workspace.columnconfigure(0, weight=2, uniform="orders")
+        page.workspace.columnconfigure(1, weight=3, uniform="orders")
+        page.list_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 16))
+        page.detail_card.grid(row=0, column=1, sticky="new", padx=0)
+        page.list_return.pack_forget()
+
+
+def show_order_list(page):
+    page.detail_mode = False
+    render_order_layout(page)
+    viewport = getattr(page.app, "viewport", None)
+    if viewport is not None:
+        viewport.yview_moveto(0)
+    page.table.canvas.focus_set()
+
+
+def open_order_detail(page):
+    page.detail_mode = True
+    render_order_layout(page)
+    viewport = getattr(page.app, "viewport", None)
+    if viewport is not None:
+        viewport.yview_moveto(0)
+
+
+def choose_order(page):
+    # Returning to the selected record keeps the exact draft and focused fields.
+    code = page.table.selected() if page.table.rows else None
+    if page.draft is None or code != page.selected_code:
+        page.details()
+
+
+def may_leave(page):
+    if page.draft is None or not page.draft.winfo_exists() or not page.draft.has_changes():
+        return True
+    return messagebox.askyesno(
+        "Đang soạn thay đổi", "Bỏ nội dung chưa lưu để tiếp tục?", parent=page.app.root
     )
-    preview.pack(fill="x")
-    total = ttk.Label(
-        dialog.body,
-        text="Thêm hành khách và nhấn Tính giá để xem báo giá.",
-        font=("Segoe UI", 12, "bold"),
-    )
-    total.pack(anchor="w", pady=12)
-    displayed = [None]
 
-    def quote():
-        result = app.service.quote(
-            departure_code, passengers, [c for c, w in selected.items() if w.get()]
-        )
-        rows = [
-            (f"p{i}", (p["name"], f"{p['age']} tuổi", money(p["price"]), money(p["price"])))
-            for i, p in enumerate(result["passengers"])
-        ]
-        rows += [
-            (f"s{i}", (s["name"], s["quantity"], money(s["price"]), money(s["total"])))
-            for i, s in enumerate(result["services"])
-        ]
-        preview.fill(rows)
-        total.configure(text=f"Tổng giá trị đơn  {money(result['total'])}")
-        displayed[0] = deepcopy(result)
-        return result
 
-    button(dialog.actions, "Tính giá", lambda: app.guard(quote))
+def select_order(page):
+    if page.restoring_selection:
+        return False
+    code = page.table.selected() if page.table.rows else None
+    if page.draft is not None and not page.can_leave():
+        page.restoring_selection = True
+        page.table.select(page.selected_code, focus=False)
+        page.restoring_selection = False
+        return False
+    page.draft = None
+    page.selected_code = code
+    for child in page.detail_panel.winfo_children():
+        child.destroy()
+    if code is None:
+        wrapped_label(page.detail_panel, "Chưa có đơn trong danh sách này.", style="Muted.TLabel")
+        return False
+    return True
 
-    def save():
-        current = app.service.quote(
-            departure_code, passengers, [c for c, w in selected.items() if w.get()]
-        )
-        if displayed[0] is None or displayed[0] != current:
-            quote()
-            dialog.canvas.yview_moveto(1)
-            raise ValueError("Bảng tính giá đã cập nhật. Hãy xem tổng tiền và nhấn xác nhận lại.")
-        if not messagebox.askyesno(
-            "Xác nhận đăng ký",
-            f"Xác nhận {len(passengers)} khách, tổng {money(current['total'])}?",
-            parent=dialog,
-        ):
-            raise ValueError("Chưa xác nhận đăng ký.")
-        app.service.book(
-            entries["code"].get().strip(),
-            departure_code,
-            {key: entries[key].get().strip() for key in ("name", "email", "phone")},
-            passengers,
-            [c for c, w in selected.items() if w.get()],
-            expected_quote=displayed[0],
-        )
 
-    dialog.commit(save)
-    dialog.save_button.configure(text="Xác nhận đăng ký")
-    dialog.passengers, dialog.entries, dialog.preview, dialog.quote = passengers, entries, preview, quote
-    dialog.passenger_table, dialog.selected_services = passenger_table, selected
-    return dialog
+def order_heading(parent, record, departure):
+    status = "Chờ duyệt hủy" if record["cancel_request"] else STATUS[record["status"]]
+    tone = "warning" if record["cancel_request"] else "danger" if record["status"] == "cancelled" else "success"
+    status_badge(parent, status, tone).pack(anchor="w", pady=(0, 8))
+    wrapped_label(parent, f"Đơn {record['code']}", foreground=MUTED)
+    wrapped_label(parent, departure["tour_name"], font=("Segoe UI", 15, "bold"))
+    when = datetime.fromisoformat(departure["starts_at"])
+    wrapped_label(parent, f"{when:%d/%m/%Y lúc %H:%M} · {departure['code']}", foreground=MUTED)
+    wrapped_label(parent, money(record["total"]), font=("Segoe UI", 20, "bold"), foreground=PRIMARY)
+    wrapped_label(parent, f"{record['contact']['name']} · {record['contact']['phone']}\n{record['contact']['email']}")
+
+
+def order_sections(parent, record):
+    notebook = ttk.Notebook(parent)
+    notebook.pack(fill="x", pady=12)
+    for title in ("Hành khách", "Dịch vụ", "Lịch sử"):
+        page = ttk.Frame(notebook, padding=12, style="Surface.TFrame")
+        notebook.add(page, text=title)
+        if title == "Hành khách":
+            for person in record["passengers"]:
+                wrapped_label(page, person["name"], font=("Segoe UI", 11, "bold"))
+                wrapped_label(page, f"{person['birth_date']} · {person['age']} tuổi · {money(person['price'])}", foreground=MUTED)
+                ttk.Separator(page).pack(fill="x", pady=6)
+        elif title == "Dịch vụ":
+            for item in record["services"]:
+                wrapped_label(page, item["name"], font=("Segoe UI", 11, "bold"))
+                unit = "người" if item["unit"] == "person" else "đơn"
+                wrapped_label(page, f"{item['quantity']} {unit} × {money(item['price'])} = {money(item['total'])}", foreground=MUTED)
+                ttk.Separator(page).pack(fill="x", pady=6)
+            if not record["services"]:
+                wrapped_label(page, "Đơn chỉ gồm tiền vé.", foreground=MUTED)
+        else:
+            actions = {"cancel_approved": "Chấp thuận hủy", "cancel_rejected": "Từ chối hủy",
+                       "departure_cancelled": "Hủy đợt", "amended": "Điều chỉnh đơn"}
+            history = list(record["history"])
+            if record["cancel_request"]:
+                history.append(dict(action="cancel_requested", reason=record["cancel_request"],
+                                    at=record.get("cancel_requested_at", "")))
+            actions["cancel_requested"] = "Khách yêu cầu hủy"
+            for item in sorted(history, key=lambda h: h.get("at", "")):
+                row = ttk.Frame(page, style="Surface.TFrame")
+                row.pack(fill="x", pady=(0, 12))
+                wrapped_label(row, "●  " + actions.get(item.get("action"), "Điều chỉnh"),
+                              foreground=PRIMARY, font=("Segoe UI", 10, "bold"))
+                timestamp = item.get("at", "")
+                try:
+                    timestamp = datetime.fromisoformat(timestamp).strftime("%d/%m/%Y · %H:%M")
+                except ValueError:
+                    pass
+                actor = item.get("actor") or ""
+                wrapped_label(row, timestamp + (" · " + actor if actor else ""), foreground=MUTED)
+                if item.get("request"):
+                    wrapped_label(row, "Khách đề nghị · " + item["request"], foreground=MUTED)
+                wrapped_label(row, item.get("reason", ""))
+            if not history:
+                wrapped_label(page, "Chưa có thay đổi được ghi nhận.", foreground=MUTED)
+    return notebook
 
 
 class BookingView(ttk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent)
         self.app = app
-        bar = header(self, "Đơn đăng ký", "Quản lý khách, dịch vụ và lịch sử điều chỉnh của từng đơn.")
-        button(bar, "Đăng ký khách", lambda: app.show("Đợt khởi hành"), True)
-        button(bar, "Chi tiết", lambda: app.guard(self.details))
-        button(bar, "Điều chỉnh", lambda: app.guard(self.amend))
-        button(bar, "Yêu cầu hủy", lambda: app.guard(self.request))
-        button(bar, "Làm mới", self.refresh)
-        self.table = DataTable(
-            self,
-            [
-                ("code", "Mã đơn"),
-                ("departure", "Mã đợt"),
-                ("contact", "Khách liên hệ"),
-                ("count", "Số khách"),
-                ("total", "Giá trị đơn"),
-                ("status", "Trạng thái"),
-            ],
-        )
-        self.table.pack(fill="both", expand=True)
+        self.departure_filter = None
+        bar = header(self, "Đơn đăng ký", "Chọn đơn để chuẩn bị khách, bổ sung dịch vụ và theo dõi xử lý.")
+        ttk.Button(bar, text="Đăng ký khách", style="Primary.TButton",
+                   command=app.show_booking).pack(side="left")
+        ttk.Button(bar, text="Tất cả đơn", command=lambda: self.select_departure(None)).pack(side="right")
+        order_workspace(self)
+        self.query = field(self.list_panel, "Tìm mã đơn, tên khách hoặc đợt")
+        self.query.master.pack(before=self.table, fill="x", pady=(0, 8))
+        self.query.bind("<KeyRelease>", lambda event: self.refresh())
+        self.status_filter = field(self.list_panel, "Trạng thái", choices=["Tất cả", "Hiệu lực", "Chờ hủy", "Đã hủy"])
+        self.status_filter.master.pack(before=self.table, fill="x", pady=(0, 8))
+        self.status_filter.bind("<<ComboboxSelected>>", lambda event: self.refresh())
+        self.applied_status = self.status_filter.get()
+        self.applied_query = ""
         self.refresh()
+        show_order_list(self)
+
+    def can_leave(self):
+        return may_leave(self)
+
+    def select_departure(self, code):
+        if self.can_leave():
+            self.draft = None
+            self.departure_filter = code
+            self.refresh()
+
+    def select_booking(self, code):
+        self.table.select(code, focus=False)
+        if code in self.records:
+            open_order_detail(self)
 
     def refresh(self):
-        self.records = {r["code"]: r for r in self.app.service.list_bookings()}
+        if not self.can_leave():
+            self.status_filter.set(self.applied_status)
+            self.query.delete(0, "end")
+            self.query.insert(0, self.applied_query)
+            return
+        self.draft = None
+        self.applied_status = self.status_filter.get()
+        self.applied_query = self.query.get()
+        query = self.applied_query.strip().casefold()
+        self.departures = {r["code"]: r for r in self.app.service.search()}
+        rows = [r for r in self.app.service.list_bookings()
+                if (not self.departure_filter or r["departure_code"] == self.departure_filter)
+                and query in f"{r['code']} {r['contact']['name']} {r['departure_code']}".casefold()]
+        state = self.status_filter.get()
+        if state == "Chờ hủy":
+            rows = [r for r in rows if r["cancel_request"]]
+        elif state == "Hiệu lực":
+            rows = [r for r in rows if r["status"] == "confirmed" and not r["cancel_request"]]
+        elif state == "Đã hủy":
+            rows = [r for r in rows if r["status"] == "cancelled"]
+        self.records = {r["code"]: r for r in rows}
         self.table.fill(
-            (
-                r["code"],
-                (
-                    r["code"],
-                    r["departure_code"],
-                    r["contact"]["name"],
-                    len(r["passengers"]),
-                    money(r["total"]),
-                    STATUS[r["status"]],
-                ),
-            )
-            for r in self.records.values()
+            (r["code"], r["contact"]["name"],
+             f"{r['code']} · {len(r['passengers'])} khách · {money(r['total'])}",
+             f"{'Chờ duyệt hủy' if r['cancel_request'] else STATUS[r['status']]} · {r['departure_code']}")
+            for r in rows
         )
+        if not rows:
+            self.details()
+            show_order_list(self)
 
     def details(self):
-        r = self.records[self.table.selected()]
-        dialog = Dialog(self.app, f"Chi tiết đơn {r['code']}", 850)
-        ttk.Label(
-            dialog.body,
-            text=f"{r['contact']['name']} · {r['contact']['email']} · {r['contact']['phone']}",
-            wraplength=730,
-        ).pack(anchor="w", pady=8)
-        ttk.Label(
-            dialog.body,
-            text=f"{STATUS[r['status']]} · Giá trị {money(r['total'])}",
-            font=("Segoe UI", 14, "bold"),
-        ).pack(anchor="w", pady=8)
-        table = DataTable(
-            dialog.body,
-            [("name", "Họ tên"), ("birth", "Ngày sinh"), ("age", "Tuổi khởi hành"), ("price", "Giá vé")],
-            4,
-        )
-        table.pack(fill="x")
-        table.fill(
-            (i, (p["name"], p["birth_date"], p["age"], money(p["price"])))
-            for i, p in enumerate(r["passengers"])
-        )
-        table = DataTable(
-            dialog.body,
-            [("name", "Dịch vụ"), ("unit", "Đơn vị"), ("quantity", "Số lượng"), ("total", "Thành tiền")],
-            3,
-        )
-        table.pack(fill="x", pady=12)
-        table.fill(
-            (
-                i,
-                (
-                    s["name"],
-                    "Người" if s["unit"] == "person" else "Đơn",
-                    s["quantity"],
-                    money(s["total"]),
-                ),
-            )
-            for i, s in enumerate(r["services"])
-        )
-        ttk.Label(dialog.body, text="Lịch sử xử lý", font=("Segoe UI", 12, "bold")).pack(
-            anchor="w", pady=8
-        )
-        actions = {
-            "cancel_approved": "Chấp thuận hủy",
-            "cancel_rejected": "Từ chối hủy",
-            "departure_cancelled": "Hủy cả đợt",
-            "amended": "Điều chỉnh đơn",
-        }
-        for history in r["history"]:
-            ttk.Label(
-                dialog.body,
-                text=f"{history.get('at', '')} · {actions.get(history.get('action'), 'Điều chỉnh')} · {history.get('reason', '')}",
-                wraplength=730,
-            ).pack(anchor="w", pady=4)
-        if not r["history"]:
-            ttk.Label(dialog.body, text="Chưa có thay đổi được ghi nhận.", style="Muted.TLabel").pack(
-                anchor="w"
-            )
-        dialog.save_button.pack_forget()
-        return dialog
+        if not select_order(self):
+            return
+        record = self.records[self.selected_code]
+        departure = self.departures[record["departure_code"]]
+        order_heading(self.detail_panel, record, departure)
+        available = (record["status"] == "confirmed" and not record["cancel_request"]
+                     and datetime.fromisoformat(departure["starts_at"]) > self.app.service.now())
+        actions = ttk.Frame(self.detail_panel, style="Surface.TFrame")
+        actions.pack(fill="x", pady=6)
+        if available:
+            button(actions, "Điều chỉnh đơn", lambda: self.app.guard(self.amend), True)
+            button(actions, "Yêu cầu hủy", lambda: self.app.guard(self.request))
+        elif record["cancel_request"]:
+            wrapped_label(actions, "Đơn đang chờ xử lý yêu cầu hủy.", foreground=WARNING)
+        elif record["status"] == "cancelled":
+            wrapped_label(actions, "Đơn đã hủy. Thông tin được giữ để tra cứu lịch sử.", foreground=MUTED)
+        else:
+            wrapped_label(actions, "Đã đến giờ khởi hành. Đơn không thể điều chỉnh hoặc hủy.", foreground=WARNING)
+        self.tabs = order_sections(self.detail_panel, record)
 
     def amend(self):
-        r = self.records[self.table.selected()]
-        dep = next(d for d in self.app.service.search() if d["code"] == r["departure_code"])
-        dialog = Dialog(self.app, f"Điều chỉnh đơn {r['code']}", 850)
-        passengers = []
-        passenger_editor(dialog.body, self.app, passengers)
+        if self.draft is not None and not self.can_leave():
+            return self.draft
+        self.draft = None
+        record = self.records[self.selected_code]
+        departure = self.departures[record["departure_code"]]
+        self.details()
+        self.tabs.pack_forget()
+        panel = ttk.Frame(self.detail_panel, style="Surface.TFrame")
+        panel.pack(before=self.detail_panel.winfo_children()[0], fill="x", pady=8)
+        self.draft = panel
+        panel.passengers = []
+        wrapped_label(panel, "Bổ sung hành khách", font=("Segoe UI", 12, "bold"))
+        panel.person_name = field(panel, "Họ tên hành khách")
+        panel.person_birth = field(panel, "Ngày sinh", date.today(), "date")
+        rows = ttk.Frame(panel)
+        panel.error = wrapped_label(panel, "", foreground=DANGER)
+
+        def draw_people():
+            for child in rows.winfo_children():
+                child.destroy()
+            for index, person in enumerate(panel.passengers):
+                row = ttk.Frame(rows)
+                row.pack(fill="x")
+                ttk.Button(row, text="Bỏ", command=lambda i=index: remove_person(i)).pack(side="right")
+                wrapped_label(row, f"{person['name']} · {person['birth_date']}")
+
+        def remove_person(index):
+            panel.passengers.pop(index)
+            draw_people()
+
+        def add_person():
+            name = panel.person_name.get().strip()
+            birth = panel.person_birth.get_date()
+            if not name or birth > self.app.service.now().date():
+                panel.error.configure(text="Điền tên và ngày sinh hợp lệ.")
+                return
+            panel.passengers.append(dict(name=name, birth_date=birth.isoformat()))
+            panel.person_name.delete(0, "end")
+            panel.error.configure(text="")
+            draw_people()
+
+        panel.add_button = ttk.Button(panel, text="Thêm vào danh sách", command=add_person)
+        panel.add_button.pack(anchor="w", pady=4)
+        rows.pack(fill="x")
+        panel.person_name.bind("<Return>", lambda event: add_person())
         choices = service_choices(
-            dialog.body,
-            [
-                s
-                for s in dep.get("services", [])
-                if s["code"] not in [old["code"] for old in r["services"]]
-            ],
+            panel, [s for s in departure.get("services", [])
+                    if s["code"] not in {old["code"] for old in record["services"]}],
             "Dịch vụ muốn bổ sung",
         )
         remove_people, remove_services = {}, {}
         reason = None
         if self.app.session.role == "Admin":
-            panel = ttk.LabelFrame(dialog.body, text="Giảm khách / dịch vụ · Admin", padding=10)
-            panel.pack(fill="x", pady=10)
-            for i, p in enumerate(r["passengers"]):
-                remove_people[i] = field(
-                    panel, f"Giảm khách {p['name']} · {p['birth_date']}", False, "check"
-                )
-            for s in r["services"]:
-                remove_services[s["code"]] = field(panel, f"Giảm dịch vụ {s['name']}", False, "check")
-            reason = field(dialog.body, "Lý do điều chỉnh / giảm")
+            reductions = ttk.Frame(panel)
+            def toggle_reductions():
+                if reductions.winfo_manager():
+                    reductions.pack_forget()
+                else:
+                    reductions.pack(fill="x", pady=8)
+            ttk.Button(panel, text="Giảm khách hoặc dịch vụ…", command=toggle_reductions).pack(anchor="w", pady=8)
+            for index, person in enumerate(record["passengers"]):
+                remove_people[index] = field(reductions, f"Giảm {person['name']}", False, "check")
+            for item in record["services"]:
+                remove_services[item["code"]] = field(reductions, f"Giảm {item['name']}", False, "check")
+            reason = field(reductions, "Lý do điều chỉnh hoặc giảm")
+        panel.has_changes = lambda: bool(
+            panel.passengers or panel.person_name.get().strip()
+            or panel.person_birth.get_date() != date.today()
+            or any(w.get() for w in choices.values())
+            or any(w.get() for w in remove_people.values())
+            or any(w.get() for w in remove_services.values())
+            or (reason is not None and reason.get().strip())
+        )
 
         def save():
-            if not messagebox.askyesno(
-                "Điều chỉnh đơn", "Xác nhận thay đổi khách và dịch vụ?", parent=dialog
-            ):
-                raise ValueError("Chưa xác nhận điều chỉnh.")
-            self.app.service.amend_booking(
-                r["code"],
-                add_passengers=passengers,
-                add_service_codes=[key for key, w in choices.items() if w.get()],
-                remove_passenger_indices=[key for key, w in remove_people.items() if w.get()],
-                remove_service_codes=[key for key, w in remove_services.items() if w.get()],
-                reason=reason.get() if reason else "",
-            )
+            if panel.person_name.get().strip():
+                add_person()
+                if panel.person_name.get().strip():
+                    return
+            try:
+                self.app.service.amend_booking(
+                    record["code"], add_passengers=panel.passengers,
+                    add_service_codes=[key for key, w in choices.items() if w.get()],
+                    remove_passenger_indices=[key for key, w in remove_people.items() if w.get()],
+                    remove_service_codes=[key for key, w in remove_services.items() if w.get()],
+                    reason=reason.get() if reason is not None else "",
+                )
+                self.draft = None
+                self.refresh()
+                if hasattr(self.app, "toast"):
+                    self.app.toast(f"Đã điều chỉnh đơn {record['code']}")
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                panel.error.configure(text=error_text(exc))
 
-        dialog.commit(save)
-        return dialog
+        actions = ttk.Frame(panel)
+        actions.pack(before=panel.winfo_children()[0], fill="x", pady=6)
+        panel.save_button = button(actions, "Lưu điều chỉnh", save, True)
+        button(actions, "Bỏ chỉnh sửa", self.cancel_draft)
+        panel.reason = reason
+        panel.remove_people = remove_people
+        panel.remove_services = remove_services
+        panel.person_name.focus_set()
+        return panel
+
+    def cancel_draft(self):
+        if self.can_leave():
+            self.draft = None
+            self.details()
 
     def request(self):
-        code = self.table.selected()
-        return reason_dialog(
-            self.app, "Tạo yêu cầu hủy", lambda reason: self.app.service.request_cancel(code, reason)
-        )
+        code = self.selected_code
+
+        def request(reason):
+            self.app.service.request_cancel(code, reason)
+            if hasattr(self.app, "toast"):
+                self.app.toast(f"Đã gửi yêu cầu hủy · {code}")
+
+        return reason_dialog(self.app, "Tạo yêu cầu hủy", request)
 
 
 def reason_dialog(app, title, callback):
-    dialog = Dialog(app, title)
-    reason = field(dialog.body, "Lý do xử lý")
+    owner = app.page
+    if getattr(owner, "draft", None) is not None:
+        if not owner.can_leave():
+            return owner.draft
+        owner.draft.destroy()
+        owner.draft = None
+        if hasattr(owner, "details"):
+            owner.details()
+    parent = getattr(owner, "detail_panel", None) or owner
+    panel = ttk.Frame(parent, padding=(0, 6), style="Surface.TFrame")
+    tabs = getattr(owner, "tabs", None)
+    if tabs is not None and tabs.winfo_manager() == "pack":
+        panel.pack(before=tabs, fill="x", pady=8)
+    else:
+        panel.pack(fill="x", pady=8)
+    wrapped_label(panel, title, font=("Segoe UI", 12, "bold"))
+    panel.reason = field(panel, "Lý do xử lý *")
+    panel.error = wrapped_label(panel, "", foreground=DANGER)
+    panel.has_changes = lambda: bool(panel.reason.get().strip())
+    if hasattr(owner, "draft"):
+        owner.draft = panel
+    actions = ttk.Frame(panel)
+    actions.pack(fill="x")
+
+    panel.processing = False
 
     def save():
-        if not messagebox.askyesno(title, "Xác nhận gửi quyết định xử lý?", parent=dialog):
-            raise ValueError("Chưa xác nhận thao tác.")
-        callback(reason.get())
+        if panel.processing:
+            return
+        panel.processing = True
+        panel.save_button.configure(state="disabled", text="Đang xử lý…")
+        panel.update_idletasks()
+        try:
+            if not panel.reason.get().strip():
+                raise ValueError("Nhập lý do xử lý trước khi xác nhận.")
+            result = callback(panel.reason.get())
+            if result is False:
+                return
+            if hasattr(owner, "draft"):
+                owner.draft = None
+            panel.destroy()
+            app.refresh()
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            panel.error.configure(text=error_text(exc))
+        finally:
+            panel.processing = False
+            if panel.winfo_exists():
+                panel.save_button.configure(state="normal", text="Xác nhận xử lý")
 
-    dialog.commit(save)
-    dialog.reason = reason
-    return dialog
+    def cancel():
+        if hasattr(owner, "can_leave") and not owner.can_leave():
+            return
+        if hasattr(owner, "draft"):
+            owner.draft = None
+        panel.destroy()
+
+    panel.save_button = button(actions, "Xác nhận xử lý", save, True)
+    if title == "Chấp thuận hủy":
+        panel.save_button.configure(style="Danger.TButton")
+    button(actions, "Quay lại", cancel)
+    panel.reason.focus_set()
+    return panel
+
+
+def request_priority(departure, now):
+    seconds = (datetime.fromisoformat(departure["starts_at"]) - now).total_seconds()
+    if seconds <= 0:
+        return "Đã tới giờ đi"
+    if seconds <= 86400:
+        return "Sắp đi trong 24 giờ"
+    return "Chờ duyệt"
+
+
+def latest_decision(record):
+    decisions = [h for h in record["history"] if h.get("action") in ("cancel_approved", "cancel_rejected")]
+    return max(decisions, key=lambda h: h.get("at", ""), default=None)
 
 
 class CancellationView(ttk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent)
         self.app = app
-        bar = header(
-            self, "Yêu cầu hủy", "Yêu cầu chờ duyệt vẫn chiếm chỗ và được tính doanh thu dự kiến."
-        )
-        if app.session.role == "Admin":
-            button(bar, "Chấp thuận hủy", lambda: app.guard(lambda: self.resolve(True)), True)
-            button(bar, "Từ chối", lambda: app.guard(lambda: self.resolve(False)))
-        button(bar, "Làm mới", self.refresh)
-        self.table = DataTable(
-            self,
-            [
-                ("code", "Mã đơn"),
-                ("departure", "Đợt"),
-                ("contact", "Liên hệ"),
-                ("reason", "Lý do yêu cầu"),
-                ("total", "Giá trị đơn"),
-            ],
-        )
-        self.table.pack(fill="both", expand=True)
+        header(self, "Yêu cầu hủy", "Xem lý do, kiểm tra số chỗ và ghi quyết định trong cùng hồ sơ.")
+        order_workspace(self)
+        self.status_filter = field(self.list_panel, "Danh sách yêu cầu", choices=["Chờ duyệt", "Đã xử lý"])
+        self.status_filter.master.pack(before=self.table, fill="x", pady=(0, 8))
+        self.status_filter.bind("<<ComboboxSelected>>", lambda event: self.refresh())
+        self.applied_status = self.status_filter.get()
         self.refresh()
+        show_order_list(self)
+
+    def can_leave(self):
+        return may_leave(self)
+
+    def select_booking(self, code):
+        self.table.select(code, focus=False)
+        if code in self.records:
+            open_order_detail(self)
 
     def refresh(self):
-        rows = [r for r in self.app.service.list_bookings() if r["cancel_request"]]
-        self.table.fill(
-            (
-                r["code"],
-                (
-                    r["code"],
-                    r["departure_code"],
-                    r["contact"]["name"],
-                    r["cancel_request"],
-                    money(r["total"]),
-                ),
-            )
-            for r in rows
-        )
+        if not self.can_leave():
+            self.status_filter.set(self.applied_status)
+            return
+        self.draft = None
+        self.applied_status = self.status_filter.get()
+        self.departures = {r["code"]: r for r in self.app.service.search()}
+        all_orders = self.app.service.list_bookings()
+        if self.applied_status == "Đã xử lý":
+            rows = [r for r in all_orders if latest_decision(r)]
+            rows.sort(key=lambda r: latest_decision(r).get("at", ""), reverse=True)
+        else:
+            rows = [r for r in all_orders if r["cancel_request"]]
+            rows.sort(key=lambda r: self.departures[r["departure_code"]]["starts_at"])
+        self.records = {r["code"]: r for r in rows}
+        now = self.app.service.now()
+        cards = []
+        for record in rows:
+            departure = self.departures[record["departure_code"]]
+            when = datetime.fromisoformat(departure["starts_at"])
+            decision = latest_decision(record) if self.applied_status == "Đã xử lý" else None
+            state = ("Đã duyệt hủy" if decision["action"] == "cancel_approved" else "Đã từ chối") if decision else request_priority(departure, now)
+            cards.append((record["code"], record["contact"]["name"],
+                          f"{departure['tour_name']}\n{when:%d/%m · %H:%M}",
+                          f"{state} · {record['code']}"))
+        self.table.fill(cards)
+        if not rows:
+            self.details()
+            show_order_list(self)
+
+    def details(self):
+        if not select_order(self):
+            return
+        record = self.records[self.selected_code]
+        departure = self.departures[record["departure_code"]]
+        order_heading(self.detail_panel, record, departure)
+        viewing_pending = self.applied_status == "Chờ duyệt"
+        decision = latest_decision(record)
+        title = "Khách đề nghị" if viewing_pending else "Yêu cầu đã xử lý"
+        wrapped_label(self.detail_panel, title, font=("Segoe UI", 11, "bold"))
+        reason = record["cancel_request"] if viewing_pending else decision.get("request", "")
+        wrapped_label(self.detail_panel, reason or "Không có lý do được ghi lại.", foreground=WARNING)
+        occupied = len(record["passengers"]) if record["status"] == "confirmed" else 0
+        wrapped_label(self.detail_panel, f"Đơn đang chiếm {occupied} chỗ · Chuyến còn {departure['remaining']}/{departure['capacity']} chỗ", foreground=MUTED)
+        actions = ttk.Frame(self.detail_panel, style="Surface.TFrame")
+        actions.pack(fill="x", pady=8)
+        if not viewing_pending:
+            label = "Đã duyệt hủy" if decision["action"] == "cancel_approved" else "Đã từ chối yêu cầu"
+            status_badge(actions, label, "success" if decision["action"] == "cancel_approved" else "neutral").pack(anchor="w")
+            wrapped_label(actions, decision.get("reason", ""))
+        elif self.app.session.role == "Admin":
+            future = datetime.fromisoformat(departure["starts_at"]) > self.app.service.now()
+            approve = button(actions, "Duyệt hủy", lambda: self.app.guard(lambda: self.resolve(True)))
+            approve.configure(style="Danger.TButton")
+            reject = button(actions, "Từ chối", lambda: self.app.guard(lambda: self.resolve(False)))
+            if not future:
+                approve.configure(state="disabled")
+                reject.configure(state="disabled")
+                wrapped_label(self.detail_panel, "Đã đến giờ khởi hành. Yêu cầu này không thể xử lý tiếp.", foreground=WARNING)
+        else:
+            wrapped_label(actions, "Đang chờ Admin ghi quyết định.", foreground=MUTED)
+        self.tabs = order_sections(self.detail_panel, record)
+
+    def show_detail(self, event=None):
+        self.details()
 
     def resolve(self, approve):
-        code = self.table.selected()
-        return reason_dialog(
-            self.app,
-            "Chấp thuận hủy" if approve else "Từ chối hủy",
-            lambda reason: self.app.service.resolve_cancel(code, approve, reason),
-        )
+        code = self.selected_code
+        record = self.records[code]
+        if self.applied_status != "Chờ duyệt" or not record["cancel_request"]:
+            raise ValueError("Yêu cầu đã được xử lý. Hãy làm mới danh sách.")
+
+        def decide(reason):
+            if approve and not messagebox.askyesno(
+                "Xác nhận duyệt hủy",
+                f"Hủy đơn {code} và giải phóng số chỗ của đơn này?",
+                parent=self.app.root,
+            ):
+                return False
+            before = next(d["remaining"] for d in self.app.service.search() if d["code"] == record["departure_code"])
+            self.app.service.resolve_cancel(code, approve, reason)
+            after = next(d["remaining"] for d in self.app.service.search() if d["code"] == record["departure_code"])
+            if hasattr(self.app, "toast"):
+                self.app.toast(f"Đã hủy đơn {code} · giải phóng {after - before} chỗ" if approve else f"Đã từ chối yêu cầu · {code}")
+            return True
+
+        return reason_dialog(self.app, "Chấp thuận hủy" if approve else "Từ chối hủy", decide)

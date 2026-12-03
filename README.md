@@ -2,9 +2,11 @@
 
 Ứng dụng desktop của Nhóm 13, lớp Python04, đề tài 19. Admin quản lý tour, lịch trình, sức chứa và báo cáo. Nhân viên tra cứu từng đợt khởi hành, đăng ký khách, bổ sung dịch vụ và lập yêu cầu hủy. Doanh thu và chi phí trong ứng dụng là các giá trị dự kiến.
 
+Ở cửa sổ hẹp, chọn tour, đợt hoặc đơn để mở hồ sơ toàn chiều rộng. Trong bước nhập khách, có thể thu gọn thông tin liên hệ đã hoàn thành.
+
 ## Cài đặt trên Windows
 
-Cần Python 3.12 có Tkinter. Lệnh cài đặt bên dưới bổ sung ttkbootstrap cho giao diện, Pillow cho biểu tượng và tkcalendar cho lịch chọn ngày. Từ thư mục chứa `main.py`, chạy trong PowerShell.
+Cần Python 3.12 có Tkinter. Lệnh cài đặt bên dưới bổ sung ttkbootstrap cho giao diện, Pillow cho ảnh điểm đến và biểu tượng và tkcalendar cho lịch chọn ngày. Từ thư mục chứa `main.py`, chạy trong PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -14,9 +16,17 @@ python -m venv .venv
 
 Khi mở lần đầu, ứng dụng nạp danh mục công bố vào kho nghiệp vụ mới. Tùy chọn `--data-dir THU_MUC` cho phép chọn thư mục lưu. Ở lần mở đầu tiên, nhập tên và mật khẩu ít nhất 8 ký tự để tạo tài khoản Admin.
 
+## Sử dụng không gian điều hành tour
+
+Sau khi đăng nhập, **Tổng quan** hiển thị bốn chỉ số, yêu cầu cần xử lý và chuyến sắp đi. Trong **Danh sách tour**, tìm theo tên, mã hoặc điểm đến rồi chọn thẻ ảnh để xem hồ sơ. Từ hồ sơ, có thể mở lịch trình, xem đợt, hoặc tạo đợt mới nếu có quyền Admin. Mười ảnh điểm đến được đóng gói trong ứng dụng và hiển thị cả khi máy ngoại tuyến. [Nguồn và giấy phép ảnh](gui/assets/travel/credits.json)
+
+Trong **Đăng ký tour**, chọn chuyến, nhập người liên hệ và khách, chọn dịch vụ rồi kiểm tra tổng. Có thể sửa từng hành khách và quay về bước trước. Nút **Xác nhận đăng ký** ở bước cuối lưu đơn. Trong **Yêu cầu hủy**, nhân viên theo dõi kết quả ở danh sách **Đã xử lý**. Admin có thể tra theo ngày, tháng, tên tour hoặc mã đợt tại **Thống kê** rồi xuất đúng kết quả đang lọc.
+
+Nhấn **Ctrl+F** trên màn hình có ô tìm kiếm để nhập từ khóa, dùng các phím mũi tên để chọn thẻ và **Trở lại** để quay về màn hình trước.
+
 ## Danh mục tour và nguồn dữ liệu
 
-Mở **Quản lý Tour** để tìm theo tên hoặc điểm đến. Mục **Lịch trình** hiển thị các hoạt động từng ngày. Các mã dưới đây là mã quản lý nội bộ. Trong **Đợt khởi hành**, mở **Lịch công bố** để xem giờ chạy, giá, dịch vụ, điều kiện, giới hạn số khách nếu có và trang nguồn. Số khách tối đa là giới hạn của nhà cung cấp. Chỗ còn và đơn đặt chỗ được theo dõi trong kho nghiệp vụ khi nhóm có số liệu xác nhận.
+Mở **Danh sách tour** để tìm theo tên hoặc điểm đến. Mục **Lịch trình** hiển thị các hoạt động từng ngày. Các mã dưới đây là mã quản lý nội bộ. Trong **Đợt khởi hành**, mở **Lịch công bố** để xem giờ chạy, giá, dịch vụ, điều kiện, giới hạn số khách nếu có và trang nguồn. Số khách tối đa là giới hạn của nhà cung cấp. Chỗ còn và đơn đặt chỗ được theo dõi trong kho nghiệp vụ khi nhóm có số liệu xác nhận.
 
 | Mã tour | Nội dung và giá theo nguồn công bố | Nguồn |
 | --- | --- | --- |
@@ -54,7 +64,7 @@ Với tour tự tạo, Admin có thể lưu bản nháp, khai báo đủ lịch 
 | `auth.py`, `account_repository.py` | Xác thực, phân quyền và truy xuất tài khoản |
 | `storage.py`, `json_schema.py`, `restore.py` | Ghi JSON dưới khóa, kiểm tra cấu trúc và liên kết, khôi phục bản sao |
 | `catalog/tours.json`, `catalog/references.json`, `published_catalog.py` | Danh mục, dữ liệu tham khảo theo nhà cung cấp và khởi tạo kho mới |
-| `tests/`, `docs/evidence/` | Kiểm thử và bằng chứng lần chạy của bản tiến độ |
+| `tests/` | Unit test, kiểm thử tích hợp và kịch bản giao diện |
 
 `data/tours.json` lưu tour, đợt và đơn. `data/accounts.json` lưu tài khoản và mã băm PBKDF2 có salt. Dữ liệu vận hành nằm ngoài Git. Tệp V1 tiếp tục dùng được. Với bảng giá V1 chưa có cờ `is_adult`, ứng dụng đọc giá nhóm chứa tuổi 18. Nếu không thể xác định giá, đợt vẫn xuất hiện khi xem toàn bộ và sẽ bị loại khi lọc theo khoảng giá. Với dữ liệu mới, Admin chọn nhóm người lớn của từng tour.
 
@@ -64,7 +74,7 @@ Sau mỗi lần cập nhật một tệp đã tồn tại, bản trước lần 
 .\.venv\Scripts\python restore.py --data-dir data
 ```
 
-## Kiểm thử và hồ sơ tiến độ
+## Kiểm thử
 
 ```powershell
 .\.venv\Scripts\python -m unittest discover -s tests -v
@@ -72,7 +82,7 @@ Sau mỗi lần cập nhật một tệp đã tồn tại, bản trước lần 
 .\.venv\Scripts\python -m tests.gui_progress
 ```
 
-Các kiểm thử nghiệp vụ dùng dữ liệu riêng. Lệnh thứ hai tái tạo bảng [kết quả tích hợp](docs/test_cases.json). Lệnh thứ ba mở các cửa sổ Tkinter thật và thực hiện luồng đăng ký, báo giá, duyệt hủy trên kho tạm. Các thay đổi giao diện và tài liệu ngày 02/12/2026 nằm trong [bảng bàn giao](docs/ban_giao_gui_bao_cao.md). Chi tiết phiên bản trước nằm trong [danh sách thay đổi](docs/thay_doi_ban_nang_cap.md). Nhóm có thể xem [báo cáo Word](docs/Bao_cao_tien_do_Nhom13.docx), [hiện trạng dự án](docs/hien_trang_du_an.md), [sơ đồ lớp](docs/uml_he_thong.mmd) và [đối chiếu các model](docs/doi_chieu_model.md).
+Các kiểm thử nghiệp vụ dùng dữ liệu riêng. Lệnh thứ hai tạo tệp kết quả tích hợp `docs/test_cases.json` trên máy chạy. Lệnh thứ ba kiểm tra luồng đăng ký, báo giá và duyệt hủy bằng giao diện Tkinter với kho tạm.
 
 ## Phân công lớp ban đầu
 
@@ -82,4 +92,4 @@ Các kiểm thử nghiệp vụ dùng dữ liệu riêng. Lệnh thứ hai tái 
 | Trang Trung Tiến | DatTour, DotKhoiHanh, DichVu, DichVuDatTour |
 | Phạm Bảo Ngọc | NguoiDung, HanhKhach, YeuCauHuy, DanhGiaTour |
 
-Bản tiến độ được giữ trên nhánh local `codex/tien-do-tour-v1`. Khi nhóm duyệt việc chia sẻ, có thể đối chiếu `git diff main...HEAD` và mở Pull Request từ nhánh chức năng. Các phần còn lại trước cuối kỳ gồm API/Crawl lưu JSON, đóng gói và kiểm thử bản phân phối trên máy khác.
+Các phần còn lại trước cuối kỳ gồm API/Crawl lưu JSON, đóng gói và kiểm thử bản phân phối trên máy khác.

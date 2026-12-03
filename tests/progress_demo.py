@@ -103,6 +103,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temp:
         results = run(Path(temp))
     target = Path(__file__).resolve().parents[1] / "docs" / "test_cases.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf8")
     print(f"{sum(r['status'] == 'PASS' for r in results)}/{len(results)} PASS")
     raise SystemExit(any(r["status"] != "PASS" for r in results))

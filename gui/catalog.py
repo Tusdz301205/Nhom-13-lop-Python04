@@ -4,53 +4,343 @@ from copy import deepcopy
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
-from gui.widgets import BLUE, DataTable, Dialog, INK, MUTED, button, field, header, list_editor
+from gui.widgets import BLUE, DataTable, INK, MUTED, button, field, list_editor, money
+from gui.record_list import RecordList
+from gui.travel_images import travel_photo, image_key, photo_credits
+from gui.design import (PRIMARY, SECONDARY, BACKGROUND, SURFACE, BORDER, SELECTED,
+                        WARNING, DANGER, DISPLAY_FONT, PALE, search_bar, status_badge)
+from datetime import time
+from models.lich_trinh import LichTrinh
+from models.hoat_dong_lich_trinh import HoatDongLichTrinh
+from models.pricing import adult_fare
+
+
+class InlineEditor(ttk.Frame):
+    """A contextual editing panel with a visible save result."""
+    def __init__(self, owner, title):
+        super().__init__(owner)
+        self.owner = owner
+        owner.editor = self
+        owner.workspace.pack_forget()
+        self.pack(fill="both", expand=True)
+        ttk.Label(self, text=title, font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(0, 10))
+        self.actions = ttk.Frame(self)
+        self.actions.pack(side="bottom", fill="x", pady=10)
+        self.error = ttk.Label(self, foreground=DANGER, wraplength=520)
+        self.error.pack(side="bottom", fill="x")
+        self.save_button = button(self.actions, "Lưu thay đổi", lambda: None, True)
+        button(self.actions, "Hủy chỉnh sửa", self.cancel)
+        self.body = ttk.Frame(self)
+        self.body.pack(fill="both", expand=True)
+
+    def cancel(self):
+        if self.owner.can_leave():
+            self.destroy()
+            self.owner.refresh()
+
+    def commit(self, action):
+        def run():
+            try:
+                action()
+                self.destroy()
+                self.owner.refresh()
+                if getattr(self, "saved_code", None):
+                    self.owner.select_tour(self.saved_code)
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                self.error.configure(text=str(exc))
+        self.save_button.configure(command=run)
+
+    def destroy(self):
+        self.owner.editor = None
+        super().destroy()
+        if self.owner.workspace.winfo_exists():
+            self.owner.workspace.pack(fill="both", expand=True)
 
 
 class TourView(ttk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent)
-        self.app = app
-        bar = header(self, "Quản lý Tour", "Thông tin Tour, chính sách giá và danh mục dịch vụ chuẩn.")
-        self.query = ttk.Entry(bar, width=20)
-        self.query.pack(side="left", padx=(0, 8))
-        self.query.bind("<KeyRelease>", lambda event: self.refresh())
-        button(bar, "Tìm tên / điểm đến", self.refresh)
+        self.app, self.editor = app, None
+        self.selected_code = None
+        title = ttk.Frame(self)
+        title.pack(fill="x", pady=(0, 8))
+        ttk.Label(title, text="Danh sách Tour", style="Title.TLabel").pack(side="left")
         if app.session.role == "Admin":
-            button(bar, "Thêm Tour", lambda: self.edit(False), True)
-            button(bar, "Chỉnh sửa", lambda: app.guard(lambda: self.edit(True)))
-            button(bar, "Bật / ngừng", lambda: app.guard(self.toggle))
-            button(bar, "Xóa", lambda: app.guard(self.delete))
-        self.table = DataTable(
-            self,
-            [
-                ("code", "Mã Tour"),
-                ("name", "Tên Tour"),
-                ("destination", "Điểm đến"),
-                ("days", "Số ngày"),
-                ("status", "Kinh doanh"),
-            ],
-        )
-        self.table.pack(fill="both", expand=True)
+            ttk.Button(title, text="+ Tạo Tour", style="Primary.TButton",
+                       command=lambda: self.edit(False)).pack(side="right")
+        self.catalog_count = ttk.Label(self, style="Muted.TLabel")
+        self.catalog_count.pack(anchor="w", pady=(0, 18))
+        self.workspace = ttk.Frame(self)
+        self.workspace.pack(fill="both", expand=True)
+        self.workspace.columnconfigure(0, weight=3, minsize=250)
+        self.workspace.columnconfigure(1, weight=6, minsize=380)
+        self.workspace.rowconfigure(1, weight=1)
+        self.compact = False
+        self.detail_open = False
+        self.panel_button = ttk.Button(self, text="Xem hồ sơ tour", command=self.toggle_panel)
+        self.filters = filters = ttk.Frame(self.workspace)
+        filters.grid(row=0, column=0, sticky="ew", padx=(0, 18), pady=(0, 10))
+        self.query = search_bar(filters, "Tìm tour hoặc điểm đến", self.refresh)
+        self.status = field(filters, "Trạng thái", choices=["Tất cả", "Hoạt động", "Ngừng"])
+        self.status.bind("<<ComboboxSelected>>", lambda event: self.refresh())
+        self.tour_list = RecordList(self.workspace, on_select=self.selected_tour, height=440,
+                                    photo_for=lambda code: self.records[code])
+        self.tour_list.grid(row=1, column=0, sticky="new", padx=(0, 18))
+        # Kept as the selection source for editing commands.
+        self.tour_list.on_activate = self.open_tour_panel
+        self.table = self.tour_list
+        self.detail = ttk.Frame(self.workspace, style="Card.TFrame", padding=16)
+        self.detail.grid(row=0, column=1, rowspan=2, sticky="nsew")
+        self.detail.bind("<Configure>", self.wrap_detail)
+        self.bind("<Configure>", self.fit_list, add="+")
+        self.tour_list.bind("<Configure>", self.fit_list, add="+")
         self.refresh()
+        self.bind("<Configure>", self.responsive, add="+")
+
+    def responsive(self, event=None):
+        compact = self.winfo_width() < 850
+        if compact == self.compact:
+            return
+        self.compact = compact
+        self.arrange_panels()
+
+    def toggle_panel(self):
+        self.detail_open = not self.detail_open
+        self.arrange_panels()
+        viewport = getattr(self.app, "viewport", None)
+        if viewport is not None:
+            viewport.yview_moveto(0)
+
+    def arrange_panels(self):
+        if self.compact:
+            self.panel_button.pack(before=self.workspace, anchor="w", pady=(0, 8))
+            self.panel_button.configure(text="‹ Danh sách tour" if self.detail_open else "Xem hồ sơ tour")
+            self.workspace.columnconfigure(0, weight=1, minsize=0)
+            self.workspace.columnconfigure(1, weight=0, minsize=0)
+            if self.detail_open:
+                self.filters.grid_remove()
+                self.tour_list.grid_remove()
+                self.detail.grid(row=0, column=0, rowspan=2, sticky="nsew", padx=0)
+            else:
+                self.detail.grid_remove()
+                self.filters.grid(row=0, column=0, sticky="ew", padx=0, pady=(0, 10))
+                self.tour_list.grid(row=1, column=0, sticky="new", padx=0)
+        else:
+            self.panel_button.pack_forget()
+            self.workspace.columnconfigure(0, weight=3, minsize=300)
+            self.workspace.columnconfigure(1, weight=6, minsize=380)
+            self.filters.grid(row=0, column=0, sticky="ew", padx=(0, 16), pady=(0, 10))
+            self.tour_list.grid(row=1, column=0, sticky="new", padx=(0, 16))
+            self.detail.grid(row=0, column=1, rowspan=2, sticky="nsew", padx=0)
+
+    def can_leave(self):
+        return self.editor is None or messagebox.askyesno(
+            "Đang chỉnh sửa", "Bỏ các thay đổi chưa lưu để tiếp tục?", parent=self.app.root)
 
     def refresh(self):
-        query = self.query.get().casefold()
+        if self.editor is not None:
+            return
+        if not hasattr(self, "tour_list"):
+            return
+        query = self.query.get().strip().casefold()
         self.records = {r["code"]: r for r in self.app.service.list_tours()}
-        self.table.fill(
-            (
-                r["code"],
-                (
-                    r["code"],
-                    r["name"],
-                    r["destination"],
-                    r["days"],
-                    "Hoạt động" if r["active"] else "Ngừng",
-                ),
-            )
-            for r in self.records.values()
-            if query in (r["name"] + r["destination"] + r["code"]).casefold()
-        )
+        self.catalog_count.configure(text=f"{len(self.records)} tour trong danh mục")
+        rows = []
+        for r in self.records.values():
+            state = "Hoạt động" if r["active"] else "Ngừng"
+            if query not in (r["name"] + r["destination"] + r["code"]).casefold():
+                continue
+            if self.status.get() not in ("Tất cả", state):
+                continue
+            rows.append((r["code"], r["name"], f"{r['destination']} · {r['days']} ngày",
+                         f"{self.price_text(r)} · {state}"))
+        self.tour_list.fill(rows)
+        self.show_detail()
+
+    def select_tour(self, code):
+        if code in self.records and code not in self.tour_list.rows:
+            self.status.set("Tất cả")
+            self.query.clear_search()
+            self.refresh()
+        self.tour_list.select(code, focus=False, align_top=True)
+        self.show_detail()
+        self.update_idletasks()
+        self.fit_list()
+        self.update_idletasks()
+        self.tour_list.reveal_selection()
+        if self.compact:
+            self.detail_open = True
+            self.arrange_panels()
+
+    def fit_list(self, event=None):
+        viewport = getattr(self.app, "viewport", None)
+        if viewport is None:
+            return
+        if viewport.winfo_height() <= 1 or self.tour_list.canvas.winfo_height() <= 1:
+            return
+        available = viewport.winfo_rooty() + viewport.winfo_height() - self.tour_list.canvas.winfo_rooty() - 30
+        height = max(140, min(460, available))
+        if abs(int(self.tour_list.canvas.cget("height")) - height) > 2:
+            self.tour_list.canvas.configure(height=height)
+
+    def route(self, name, code):
+        page = self.app.show(name)
+        if page is not None and hasattr(page, "select_tour"):
+            page.select_tour(code)
+
+    def wrap_detail(self, event):
+        def resize(parent):
+            for child in parent.winfo_children():
+                if isinstance(child, ttk.Label):
+                    child.configure(wraplength=max(180, event.width - 36))
+                elif isinstance(child, ttk.Frame):
+                    resize(child)
+        resize(self.detail)
+
+    def create_departure(self, code):
+        page = self.app.show("Đợt khởi hành")
+        if page is not None:
+            page.create(tour_code=code)
+
+    @staticmethod
+    def price_text(record):
+        try:
+            return money(adult_fare(record["price_bands"]))
+        except ValueError:
+            return "Chưa có giá"
+
+    def selected_tour(self):
+        self.show_detail()
+
+    def open_tour_panel(self):
+        if self.compact:
+            self.detail_open = True
+            self.arrange_panels()
+            viewport = getattr(self.app, "viewport", None)
+            if viewport is not None:
+                viewport.yview_moveto(0)
+
+    def show_detail(self):
+        for child in self.detail.winfo_children():
+            child.destroy()
+        self.selected_code = self.tour_list.selected() if self.tour_list.rows else None
+        if self.selected_code is None:
+            ttk.Label(self.detail, text="Chọn tour để xem hồ sơ và chuẩn bị chuyến đi.",
+                      style="Surface.TLabel", foreground=MUTED, wraplength=330).pack(anchor="w", pady=25)
+            return
+        record = self.records[self.selected_code]
+        hero = tk.Canvas(self.detail, autostyle=False, height=144, width=150,
+                         bg=SURFACE, highlightthickness=0)
+        hero.pack(fill="x", pady=(0, 12))
+        hero_item = hero.create_image(0, 0, anchor="nw")
+
+        def resize_hero(event):
+            width = max(32, ((event.width + 31) // 32) * 32)
+            hero.itemconfigure(hero_item, image=travel_photo(hero, record, (width, 144), radius=14))
+        hero.bind("<Configure>", resize_hero)
+        identity = ttk.Frame(self.detail, style="Surface.TFrame")
+        identity.pack(fill="x")
+        ttk.Label(identity, text=record["code"], style="Surface.TLabel", foreground=MUTED).pack(side="left")
+        status_badge(identity, "Đang kinh doanh" if record["active"] else "Đang ngừng",
+                     "success" if record["active"] else "warning").pack(side="right")
+        ttk.Label(self.detail, text=record["name"], font=(DISPLAY_FONT, 18, "bold"),
+                  style="Surface.TLabel", foreground=PRIMARY, wraplength=430).pack(anchor="w", pady=(8, 6), fill="x")
+        facts = ttk.Frame(self.detail, style="Surface.TFrame")
+        facts.pack(fill="x", pady=(0, 12))
+        ttk.Label(facts, text=f"{record['destination']}  ·  {record['days']} ngày",
+                  style="Surface.TLabel", foreground=MUTED, wraplength=300).pack(anchor="w", fill="x")
+        ttk.Label(facts, text=self.price_text(record), style="Surface.TLabel",
+                  font=("Segoe UI", 12, "bold"), foreground=PRIMARY).pack(anchor="w", pady=(5, 0))
+        actions = ttk.Frame(self.detail, style="Surface.TFrame")
+        actions.pack(fill="x", pady=(0, 14))
+        if self.app.session.role == "Admin":
+            ttk.Button(actions, text="Chỉnh sửa Tour", style="Primary.TButton",
+                       command=lambda: self.edit(True)).pack(side="left", padx=(0, 8))
+            ttk.Button(actions, text="Tạo đợt", command=lambda: self.create_departure(record["code"])).pack(side="left")
+            more = ttk.Menubutton(actions, text="Thêm")
+            more.pack(side="right")
+            menu = tk.Menu(more, tearoff=False)
+            menu.add_command(label="Ngừng kinh doanh" if record["active"] else "Bật kinh doanh",
+                             command=lambda: self.app.guard(self.toggle))
+            menu.add_separator()
+            menu.add_command(label="Xóa tour", command=lambda: self.app.guard(self.delete))
+            more.configure(menu=menu)
+        else:
+            ttk.Button(actions, text="Xem đợt khởi hành", style="Primary.TButton",
+                       command=lambda: self.route("Đợt khởi hành", record["code"])).pack(side="left")
+        style = ttk.Style(self)
+        style.configure("Tour.TNotebook.Tab", padding=(7, 7), font=("Segoe UI", 9))
+        self.sections = ttk.Notebook(self.detail, style="Tour.TNotebook")
+        self.sections.pack(fill="both", expand=True)
+        overview, itinerary, pricing, departures = (ttk.Frame(self.sections, style="Surface.TFrame", padding=14) for _ in range(4))
+        for panel, label in ((overview, "Tổng quan"), (itinerary, "Lịch trình"),
+                             (pricing, "Giá & Dịch vụ"), (departures, "Đợt khởi hành")):
+            self.sections.add(panel, text=label)
+        self._overview(overview, record)
+        self._pricing(pricing, record)
+        self._itinerary(itinerary, record)
+        self._departures(departures, record)
+
+    def _overview(self, panel, record):
+        ttk.Label(panel, text="Điểm dừng chính",
+                  style="SurfaceTitle.TLabel").pack(anchor="w", pady=(0, 10))
+        total = sum(len(day["activities"]) for day in record["itinerary"])
+        ttk.Label(panel, text=f"{record['days']} ngày  ·  {total} hoạt động",
+                  style="Surface.TLabel", foreground=PRIMARY).pack(anchor="w", pady=(0, 12))
+        for day in record["itinerary"]:
+            places = list(dict.fromkeys(item["place"] for item in day["activities"]))
+            ttk.Label(panel, text=f"Ngày {day['day']} · " + " → ".join(places),
+                      style="Surface.TLabel", wraplength=420).pack(anchor="w", pady=6)
+        if not record["itinerary"]:
+            ttk.Label(panel, text="Hoàn thiện lịch trình trước khi mở bán.",
+                      style="Surface.TLabel", foreground=MUTED).pack(anchor="w", pady=8)
+        key = image_key(record)
+        credit = next((c for c in photo_credits() if c["key"] == key), None)
+        if credit:
+            ttk.Label(panel, text=f"Ảnh điểm đến · {credit['author']} · {credit['license']}",
+                      style="Surface.TLabel", foreground=MUTED, font=("Segoe UI", 9), wraplength=420).pack(anchor="w", pady=(18, 0))
+        else:
+            ttk.Label(panel, text="Ảnh tour đang được bổ sung.", style="Surface.TLabel",
+                      foreground=MUTED).pack(anchor="w", pady=(18, 0))
+
+    def _pricing(self, panel, record):
+        ttk.Label(panel, style="Surface.TLabel", text="Chính sách giá", font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(0, 8))
+        if not record["price_bands"]:
+            ttk.Label(panel, style="Surface.TLabel", text="Bổ sung chính sách giá trước khi mở bán.", foreground=MUTED).pack(anchor="w")
+        for band in record["price_bands"]:
+            row = ttk.Frame(panel, style="Surface.TFrame")
+            row.pack(fill="x", pady=6)
+            ttk.Label(row, style="Surface.TLabel", text=f"{band['min_age']}–{band['max_age']} tuổi").pack(side="left")
+            ttk.Label(row, style="Surface.TLabel", text=money(band["price"]), font=("Segoe UI", 11, "bold")).pack(side="right")
+        ttk.Separator(panel).pack(fill="x", pady=14)
+        ttk.Label(panel, style="Surface.TLabel", text="Dịch vụ bổ sung", font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(0, 6))
+        for item in record["services"]:
+            ttk.Label(panel, style="Surface.TLabel", text=item["name"], font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(7, 2))
+            ttk.Label(panel, style="Surface.TLabel", text=f"{money(item['price'])} / {'người' if item['unit'] == 'person' else 'đơn'}",
+                      foreground=MUTED).pack(anchor="w")
+        if not record["services"]:
+            ttk.Label(panel, style="Surface.TLabel", text="Tour áp dụng giá vé cơ bản.", foreground=MUTED).pack(anchor="w", pady=6)
+
+    def _itinerary(self, panel, record):
+        for day in record["itinerary"]:
+            ttk.Label(panel, style="Surface.TLabel", text=f"Ngày {day['day']}", font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(8, 4))
+            for activity in day["activities"]:
+                ttk.Label(panel, style="Surface.TLabel", text=f"{activity['start']} – {activity['end']}  {activity['place']}",
+                          wraplength=380).pack(anchor="w", pady=3)
+        if not record["itinerary"]:
+            ttk.Label(panel, style="Surface.TLabel", text="Chuẩn bị lịch trình cho tour này.", foreground=MUTED).pack(anchor="w", pady=8)
+        ttk.Button(panel, text="Mở lịch trình theo ngày", command=lambda: self.route("Lịch trình", record["code"])).pack(anchor="w", pady=14)
+
+    def _departures(self, panel, record):
+        records = [d for d in self.app.service.search() if d["tour_code"] == record["code"]]
+        for item in records:
+            ttk.Label(panel, style="Surface.TLabel", text=item["starts_at"].replace("T", " "), font=("Segoe UI", 11, "bold")).pack(anchor="w", pady=(9, 3))
+            state = {"open": "Mở bán", "closed": "Đóng bán", "cancelled": "Đã hủy"}[item["status"]]
+            ttk.Label(panel, style="Surface.TLabel", text=f"{state} · {item['remaining']} chỗ còn · {money(item['price'])}",
+                      foreground=MUTED).pack(anchor="w", pady=(0, 7))
+        if not records:
+            ttk.Label(panel, style="Surface.TLabel", text="Chưa có chuyến. Tạo đợt để chuẩn bị mở bán.", foreground=MUTED).pack(anchor="w", pady=8)
+        ttk.Button(panel, text="Mở đợt khởi hành", command=lambda: self.route("Đợt khởi hành", record["code"])).pack(anchor="w", pady=14)
 
     def edit(self, existing):
         record = (
@@ -67,21 +357,26 @@ class TourView(ttk.Frame):
                 active=False,
             )
         )
-        dialog = Dialog(self.app, "Chỉnh sửa Tour" if existing else "Thêm Tour", 780)
+        dialog = InlineEditor(self, "Chỉnh sửa Tour" if existing else "Thêm Tour")
+        sections = ttk.Notebook(dialog.body)
+        sections.pack(fill="both", expand=True)
+        basic, pricing, extras = (ttk.Frame(sections, padding=10) for _ in range(3))
+        for title, panel in (("Thông tin cơ bản", basic), ("Chính sách giá", pricing), ("Dịch vụ", extras)):
+            sections.add(panel, text=title)
         destinations = sorted({r["destination"] for r in self.records.values()})
         entries = {
-            "code": field(dialog.body, "Mã Tour", record["code"]),
-            "name": field(dialog.body, "Tên Tour", record["name"]),
+            "code": field(basic, "Mã Tour", record["code"]),
+            "name": field(basic, "Tên Tour", record["name"]),
             "destination": field(
-                dialog.body, "Chọn hoặc nhập điểm đến", record["destination"], "editable", destinations
+                basic, "Chọn hoặc nhập điểm đến", record["destination"], "editable", destinations
             ),
-            "days": field(dialog.body, "Thời lượng (ngày)", record["days"]),
+            "days": field(basic, "Thời lượng (ngày)", record["days"]),
         }
         if existing:
             entries["code"].configure(state="disabled")
-        active = field(dialog.body, "Đang kinh doanh", record["active"], "check")
+        active = field(basic, "Đang kinh doanh", record["active"], "check")
         ttk.Label(
-            dialog.body,
+            basic,
             text="Tour mới có thể lưu ở trạng thái ngừng. Hoàn thiện trang Lịch trình trước khi kích hoạt.",
             style="Muted.TLabel",
             wraplength=650,
@@ -90,7 +385,7 @@ class TourView(ttk.Frame):
         for band in bands:
             band.setdefault("is_adult", band["min_age"] <= 18 <= band["max_age"])
         band_table = list_editor(
-            dialog.body,
+            pricing,
             self.app,
             "Chính sách giá · chọn đúng một nhóm người lớn",
             bands,
@@ -108,7 +403,7 @@ class TourView(ttk.Frame):
             ],
         )
         service_table = list_editor(
-            dialog.body,
+            extras,
             self.app,
             "Dịch vụ chuẩn",
             record["services"],
@@ -140,6 +435,7 @@ class TourView(ttk.Frame):
                 itinerary=record["itinerary"],
                 active=active.get(),
             )
+            dialog.saved_code = values["code"]
 
         dialog.commit(save)
         dialog.entries, dialog.bands, dialog.services = entries, band_table, service_table
@@ -164,112 +460,358 @@ class ItineraryView(ttk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent)
         self.app = app
-        bar = header(
-            self,
-            "Lịch trình",
-            "Biên tập lịch trình chuẩn nhiều ngày. Các đợt đã khóa giữ lịch trình đã chốt.",
-        )
-        self.tour = ttk.Combobox(bar, state="readonly", width=35)
-        self.tour.pack(side="left", padx=(0, 8))
+        self.editor = None
+        self.record = None
+        self.selected_activity = None
+        self._rendered_day = 1
+        self.days = tk.StringVar(value="1")
+        self.workspace = ttk.Frame(self)
+        self.workspace.pack(fill="both", expand=True)
+        title = ttk.Frame(self.workspace)
+        title.pack(fill="x", pady=(0, 8))
+        ttk.Label(title, text="Lịch trình", style="Title.TLabel").pack(side="left")
+        self.mode_button = ttk.Button(title, text="Bảng chi tiết", command=self.toggle_view)
+        self.mode_button.pack(side="right")
+        controls = ttk.Frame(self.workspace, style="Card.TFrame", padding=12)
+        controls.pack(fill="x", pady=(8, 16))
+        self.tour_photo = ttk.Label(controls, style="Surface.TLabel")
+        self.tour_photo.pack(side="left", padx=(0, 14))
+        chooser = ttk.Frame(controls, style="Surface.TFrame")
+        chooser.pack(side="left", fill="x", expand=True)
+        self.tour = ttk.Combobox(chooser, state="readonly")
+        self.tour.pack(fill="x")
+        self.tour_facts = ttk.Label(chooser, style="Surface.TLabel", foreground=MUTED, wraplength=500)
+        self.tour_facts.pack(anchor="w", fill="x", pady=(8, 0))
+        chooser.bind("<Configure>", lambda event: self.tour_facts.configure(wraplength=max(160, event.width)))
         self.tour.bind("<<ComboboxSelected>>", lambda event: self.load())
-        button(bar, "Làm mới", self.refresh)
-        actions = ttk.Frame(self)
-        actions.pack(fill="x", pady=(0, 12))
         if app.session.role == "Admin":
-            for title, fn in [
-                ("Thêm ngày", self.add_day),
-                ("Xóa ngày cuối", self.remove_day),
-                ("Thêm hoạt động", lambda: self.activity(False)),
-                ("Sửa hoạt động", lambda: self.activity(True)),
-                ("Xóa hoạt động", self.remove_activity),
-            ]:
-                button(actions, title, lambda f=fn: app.guard(f))
-        self.days = ttk.Combobox(actions, state="readonly", width=8)
-        self.days.pack(side="left", padx=8)
-        self.table = DataTable(
-            self,
-            [
-                ("day", "Ngày"),
-                ("start", "Bắt đầu"),
-                ("end", "Kết thúc"),
-                ("place", "Điểm tham quan"),
-                ("description", "Nội dung"),
-            ],
-            8,
-        )
-        footer = ttk.LabelFrame(self, text="Tuyến tham quan theo thứ tự hoạt động", padding=5)
-        footer.pack(side="bottom", fill="x", pady=(10, 0))
-        self.canvas = tk.Canvas(footer, autostyle=False, height=110, bg="white", highlightthickness=0)
+            more = ttk.Menubutton(title, text="Quản lý ngày")
+            more.pack(side="right", padx=(0, 8))
+            menu = tk.Menu(more, tearoff=False)
+            menu.add_command(label="Thêm ngày", command=lambda: app.guard(self.add_day))
+            menu.add_command(label="Xóa ngày cuối", command=lambda: app.guard(self.remove_day))
+            more.configure(menu=menu)
+        self.day_tabs = ttk.Notebook(self.workspace, height=1)
+        self.day_tabs.pack(fill="x", pady=(0, 12))
+        self.day_tabs.bind("<<NotebookTabChanged>>", self.day_changed)
+        self.board = ttk.Frame(self.workspace)
+        self.board.pack(fill="both", expand=True)
+        self.board.columnconfigure(0, weight=6, minsize=260)
+        self.board.columnconfigure(1, weight=4, minsize=290)
+        self.board.rowconfigure(1, weight=1)
+        self.compact = False
+        self.edit_open = False
+        self.view_button = ttk.Button(self.workspace, text="Chi tiết hoạt động", command=self.toggle_activity_panel)
+        self.day_header = day_heading = ttk.Frame(self.board)
+        day_heading.grid(row=0, column=0, sticky="ew", padx=(0, 18), pady=(0, 10))
+        self.day_heading = ttk.Label(day_heading, font=("Segoe UI", 12, "bold"))
+        self.day_heading.pack(side="left")
+        if app.session.role == "Admin":
+            ttk.Button(day_heading, text="Thêm hoạt động",
+                       command=lambda: app.guard(lambda: self.activity(False))).pack(side="right")
+        self.timeline = ttk.Frame(self.board)
+        self.timeline.grid(row=1, column=0, sticky="nsew", padx=(0, 18))
+        self.activity_detail = ttk.Frame(self.board, padding=(14, 0, 0, 0))
+        self.activity_detail.grid(row=0, column=1, rowspan=2, sticky="nsew")
+        self.detail_table = ttk.Frame(self.workspace)
+        self.table = DataTable(self.detail_table, [
+            ("day", "Ngày"), ("start", "Bắt đầu"), ("end", "Kết thúc"),
+            ("place", "Điểm tham quan"), ("description", "Nội dung")], 8)
+        self.table.pack(fill="both", expand=True)
+        self.table.tree.bind("<<TreeviewSelect>>", self.table_selected)
+        footer = ttk.LabelFrame(self.workspace, text="Tuyến tham quan trong ngày", padding=8)
+        footer.pack(fill="x", pady=(16, 0))
+        self.canvas = tk.Canvas(footer, autostyle=False, height=110, bg=SURFACE, highlightthickness=0)
         self.canvas.pack(fill="x")
         route_scroll = ttk.Scrollbar(footer, orient="horizontal", command=self.canvas.xview)
         route_scroll.pack(fill="x")
         self.canvas.configure(xscrollcommand=route_scroll.set)
-        self.table.pack(fill="both", expand=True)
         self.canvas.bind("<Configure>", lambda event: self.draw())
-        self.record = None
         self.refresh()
+        self.bind("<Configure>", self.responsive, add="+")
+
+    def responsive(self, event=None):
+        compact = self.winfo_width() < 850
+        if self.compact != compact:
+            self.compact = compact
+            self.arrange_activity()
+
+    def toggle_activity_panel(self):
+        if self.edit_open and not self.can_leave():
+            return
+        self.edit_open = not self.edit_open
+        self.arrange_activity()
+
+    def arrange_activity(self):
+        if self.compact:
+            self.view_button.pack(before=self.board, anchor="w", pady=(0, 8))
+            self.view_button.configure(text="‹ Dòng thời gian" if self.edit_open else "Chi tiết hoạt động")
+            self.board.columnconfigure(0, weight=1, minsize=0)
+            self.board.columnconfigure(1, weight=0, minsize=0)
+            if self.edit_open:
+                self.day_header.grid_remove()
+                self.timeline.grid_remove()
+                self.activity_detail.grid(row=0, column=0, rowspan=2, sticky="nsew")
+            else:
+                self.activity_detail.grid_remove()
+                self.day_header.grid(row=0, column=0, sticky="ew", padx=0)
+                self.timeline.grid(row=1, column=0, sticky="nsew", padx=0)
+        else:
+            self.view_button.pack_forget()
+            self.board.columnconfigure(0, weight=6, minsize=260)
+            self.board.columnconfigure(1, weight=4, minsize=290)
+            self.day_header.grid(row=0, column=0, sticky="ew", padx=(0, 16))
+            self.timeline.grid(row=1, column=0, sticky="nsew", padx=(0, 16))
+            self.activity_detail.grid(row=0, column=1, rowspan=2, sticky="nsew")
+
+    def can_leave(self):
+        if self.editor is None:
+            return True
+        current = {key: entry.get().strip() for key, entry in self.editor.entries.items()}
+        return current == self.editor.initial or messagebox.askyesno(
+            "Đang chỉnh sửa", "Bỏ các thay đổi hoạt động chưa lưu để tiếp tục?",
+            parent=self.app.root)
+
+    def close_editor(self):
+        if self.editor is not None:
+            self.editor.destroy()
+            self.editor = None
+
+    def select_tour(self, code):
+        if code in self.records:
+            self.tour.set(f"{code} · {self.records[code]['name']}")
+            self.load()
 
     def refresh(self):
-        records = self.app.service.list_tours()
-        self.records = {r["code"]: r for r in records}
-        self.tour.configure(values=[f"{r['code']} · {r['name']}" for r in records])
-        if records and self.tour.get().split(" · ")[0] not in self.records:
+        self.records = {r["code"]: r for r in self.app.service.list_tours()}
+        self.tour.configure(values=[f"{r['code']} · {r['name']}" for r in self.records.values()])
+        if self.records and self.tour.get().split(" · ")[0] not in self.records:
             self.tour.current(0)
         self.load()
 
     def load(self):
-        self.record = deepcopy(self.records.get(self.tour.get().split(" · ")[0]))
-        self.table.fill([])
+        if not self.can_leave():
+            if self.record:
+                self.tour.set(f"{self.record['code']} · {self.record['name']}")
+            return
+        self.close_editor()
+        code = self.tour.get().split(" · ")[0]
+        previous = int(self.days.get()) if self.record and self.record["code"] == code else 1
+        self.record = deepcopy(self.records.get(code))
+        self.tour_photo.configure(image=travel_photo(self.tour_photo, self.record or {}, (104, 68), radius=12))
         if self.record:
-            self.days.configure(values=list(range(1, len(self.record["itinerary"]) + 1)))
-            if self.record["itinerary"]:
-                self.days.current(0)
-            self.table.fill(
-                (f"{i}-{j}", (day["day"], a["start"], a["end"], a["place"], a["description"]))
-                for i, day in enumerate(self.record["itinerary"])
-                for j, a in enumerate(day["activities"])
-            )
+            locked = sum(d["tour_code"] == code and bool(d.get("snapshot"))
+                         for d in self.app.service.search())
+            total = sum(len(day["activities"]) for day in self.record["itinerary"])
+            text = f"Lịch trình mẫu · {self.record['days']} ngày · {total} hoạt động"
+            if locked:
+                text += f" · {locked} đợt giữ bản chốt"
+            self.tour_facts.configure(text=text)
+        else:
+            self.tour_facts.configure(text="Chọn tour để chuẩn bị lịch trình.")
+        for child in self.day_tabs.winfo_children():
+            child.destroy()
+        itinerary = self.record["itinerary"] if self.record else []
+        for day in itinerary:
+            self.day_tabs.add(ttk.Frame(self.day_tabs),
+                              text=f"Ngày {day['day']} · {len(day['activities'])} điểm")
+        day = min(max(1, previous), max(1, len(itinerary)))
+        self.days.set(str(day))
+        if itinerary:
+            self.day_tabs.select(day - 1)
+        self.table.fill((f"{i}-{j}", (d["day"], a["start"], a["end"], a["place"], a["description"]))
+                        for i, d in enumerate(itinerary) for j, a in enumerate(d["activities"]))
+        self.render_timeline()
+
+    def day_changed(self, event=None):
+        if not self.day_tabs.tabs():
+            return
+        selected = self.day_tabs.index(self.day_tabs.select()) + 1
+        if selected != int(self.days.get()):
+            self.days.set(str(selected))
+            self.render_timeline()
+
+    def select_day(self, day):
+        self.days.set(str(day))
+        self.render_timeline()
+
+    def day_activities(self):
+        if not self.record:
+            return []
+        day = int(self.days.get())
+        return next((d["activities"] for d in self.record["itinerary"] if d["day"] == day), [])
+
+    def render_timeline(self):
+        day = int(self.days.get() or 1)
+        if not self.can_leave():
+            self.days.set(str(self._rendered_day))
+            self.day_tabs.select(self._rendered_day - 1)
+            return
+        self.close_editor()
+        self._rendered_day = day
+        if self.day_tabs.tabs() and self.day_tabs.index(self.day_tabs.select()) != day - 1:
+            self.day_tabs.select(day - 1)
+        for child in self.timeline.winfo_children():
+            child.destroy()
+        activities = self.day_activities()
+        self.day_heading.configure(text=f"Ngày {day} · {len(activities)} hoạt động")
+        self.activity_cards = {}
+        for index, item in enumerate(activities):
+            key = f"{day - 1}-{index}"
+            row = ttk.Frame(self.timeline)
+            row.pack(fill="x")
+            rail = tk.Canvas(row, autostyle=False, width=32, height=110,
+                             bg=BACKGROUND, highlightthickness=0)
+            rail.pack(side="left", fill="y")
+            rail.create_line(15, 0, 15, 1000, fill=SECONDARY, width=2)
+            rail.create_oval(4, 14, 26, 36, fill=PRIMARY, outline=PRIMARY)
+            rail.create_text(15, 25, text=str(index + 1), fill=SURFACE, font=("Segoe UI", 9, "bold"))
+            card = tk.Frame(row, autostyle=False, bg=SURFACE, padx=14, pady=14,
+                            highlightbackground=BORDER, highlightthickness=1,
+                            cursor="hand2", takefocus=True)
+            card.pack(side="left", fill="both", expand=True, pady=(0, 10))
+            self.activity_cards[key] = card
+            for text, font, color in [
+                (f"{item['start']} – {item['end']}", ("Segoe UI", 10, "bold"), BLUE),
+                (item["place"], ("Segoe UI", 12, "bold"), INK),
+                (item["description"], ("Segoe UI", 10), MUTED),
+            ]:
+                label = tk.Label(card, autostyle=False, text=text, font=font, fg=color,
+                                 bg=SURFACE, anchor="w", justify="left", wraplength=240)
+                label.pack(fill="x", pady=(0, 5))
+                label.bind("<Button-1>", lambda event, selected=key: self.select_activity(selected))
+            card.bind("<Button-1>", lambda event, selected=key: self.select_activity(selected))
+            card.bind("<Return>", lambda event, selected=key: self.select_activity(selected))
+            card.bind("<space>", lambda event, selected=key: self.select_activity(selected))
+            card.bind("<Enter>", lambda event, selected=key: self.hover_activity(selected, True))
+            card.bind("<Leave>", lambda event, selected=key: self.hover_activity(selected, False))
+            card.bind("<Configure>", lambda event, target=card: self.wrap_card(event, target))
+        if not activities:
+            ttk.Label(self.timeline, text="Thêm hoạt động đầu tiên cho ngày này.",
+                      foreground=MUTED, wraplength=240).pack(anchor="w", pady=20)
+        self.selected_activity = f"{day - 1}-0" if activities else None
+        self.show_activity()
         self.draw()
+
+    @staticmethod
+    def wrap_card(event, card):
+        for child in card.winfo_children():
+            child.configure(wraplength=max(150, event.width - 28))
+
+    def show_activity(self):
+        for child in self.activity_detail.winfo_children():
+            child.destroy()
+        if not self.selected_activity:
+            ttk.Label(self.activity_detail, text="Hoạt động trong ngày",
+                      font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(0, 12))
+            ttk.Label(self.activity_detail, text="Chọn một thẻ để đọc nội dung hoặc nhập hoạt động mới.",
+                      foreground=MUTED, wraplength=280).pack(anchor="w")
+            return
+        day, index = map(int, self.selected_activity.split("-"))
+        item = self.record["itinerary"][day]["activities"][index]
+        ttk.Label(self.activity_detail, text="Chi tiết hoạt động",
+                  font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(0, 12))
+        ttk.Label(self.activity_detail, text=item["place"], font=("Segoe UI", 14, "bold"),
+                  wraplength=270).pack(anchor="w", pady=(0, 8))
+        ttk.Label(self.activity_detail, text=f"{item['start']} – {item['end']}", foreground=BLUE).pack(anchor="w")
+        ttk.Label(self.activity_detail, text=item["description"], wraplength=270).pack(anchor="w", pady=10)
+        if self.app.session.role == "Admin":
+            ttk.Button(self.activity_detail, text="Chỉnh sửa hoạt động", style="Primary.TButton",
+                       command=lambda: self.activity(True)).pack(anchor="w", pady=8)
+        self.highlight_activity()
+
+    def highlight_activity(self):
+        for key, card in self.activity_cards.items():
+            RecordList._paint(card, SELECTED if key == self.selected_activity else SURFACE)
+            card.configure(highlightbackground=PRIMARY if key == self.selected_activity else BORDER,
+                           highlightthickness=2 if key == self.selected_activity else 1)
+
+    def hover_activity(self, key, active):
+        if key != self.selected_activity:
+            RecordList._paint(self.activity_cards[key], PALE if active else SURFACE)
+
+    def select_activity(self, key):
+        if key == self.selected_activity and self.editor is not None:
+            return self.editor
+        if not self.can_leave():
+            return None
+        self.close_editor()
+        day, _ = map(int, key.split("-"))
+        if int(self.days.get()) != day + 1:
+            self.days.set(str(day + 1))
+            self.render_timeline()
+        self.selected_activity = key
+        self.table.tree.selection_set(key)
+        self.highlight_activity()
+        if self.app.session.role == "Admin":
+            return self.activity(True)
+        self.show_activity()
+        return None
+
+    def table_selected(self, event=None):
+        selection = self.table.tree.selection()
+        if self.detail_table.winfo_ismapped() and selection:
+            key = selection[0]
+            self.toggle_view()
+            self.select_activity(key)
+
+    def toggle_view(self):
+        if not self.can_leave():
+            return
+        self.close_editor()
+        if self.board.winfo_manager():
+            self.board.pack_forget()
+            self.detail_table.pack(fill="both", expand=True, before=self.canvas.master)
+            self.mode_button.configure(text="Xem timeline")
+        else:
+            self.detail_table.pack_forget()
+            self.board.pack(fill="both", expand=True, before=self.canvas.master)
+            self.mode_button.configure(text="Bảng chi tiết")
+            if self.selected_activity:
+                self.show_activity()
 
     def draw(self):
         self.canvas.delete("all")
-        places = (
-            [a["place"] for day in self.record["itinerary"] for a in day["activities"]]
-            if self.record
-            else []
-        )
+        places = [a["place"] for a in self.day_activities()]
         if not places:
-            self.canvas.create_text(
-                25, 40, anchor="w", text="Thêm hoạt động để xây dựng tuyến tham quan.", fill=MUTED
-            )
-        width = max(self.canvas.winfo_width(), 140 * len(places))
+            self.canvas.create_text(16, 35, anchor="w", text="Tuyến trong ngày sẽ hiện khi có hoạt động.", fill=MUTED)
+        width = max(self.canvas.winfo_width(), 170 * len(places))
         self.canvas.configure(scrollregion=(0, 0, width, 110))
-        for i, place in enumerate(places):
-            x = 70 + i * (width - 140) / max(1, len(places) - 1)
-            if i:
-                self.canvas.create_line(previous, 45, x, 45, width=3, fill=BLUE, arrow="last")
-            self.canvas.create_oval(x - 13, 32, x + 13, 58, fill=BLUE, outline="")
-            self.canvas.create_text(x, 45, text=str(i + 1), fill="white", font=("Segoe UI", 9, "bold"))
-            self.canvas.create_text(x, 75, text=place, width=100, fill=INK)
+        for index, place in enumerate(places):
+            x = 85 + index * (width - 170) / max(1, len(places) - 1)
+            if index:
+                self.canvas.create_line(previous + 14, 30, x - 14, 30, width=2, fill=BLUE, arrow="last")
+            self.canvas.create_oval(x - 12, 18, x + 12, 42, fill=BLUE, outline="")
+            self.canvas.create_text(x, 30, text=str(index + 1), fill="white")
+            self.canvas.create_text(x, 52, anchor="n", text=place, width=148, fill=INK, tags=("route_place",))
             previous = x
+        bounds = self.canvas.bbox("all")
+        if bounds:
+            height = max(100, bounds[3] + 8)
+            self.canvas.configure(height=height, scrollregion=(0, 0, width, height))
 
     def persist(self, draft):
         self.app.service.save_tour(**draft)
+        self.close_editor()
         self.refresh()
 
     def add_day(self):
         if not self.record:
             raise ValueError("Hãy tạo và chọn một Tour.")
+        if not self.can_leave():
+            return
         draft = deepcopy(self.record)
         draft["itinerary"].append({"day": len(draft["itinerary"]) + 1, "activities": []})
         self.persist(draft)
+        self.days.set(str(len(draft["itinerary"])))
+        self.render_timeline()
 
     def remove_day(self):
         if not self.record or not self.record["itinerary"]:
             raise ValueError("Chưa có ngày để xóa.")
-        if messagebox.askyesno(
-            "Xóa ngày", "Xóa ngày cuối và các hoạt động của ngày đó?", parent=self.app.root
-        ):
+        if not self.can_leave():
+            return
+        if messagebox.askyesno("Xóa ngày", "Xóa ngày cuối và các hoạt động của ngày đó?", parent=self.app.root):
             draft = deepcopy(self.record)
             draft["itinerary"].pop()
             self.persist(draft)
@@ -277,38 +819,116 @@ class ItineraryView(ttk.Frame):
     def activity(self, existing):
         if not self.record or not self.record["itinerary"]:
             raise ValueError("Thêm ngày lịch trình trước khi thêm hoạt động.")
-        day_index, index = (
-            map(int, self.table.selected().split("-")) if existing else (int(self.days.get()) - 1, None)
-        )
-        current = self.record["itinerary"][day_index]["activities"][index] if existing else {}
-        dialog = Dialog(self.app, "Sửa hoạt động" if existing else "Thêm hoạt động")
-        entries = {
-            key: field(dialog.body, label, current.get(key, default))
-            for key, label, default in [
-                ("start", "Giờ bắt đầu HH:MM", "08:00"),
-                ("end", "Giờ kết thúc HH:MM", "10:00"),
-                ("place", "Điểm tham quan", ""),
-                ("description", "Nội dung hoạt động", ""),
-            ]
-        }
+        if not self.can_leave():
+            return self.editor
+        self.close_editor()
+        if existing:
+            key = self.table.selected() if self.table.tree.selection() else self.selected_activity
+            if not key:
+                raise ValueError("Chọn một hoạt động để chỉnh sửa.")
+            day_index, index = map(int, key.split("-"))
+            if int(self.days.get()) != day_index + 1:
+                self.days.set(str(day_index + 1))
+                self.render_timeline()
+            self.selected_activity = key
+            current = self.record["itinerary"][day_index]["activities"][index]
+        else:
+            day_index, index = int(self.days.get()) - 1, None
+            current = {}
+        for child in self.activity_detail.winfo_children():
+            child.destroy()
+        editor = ttk.Frame(self.activity_detail)
+        editor.pack(fill="both", expand=True)
+        self.editor = editor
+        ttk.Label(editor, text="Sửa hoạt động" if existing else "Thêm hoạt động",
+                  font=("Segoe UI", 13, "bold")).pack(anchor="w", pady=(0, 10))
+        actions = ttk.Frame(editor)
+        actions.pack(fill="x")
+        editor.save_button = ttk.Button(actions, text="Lưu hoạt động", style="Primary.TButton")
+        editor.save_button.pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Hủy", command=self.cancel_activity).pack(side="left")
+        editor.error = ttk.Label(editor, foreground=DANGER, wraplength=270)
+        editor.error.pack(fill="x", pady=6)
+        editor.entries = {}
+        for key, label, default in [
+            ("start", "Bắt đầu HH:MM", "08:00"),
+            ("end", "Kết thúc HH:MM", "10:00"),
+            ("place", "Điểm tham quan", ""),
+            ("description", "Nội dung", ""),
+        ]:
+            editor.entries[key] = field(editor, label, current.get(key, default))
+            if key == "end":
+                editor.time_warning = ttk.Label(editor, foreground=WARNING, wraplength=270)
+                editor.time_warning.pack(fill="x", pady=(2, 6))
+
+        def check_times(event=None):
+            editor.time_warning.configure(text="")
+            if any(len(editor.entries[key].get().strip()) < 5 for key in ("start", "end")):
+                return
+            try:
+                schedule = LichTrinh("preview", self.record["code"])
+                for position, item in enumerate(self.record["itinerary"][day_index]["activities"]):
+                    if existing and position == index:
+                        continue
+                    schedule.them_hoat_dong(HoatDongLichTrinh(
+                        str(position), "preview", day_index + 1, time.fromisoformat(item["start"]),
+                        time.fromisoformat(item["end"]), item["place"], item["description"]))
+                candidate = HoatDongLichTrinh(
+                    "draft", "preview", day_index + 1,
+                    time.fromisoformat(editor.entries["start"].get().strip()),
+                    time.fromisoformat(editor.entries["end"].get().strip()), "Hoạt động", "Kiểm tra giờ")
+                if schedule.kiem_tra_trung_thoi_gian(candidate):
+                    editor.time_warning.configure(text="Khoảng giờ đang trùng một hoạt động trong ngày.")
+            except ValueError as exc:
+                editor.time_warning.configure(text=str(exc))
+        for key in ("start", "end"):
+            editor.entries[key].bind("<KeyRelease>", check_times)
+            editor.entries[key].bind("<FocusOut>", check_times)
+        editor.check_times = check_times
+        check_times()
+        editor.initial = {key: entry.get().strip() for key, entry in editor.entries.items()}
+        if existing:
+            ttk.Button(editor, text="Xóa hoạt động", command=lambda: self.app.guard(self.remove_activity)).pack(anchor="w", pady=12)
 
         def save():
-            draft = deepcopy(self.record)
-            value = {key: entry.get().strip() for key, entry in entries.items()}
-            activities = draft["itinerary"][day_index]["activities"]
-            if existing:
-                activities[index] = value
-            else:
-                activities.append(value)
-            activities.sort(key=lambda a: a["start"])
-            self.persist(draft)
+            try:
+                value = {key: entry.get().strip() for key, entry in editor.entries.items()}
+                draft = deepcopy(self.record)
+                activities = draft["itinerary"][day_index]["activities"]
+                if existing:
+                    activities[index] = value
+                else:
+                    activities.append(value)
+                activities.sort(key=lambda item: item["start"])
+                self.persist(draft)
+                saved_index = activities.index(value)
+                self.selected_activity = f"{day_index}-{saved_index}"
+                self.table.tree.selection_set(self.selected_activity)
+                self.show_activity()
+                if hasattr(self.app, "toast"):
+                    self.app.toast("Đã lưu hoạt động")
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                editor.error.configure(text=str(exc))
+        editor.save_button.configure(command=save)
+        self.highlight_activity()
+        self.edit_open = True
+        self.arrange_activity()
+        viewport = getattr(self.app, "viewport", None)
+        if viewport is not None:
+            viewport.yview_moveto(0)
+        editor.entries["place"].focus_set()
+        return editor
 
-        dialog.commit(save)
-        dialog.entries = entries
-        return dialog
+    def cancel_activity(self):
+        if self.can_leave():
+            self.close_editor()
+            self.show_activity()
 
     def remove_activity(self):
-        day, index = map(int, self.table.selected().split("-"))
+        key = self.selected_activity
+        if not key:
+            raise ValueError("Chọn một hoạt động để xóa.")
+        day, index = map(int, key.split("-"))
         if messagebox.askyesno("Xóa hoạt động", "Xóa hoạt động đang chọn?", parent=self.app.root):
             draft = deepcopy(self.record)
             draft["itinerary"][day]["activities"].pop(index)

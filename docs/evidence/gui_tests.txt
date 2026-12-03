@@ -1,1 +1,0 @@
-PASS - 8 admin screens, resizable content at 1024x700 and 940x600, calendar popup, invalid phone rejected, staff access, tour, itinerary, departure, preview 1040000, booking, pending revenue, CSV and JSON export, approved cancellation, 12 seats.

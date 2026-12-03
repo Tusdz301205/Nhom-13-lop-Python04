@@ -52,7 +52,7 @@ def exercise(directory, screenshots=None):
                 image = ImageGrab.grab(bbox=(x, y, x + window.winfo_width(), y + window.winfo_height()))
             if image.convert("L").getextrema() == (0, 0):
                 raise RuntimeError(f"Không chụp được cửa sổ {name}.")
-            image.save(screenshots / ("upgrade_" + name + ".png"))
+            image.save(screenshots / (name + ".png"))
             window.attributes("-topmost", False)
 
     def save(dialog):
@@ -75,14 +75,14 @@ def exercise(directory, screenshots=None):
             root.update()
             assert app.current == name and not errors, (name, errors)
         original_geometry = root.geometry()
-        for size in ("1024x700", "940x600"):
+        for size in ("1280x820", "1024x700", "940x600"):
             root.geometry(size)
             root.update()
             for name in app.nav_buttons:
                 app.show(name)
                 root.update()
                 table = getattr(app.page, "table", None)
-                if table is not None:
+                if table is not None and hasattr(table, "tree") and table.tree.winfo_ismapped():
                     assert table.tree.winfo_height() >= 70, (size, name)
                 # Even at minimum height, the bottom of the content remains reachable.
                 app.viewport.yview_moveto(1)
@@ -125,7 +125,7 @@ def exercise(directory, screenshots=None):
             service.store.read()["tours"]["TEST"]["itinerary"][0]["activities"][0]["place"] == "Nhà vườn"
         )
         app.show("Quản lý Tour")
-        app.page.table.tree.selection_set("TEST")
+        app.page.select_tour("TEST")
         app.page.toggle()
         app.show("Đợt khởi hành")
         dep = app.page.create()
@@ -140,7 +140,7 @@ def exercise(directory, screenshots=None):
         root.update()
         dep.entries["day"].set_date(date.today() + timedelta(days=12))
         save(dep)
-        app.page.table.tree.selection_set("DTEST")
+        app.page.open_departure("DTEST")
         app.page.toggle()
         assert service.store.read()["departures"]["DTEST"]["status"] == "open"
         app.show("Lịch trình")
@@ -153,33 +153,52 @@ def exercise(directory, screenshots=None):
         login("NhanVien", "demo-nhanvien")
         assert "Thống kê" not in app.nav_buttons
         app.show("Đợt khởi hành")
-        app.page.table.tree.selection_set("HUE01")
+        app.page.open_departure("HUE01")
         capture("khoi_hanh", root)
         booking = app.page.book()
+        capture("chon_chuyen", root)
+        booking.next()
+        assert booking.step == 1
         for key, value in dict(
             code="GUI01", name="Khách mẫu", email="demo@example.com", phone="0900000000"
         ).items():
             enter(booking.entries[key], value)
-        passenger = booking.passenger_table.edit()
-        enter(passenger.entries["name"], "Khách A")
-        passenger.entries["birth_date"].set_date(date(1990, 1, 1))
-        save(passenger)
+        enter(booking.person_name, "Khách A")
+        booking.person_birth.set_date(date(1990, 1, 1))
+        booking.add_person()
+        capture("hanh_khach", root)
+        enter(booking.entries["phone"], "123")
+        booking.next()
+        assert booking.step == 1 and "điện thoại" in booking.error.cget("text")
+        enter(booking.entries["phone"], "0900000000")
+        booking.next()
+        assert booking.step == 2
         for choice in booking.selected_services.values():
             choice.invoke()
-        assert booking.quote()["total"] == 1040000
-        booking.canvas.yview_moveto(1)
-        capture("bao_gia", booking)
-        enter(booking.entries["phone"], "123")
-        booking.save_button.invoke()
+        capture("dich_vu", root)
+        booking.next()
+        assert booking.step == 3 and booking.displayed["total"] == 1040000
+        assert service.store.read()["bookings"] == {}
+        booking.back()
+        booking.back()
+        assert booking.entries["name"].get() == "Khách mẫu" and len(booking.passengers) == 1
+        booking.next()
+        booking.next()
         root.update()
-        assert booking.winfo_exists() and "điện thoại" in booking.error.cget("text").lower()
-        assert "GUI01" not in service.store.read()["bookings"]
-        enter(booking.entries["phone"], "0900000000")
-        save(booking)
+        booking.edit_people_button.invoke()
+        assert booking.step == 1 and booking.entries["name"].get() == "Khách mẫu"
+        booking.next()
+        booking.next()
+        assert booking.step == 3 and booking.displayed["total"] == 1040000
+        capture("bao_gia", root)
+        booking.next()
+        booking.next()
+        assert booking.saved and len(service.store.read()["bookings"]) == 1
         assert service.search(day="", destination="Huế")[0]["remaining"] == 11
         app.show("Đơn đăng ký")
-        app.page.table.tree.selection_set("GUI01")
+        app.page.select_booking("GUI01")
         capture("don_dang_ky", root)
+        root.update()
         req = app.page.request()
         enter(req.reason, "Thay đổi kế hoạch")
         save(req)
@@ -203,8 +222,9 @@ def exercise(directory, screenshots=None):
             assert sum(int(row["revenue"]) for row in exported) == 1040000
             assert any(row["code"] == "HUE01" for row in exported)
         app.show("Yêu cầu hủy")
-        app.page.table.tree.selection_set("GUI01")
+        app.page.select_booking("GUI01")
         capture("yeu_cau_huy", root)
+        root.update()
         decision = app.page.resolve(True)
         enter(decision.reason, "Đã xác minh")
         save(decision)
@@ -229,5 +249,5 @@ if __name__ == "__main__":
     ):
         exercise(Path(folder), args.screenshots)
     print(
-        "PASS - 8 admin screens, resizable content at 1024x700 and 940x600, calendar popup, invalid phone rejected, staff access, tour, itinerary, departure, preview 1040000, booking, pending revenue, CSV and JSON export, approved cancellation, 12 seats."
+        "PASS - Admin/User, grouped navigation, 1280x820 / 1024x700 / 940x600, tour and itinerary edits, departure calendar, four-step booking and draft retention, invalid phone, no early write, duplicate confirmation, projected revenue 1040000, exports and approved cancellation."
     )

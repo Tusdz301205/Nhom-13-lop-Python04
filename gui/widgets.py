@@ -8,8 +8,10 @@ from tkcalendar import DateEntry
 from PIL import Image, ImageDraw, ImageTk
 
 
-BG, NAVY, BLUE, INK, MUTED = "#F4F7FB", "#102F3A", "#087E8B", "#173542", "#607786"
-
+from gui.design import (
+    BACKGROUND as BG, PRIMARY as NAVY, PRIMARY as BLUE, TEXT as INK,
+    MUTED, BORDER, SURFACE, SELECTED, BODY_FONT, SECONDARY, DANGER, WARNING, SUCCESS, PALE,
+)
 
 STATUS = {"open": "Mở bán", "closed": "Đóng bán", "cancelled": "Đã hủy", "confirmed": "Đã xác nhận"}
 
@@ -30,9 +32,19 @@ def error_text(exc):
     return message
 
 
+def wrapped_label(parent, text, **options):
+    """Label with text reflow determined by the actual panel width."""
+    if parent.cget("style") in ("Surface.TFrame", "Card.TFrame"):
+        options.setdefault("background", SURFACE)
+    label = ttk.Label(parent, text=text, wraplength=235, justify="left", **options)
+    label.pack(fill="x", pady=4)
+    label.bind("<Configure>", lambda e: label.configure(wraplength=max(90, e.width - 4)))
+    return label
+
+
 def button(parent, title, command, primary=False):
     if not hasattr(parent, "action_area"):
-        parent.action_area = ttk.Frame(parent)
+        parent.action_area = ttk.Frame(parent, style=parent.cget("style"))
         parent.action_area.pack(fill="x", expand=True)
         parent.action_buttons = []
 
@@ -53,7 +65,7 @@ def button(parent, title, command, primary=False):
     style = "Primary.TButton" if primary else "Danger.TButton" if danger else "TButton"
     widget = ttk.Button(parent.action_area, text=title, command=command, style=style)
     parent.action_buttons.append(widget)
-    parent.action_area.after_idle(parent.reflow_actions)
+    parent.reflow_actions()
     return widget
 
 
@@ -88,10 +100,11 @@ def navigation_icon(index, color="#B7D3D6"):
 
 
 def field(parent, label, value="", kind="text", choices=None):
-    row = ttk.Frame(parent)
+    surface = parent.cget("style") in ("Surface.TFrame", "Card.TFrame")
+    row = ttk.Frame(parent, style="Surface.TFrame" if surface else "TFrame")
     row.pack(fill="x", pady=5)
     if kind != "check":
-        ttk.Label(row, text=label).pack(anchor="w", pady=(0, 4))
+        ttk.Label(row, text=label, style="Surface.TLabel" if surface else "TLabel").pack(anchor="w", pady=(0, 4))
     if kind == "date":
         entry = DateEntry(row, date_pattern="yyyy-mm-dd")
         entry.set_date(value or date.today())
@@ -116,11 +129,13 @@ def field(parent, label, value="", kind="text", choices=None):
 
 
 def header(parent, title, description):
-    ttk.Label(parent, text=title, style="Title.TLabel").pack(anchor="w")
+    title_label = ttk.Label(parent, text=title, style="Title.TLabel", justify="left")
+    title_label.pack(anchor="w")
     subtitle = ttk.Label(parent, text=description, style="Muted.TLabel", wraplength=820)
-    subtitle.pack(anchor="w", pady=(5, 18))
+    subtitle.pack(anchor="w", pady=(3, 8))
 
     def wrap_subtitle(event):
+        title_label.configure(wraplength=max(260, event.width - 12))
         subtitle.configure(wraplength=max(260, event.width - 12))
 
     binding = parent.bind("<Configure>", wrap_subtitle, add="+")
@@ -131,26 +146,58 @@ def header(parent, title, description):
 
 
 def cards(parent, values):
+    """Resize metric cards as a group and keep long monetary figures readable."""
     strip = ttk.Frame(parent)
-    strip.pack(fill="x", pady=(0, 18))
-    for label, value in values:
-        panel = tk.Frame(
-            strip, autostyle=False, bg="white", highlightbackground="#DCE4EE", highlightthickness=1
-        )
-        panel.pack(side="left", fill="both", expand=True, padx=(0, 12))
-        tk.Frame(panel, autostyle=False, height=3, bg=BLUE).pack(fill="x")
-        tk.Label(
-            panel, autostyle=False, text=label, bg="white", fg=MUTED, font=("Segoe UI", 10), anchor="w"
-        ).pack(fill="x", padx=16, pady=(15, 4))
-        tk.Label(
-            panel,
-            autostyle=False,
-            text=str(value),
-            bg="white",
-            fg=INK,
-            font=("Segoe UI", 20, "bold"),
-            anchor="w",
-        ).pack(fill="x", padx=16, pady=(0, 15))
+    strip.pack(fill="x", pady=(0, 12))
+    items = []
+    for label, value, *details in values:
+        panel = ttk.Frame(strip, style="Card.TFrame", padding=(12, 8))
+        heading = ttk.Frame(panel, style="Surface.TFrame")
+        heading.pack(fill="x")
+        if len(details) > 1:
+            icon = navigation_icon(details[1], BLUE)
+            symbol = ttk.Label(heading, image=icon, style="Surface.TLabel")
+            symbol.image = icon
+            symbol.pack(side="left", padx=(0, 4))
+        ttk.Label(heading, text=label, style="Surface.TLabel", foreground=MUTED).pack(side="left")
+        number = ttk.Label(panel, text=str(value), style="SurfaceTitle.TLabel",
+                           font=(BODY_FONT, 14 if len(str(value)) > 10 else 20, "bold"))
+        number.pack(anchor="w")
+        caption = None
+        if details:
+            caption = ttk.Label(panel, text=details[0], style="Surface.TLabel", foreground=MUTED,
+                      font=(BODY_FONT, 9))
+            caption.pack(anchor="w")
+        items.append((panel, heading, number, caption))
+    last_columns = [0]
+
+    def layout(width):
+        columns = len(items) if width >= 850 else min(2, len(items))
+        if columns == last_columns[0] or not columns:
+            return
+        last_columns[0] = columns
+        for index, (panel, heading, number, caption) in enumerate(items):
+            strip.columnconfigure(index, weight=int(index < columns), uniform="kpi" if index < columns else "")
+            # Compact cards keep the label and figure on one row.
+            heading.pack_forget()
+            number.pack_forget()
+            if caption is not None:
+                caption.pack_forget()
+            if columns < len(items):
+                number.pack(side="right", padx=(6, 0))
+                heading.pack(anchor="w", fill="x")
+            else:
+                heading.pack(fill="x")
+                number.pack(after=heading, anchor="w")
+            if caption is not None:
+                caption.pack(anchor="w")
+            row, column = divmod(index, columns)
+            panel.grid(row=row, column=column, sticky="nsew",
+                       padx=(0, 8 if column < columns - 1 else 0), pady=(0, 6))
+
+    layout(900)
+    strip.bind("<Configure>", lambda event: layout(event.width))
+    return strip
 
 
 class DataTable(ttk.Frame):
@@ -179,10 +226,10 @@ class DataTable(ttk.Frame):
                 if key in ("price", "total", "remaining", "capacity", "revenue", "cost")
                 else "w",
             )
-        self.tree.tag_configure("odd", background="#F6F9FB")
-        self.tree.tag_configure("closed", foreground="#8A6019")
-        self.tree.tag_configure("cancelled", foreground="#B42338")
-        self.tree.tag_configure("open", foreground="#087260")
+        self.tree.tag_configure("odd", background=PALE)
+        self.tree.tag_configure("closed", foreground=WARNING)
+        self.tree.tag_configure("cancelled", foreground=DANGER)
+        self.tree.tag_configure("open", foreground=SUCCESS)
         self.tree.grid(row=0, column=0, sticky="nsew")
         vertical = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
         horizontal = ttk.Scrollbar(self, orient="horizontal", command=self.tree.xview)
@@ -247,7 +294,7 @@ class Dialog(tk.Toplevel):
         self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(item, width=event.width))
         footer = ttk.Frame(self, padding=(20, 12))
         footer.grid(row=1, column=0, columnspan=2, sticky="ew")
-        self.error = ttk.Label(footer, foreground="#B42318", wraplength=500)
+        self.error = ttk.Label(footer, foreground=DANGER, wraplength=500)
         self.error.pack(anchor="w", pady=(0, 6))
         self.actions = ttk.Frame(footer)
         self.actions.pack(fill="x")

@@ -1,0 +1,542 @@
+"""Đăng ký bốn bước, giữ bản nháp trong bộ nhớ đến khi xác nhận."""
+import re
+from uuid import uuid4
+from copy import deepcopy
+from datetime import date, datetime
+import tkinter as tk
+from tkinter import ttk, messagebox
+from gui.widgets import field, money, header, button, error_text, wrapped_label
+from gui.design import PRIMARY, MUTED, DANGER, status_badge
+from gui.record_list import RecordList
+from gui.travel_images import travel_photo
+
+
+class BookingWizard(ttk.Frame):
+    def __init__(self, parent, app, departure_code=None):
+        super().__init__(parent)
+        self.app = app
+        self.departure_code = departure_code
+        self.passengers = []
+        self.selected_services = {}
+        self.displayed = None
+        self.saved = False
+        self.processing = False
+        self.editing_index = None
+        self.step = 0
+        header(self, "Đăng ký khách", "Chọn chuyến, khai báo khách, chọn dịch vụ và xem lại giá.")
+        self.step_labels = []
+        self.step_titles = ("Chọn chuyến", "Hành khách", "Dịch vụ", "Xác nhận")
+        progress = ttk.Frame(self)
+        progress.pack(fill="x", pady=(0, 8))
+        for index, title in enumerate(self.step_titles):
+            progress.columnconfigure(index, weight=1, uniform="step")
+            marker = ttk.Button(progress, text=f"{index + 1}  {title}",
+                                command=lambda i=index: self.return_to_step(i))
+            marker.grid(row=0, column=index, sticky="ew", padx=(0, 6))
+            self.step_labels.append(marker)
+        self.error = ttk.Label(self, foreground=DANGER, wraplength=600)
+        self.error.pack(fill="x")
+        self.body = ttk.Frame(self)
+        self.body.pack(fill="both", expand=True)
+        self.pages = [ttk.Frame(self.body) for _ in range(4)]
+        self.build_choice()
+        self.build_people()
+        self.build_review()
+        footer = ttk.Frame(self)
+        footer.pack(before=self.body, fill="x", pady=(0, 8))
+        self.back_button = button(footer, "Quay lại", self.back)
+        self.save_button = button(footer, "Tiếp tục", self.next, True)
+        self.show_step(0)
+        self.escape_binding = self.winfo_toplevel().bind("<Escape>", self.escape, add="+")
+        self.bind("<Destroy>", self.release_shortcut)
+        self.person_name.bind("<Return>", lambda event: self.attempt(self.add_person))
+
+    def escape(self, event):
+        if event.widget.winfo_toplevel() == self.winfo_toplevel() and self.step and not self.saved:
+            self.back()
+            return "break"
+
+    def release_shortcut(self, event):
+        if event.widget is self:
+            self.winfo_toplevel().unbind("<Escape>", self.escape_binding)
+
+    def can_leave(self):
+        if self.saved or not self.person_name.get().strip() and not self.passengers and not any(self.entries[k].get().strip() for k in ("name", "email", "phone")):
+            return True
+        return messagebox.askyesno("Rời bản nháp", "Dữ liệu đăng ký đang được soạn. Bạn muốn rời bản nháp?", parent=self.app.root)
+
+    def open_saved_order(self):
+        code = self.entries["code"].get().strip()
+        page = self.app.show("Đơn đăng ký")
+        if page is not None:
+            page.select_booking(code)
+
+    def attempt(self, action):
+        self.error.configure(text="")
+        try:
+            return action()
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            self.error.configure(text=error_text(exc))
+            return False
+
+    def build_choice(self):
+        left, self.trip_detail = self.columns(self.pages[0], "Tìm chuyến phù hợp", "Chuyến đã chọn")
+        self.query = field(left, "Tên tour hoặc điểm đến")
+        self.query.bind("<KeyRelease>", lambda event: self.search())
+        self.destination = field(left, "Điểm đến", choices=["Tất cả"] + sorted({t["destination"] for t in self.app.service.list_tours()}))
+        self.destination.bind("<<ComboboxSelected>>", lambda event: self.search())
+        self.trip_options = RecordList(left, self.select_trip_card, height=325,
+                                       photo_for=lambda code: self.records[code])
+        self.trip_options.pack(fill="both", expand=True, pady=(8, 0))
+        self.trip_value = tk.StringVar(self)
+        self.search()
+
+    def select_trip_card(self):
+        try:
+            code = self.trip_options.selected()
+        except ValueError:
+            return
+        self.trip_value.set(code)
+        self.choose()
+
+    @staticmethod
+    def columns(page, left_title, right_title):
+        area = ttk.Frame(page)
+        area.pack(fill="x")
+        sections = []
+        panels = []
+        for i, title in enumerate((left_title, right_title)):
+            area.columnconfigure(i, weight=1, uniform="booking")
+            section = ttk.Frame(area, padding=16, style="Card.TFrame")
+            section.grid(row=0, column=i, sticky="new", padx=(0, 8) if i == 0 else (8, 0))
+            ttk.Label(section, text=title, style="SurfaceTitle.TLabel").pack(anchor="w", pady=(0, 12))
+            body = ttk.Frame(section, style="Surface.TFrame")
+            body.pack(fill="x")
+            sections.append(body)
+            panels.append(section)
+        last_mode = [None]
+
+        def reflow(event):
+            compact = event.width < 800
+            if last_mode[0] == compact:
+                return
+            last_mode[0] = compact
+            for i, panel in enumerate(panels):
+                panel.grid(row=i if compact else 0, column=0 if compact else i,
+                           sticky="new", padx=0 if compact else ((0, 8) if i == 0 else (8, 0)),
+                           pady=(0, 12) if compact else 0)
+            area.columnconfigure(1, weight=0 if compact else 1,
+                                 uniform="" if compact else "booking")
+        area.bind("<Configure>", reflow)
+        return sections
+
+    @staticmethod
+    def line(parent, text, style="Surface.TLabel", **kwargs):
+        if style == "Muted.TLabel":
+            kwargs.setdefault("foreground", MUTED)
+            style = "Surface.TLabel"
+        return wrapped_label(parent, text, style=style, **kwargs)
+
+    def search(self):
+        query = self.query.get().strip().casefold()
+        active = {t["code"] for t in self.app.service.list_tours() if t["active"]}
+        self.records = {
+            r["code"]: r for r in self.app.service.search()
+            if r["tour_code"] in active and r["status"] == "open" and r["remaining"] > 0
+            and datetime.fromisoformat(r["starts_at"]) > self.app.service.now()
+        }
+        target = self.destination.get()
+        rows = [r for r in self.records.values()
+                if query in f"{r['tour_name']} {r['destination']} {r['code']}".casefold()
+                and (target == "Tất cả" or target == r["destination"])]
+        previous = self.departure_code
+        self.trip_options.on_select = None
+        self.trip_options.fill(
+            (r["code"], r["tour_name"],
+             f"{datetime.fromisoformat(r['starts_at']):%d/%m/%Y · %H:%M}",
+             f"{money(r['price'])} · Còn {r['remaining']} chỗ")
+            for r in rows
+        )
+        self.trip_options.on_select = self.select_trip_card
+        visible = set(self.trip_options.rows)
+        if previous in visible:
+            self.trip_options.select(previous, focus=False)
+            self.trip_value.set(previous)
+        elif previous is None and rows:
+            self.trip_value.set(rows[0]["code"])
+        else:
+            self.trip_options.select(None, focus=False)
+            self.trip_value.set("")
+        self.choose()
+
+    def choose(self):
+        code = self.trip_value.get()
+        if hasattr(self, "save_button") and self.step == 0:
+            self.save_button.configure(state="normal" if code else "disabled")
+        for child in self.trip_detail.winfo_children():
+            child.destroy()
+        if not code:
+            self.line(self.trip_detail, "Chọn một chuyến đang mở bán để xem thời gian và chỗ còn.", "Muted.TLabel")
+            return
+        if code != self.departure_code:
+            self.displayed = None
+            for option in self.selected_services.values():
+                option.value.set(False)
+        self.departure_code = code
+        record = self.records[code]
+        image = ttk.Label(self.trip_detail, style="Surface.TLabel")
+        image.pack(fill="x", pady=(0, 12))
+        image.configure(image=travel_photo(image, record, size=(260, 135), radius=12))
+        status_badge(self.trip_detail, "Đang mở bán", "success").pack(anchor="w", pady=(0, 6))
+        self.line(self.trip_detail, record["tour_name"], font=("Segoe UI", 15, "bold"))
+        when = datetime.fromisoformat(record["starts_at"]).strftime("%d/%m/%Y lúc %H:%M")
+        self.line(self.trip_detail, f"{record['destination']} · {when}")
+        tour = record.get("snapshot") or next(t for t in self.app.service.list_tours() if t["code"] == record["tour_code"])
+        self.line(self.trip_detail, f"{tour['days']} ngày · Còn {record['remaining']} chỗ", "Muted.TLabel")
+        self.line(self.trip_detail, money(record["price"]) + " / người lớn", font=("Segoe UI", 14, "bold"), foreground=PRIMARY)
+        for day in tour["itinerary"]:
+            places = " → ".join(a["place"] for a in day["activities"])
+            self.line(self.trip_detail, f"Ngày {day['day']} · {places or 'Chưa có hoạt động'}", "Muted.TLabel")
+        self.build_services(record.get("services", []))
+
+    def build_people(self):
+        contact, guests = self.columns(self.pages[1], "Người liên hệ", "Hành khách đi tour")
+        self.contact_body = contact
+        self.contact_toggle = ttk.Button(contact.master, text="Thu thông tin liên hệ",
+                                         command=self.toggle_contact)
+        self.contact_toggle.pack(before=contact, anchor="w", pady=(0, 8))
+        self.contact_summary = ttk.Label(contact.master, style="Surface.TLabel", wraplength=620)
+        self.entries = {}
+        self.contact_errors = {}
+        for key, title in (("name", "Họ tên *"), ("phone", "Điện thoại *"), ("email", "Email *"), ("code", "Mã đơn *")):
+            group = ttk.Frame(contact, style="Surface.TFrame")
+            group.pack(fill="x")
+            value = "DK-" + uuid4().hex[:8].upper() if key == "code" else ""
+            self.entries[key] = field(group, title, value)
+            self.contact_errors[key] = ttk.Label(group, foreground=DANGER, style="Surface.TLabel")
+        self.open_person_button = ttk.Button(guests, text="+ Thêm hành khách", command=self.new_person)
+        self.open_person_button.pack(anchor="w", pady=(0, 8))
+        self.open_person_button.configure(state="disabled")
+        self.passenger_form = ttk.Frame(guests, padding=8, style="Surface.TFrame")
+        self.passenger_form.pack(fill="x")
+        self.person_name = field(self.passenger_form, "Họ tên hành khách *")
+        self.person_birth = field(self.passenger_form, "Ngày sinh *", date.today(), "date")
+        self.person_error = self.line(self.passenger_form, "", foreground=DANGER)
+        controls = ttk.Frame(self.passenger_form, style="Surface.TFrame")
+        controls.pack(fill="x")
+        self.add_person_button = button(controls, "Thêm vào đơn", lambda: self.attempt(self.add_person))
+        self.cancel_person_button = button(controls, "Bỏ sửa", self.cancel_person_edit)
+        self.cancel_person_button.configure(state="disabled")
+        self.people_subtotal = self.line(guests, "", foreground=PRIMARY, font=("Segoe UI", 11, "bold"))
+        self.guest_rows = ttk.Frame(guests, style="Surface.TFrame")
+        self.guest_rows.pack(fill="x")
+
+    def toggle_contact(self):
+        self.set_contact_expanded(not bool(self.contact_body.winfo_manager()))
+
+    def set_contact_expanded(self, expanded):
+        if expanded:
+            self.contact_summary.pack_forget()
+            self.contact_body.pack(fill="x")
+            self.contact_toggle.configure(text="Thu thông tin liên hệ")
+        else:
+            self.contact_body.pack_forget()
+            name = self.entries["name"].get().strip()
+            phone = self.entries["phone"].get().strip()
+            email = self.entries["email"].get().strip()
+            self.contact_summary.configure(text=f"{name} · {phone}\n{email}")
+            self.contact_summary.pack(fill="x")
+            self.contact_toggle.configure(text="Chỉnh thông tin liên hệ")
+
+    def new_person(self):
+        self.editing_index = None
+        self.person_name.delete(0, "end")
+        self.person_birth.set_date(self.app.service.now().date())
+        self.passenger_form.pack(before=self.guest_rows, fill="x")
+        self.open_person_button.configure(state="disabled")
+        self.cancel_person_button.configure(state="normal" if self.passengers else "disabled")
+        self.add_person_button.configure(text="Thêm vào đơn")
+        self.person_name.focus_set()
+
+    def edit_person(self, index):
+        if self.editing_index == index:
+            self.person_name.focus_set()
+            return
+        draft_name = self.person_name.get().strip()
+        changed = bool(draft_name)
+        if self.editing_index is not None:
+            previous = self.passengers[self.editing_index]
+            changed = draft_name != previous["name"] or self.person_birth.get_date().isoformat() != previous["birth_date"]
+        if changed and not messagebox.askyesno("Đang nhập hành khách", "Bỏ phần nhập chưa lưu để sửa hành khách khác?", parent=self.app.root):
+            return
+        self.editing_index = index
+        self.passenger_form.pack(before=self.guest_rows, fill="x")
+        self.open_person_button.configure(state="disabled")
+        person = self.passengers[index]
+        self.person_name.delete(0, "end")
+        self.person_name.insert(0, person["name"])
+        self.person_birth.set_date(person["birth_date"])
+        self.add_person_button.configure(text="Lưu hành khách")
+        self.cancel_person_button.configure(state="normal")
+        self.person_error.configure(text="")
+        self.person_name.focus_set()
+
+    def cancel_person_edit(self):
+        self.editing_index = None
+        self.person_name.delete(0, "end")
+        self.person_birth.set_date(self.app.service.now().date())
+        self.add_person_button.configure(text="Thêm vào đơn")
+        self.cancel_person_button.configure(state="disabled")
+        self.person_error.configure(text="")
+        if self.passengers:
+            self.passenger_form.pack_forget()
+            self.open_person_button.configure(state="normal")
+
+    def add_person(self):
+        name = self.person_name.get().strip()
+        birth = self.person_birth.get_date()
+        try:
+            if not name:
+                raise ValueError("Nhập họ tên hành khách.")
+            if birth > self.app.service.now().date():
+                raise ValueError("Ngày sinh cần từ hôm nay trở về trước.")
+            candidate = deepcopy(self.passengers)
+            person = {"name": name, "birth_date": birth.isoformat()}
+            if self.editing_index is None:
+                candidate.append(person)
+            else:
+                candidate[self.editing_index] = person
+            self.app.service.quote(self.departure_code, candidate, [])
+        except (ValueError, KeyError, TypeError) as exc:
+            self.person_error.configure(text=error_text(exc))
+            raise
+        self.passengers[:] = candidate
+        self.cancel_person_edit()
+        self.refresh_people()
+        if self.winfo_width() < 800 and all(self.entries[k].get().strip() for k in ("name", "phone", "email")):
+            self.set_contact_expanded(False)
+        self.displayed = None
+
+    def refresh_people(self):
+        quoted = self.app.service.quote(self.departure_code, self.passengers, []) if self.passengers else {"passengers": [], "ticket_total": 0}
+        for child in self.guest_rows.winfo_children():
+            child.destroy()
+        for index, person in enumerate(quoted["passengers"]):
+            card = ttk.Frame(self.guest_rows, padding=12, style="Card.TFrame")
+            card.pack(fill="x", pady=(4, 4))
+            self.line(card, person["name"], font=("Segoe UI", 11, "bold"))
+            self.line(card, f"{person['birth_date']} · {person['age']} tuổi", "Muted.TLabel")
+            self.line(card, money(person["price"]), foreground=PRIMARY)
+            actions = ttk.Frame(card, style="Surface.TFrame")
+            actions.pack(fill="x")
+            button(actions, "Sửa", lambda i=index: self.edit_person(i))
+            button(actions, "Xóa", lambda i=index: self.attempt(lambda: self.remove_person(i)))
+        available = next((d["remaining"] for d in self.app.service.search() if d["code"] == self.departure_code), 0)
+        self.people_subtotal.configure(text=f"{len(self.passengers)} khách · {money(quoted['ticket_total'])}\nChuyến còn {available} chỗ")
+
+    def remove_person(self, index):
+        self.passengers.pop(index)
+        if self.editing_index == index:
+            self.cancel_person_edit()
+        elif self.editing_index is not None and self.editing_index > index:
+            self.editing_index -= 1
+        self.refresh_people()
+        self.displayed = None
+
+    def build_services(self, services):
+        chosen = {code: w.get() for code, w in self.selected_services.items()}
+        for child in self.pages[2].winfo_children():
+            child.destroy()
+        options, totals = self.columns(self.pages[2], "Dịch vụ của chuyến", "Giá tạm tính")
+        self.selected_services = {}
+        for item in services:
+            code = item["code"]
+            option = field(options, item["name"], chosen.get(code, False), "check")
+            self.selected_services[code] = option
+            option.configure(command=lambda: self.attempt(self.update_service_total))
+            self.line(options, money(item["price"]) + (" / người" if item["unit"] == "person" else " / đơn"), "Muted.TLabel")
+            ttk.Separator(options).pack(fill="x", pady=3)
+        if not services:
+            self.line(options, "Chuyến này chỉ áp dụng giá vé. Bạn có thể tiếp tục xem lại đơn.")
+        self.service_lines = ttk.Frame(totals, style="Surface.TFrame")
+        self.service_lines.pack(fill="x")
+        self.service_total = self.line(totals, "", font=("Segoe UI", 15, "bold"), foreground=PRIMARY)
+
+    def update_service_total(self):
+        quoted = self.quote()
+        for child in self.service_lines.winfo_children():
+            child.destroy()
+        self.line(self.service_lines, f"Vé · {len(self.passengers)} khách   {money(quoted['ticket_total'])}")
+        for item in quoted["services"]:
+            self.line(self.service_lines, f"{item['name']} × {item['quantity']}   {money(item['total'])}")
+        self.line(self.service_lines, f"Dịch vụ   {money(quoted['services_total'])}", "Muted.TLabel")
+        ttk.Separator(self.service_lines).pack(fill="x", pady=5)
+        self.service_total.configure(text="Tổng dự kiến\n"+money(quoted["total"]))
+
+    def build_review(self):
+        details, bill = self.columns(self.pages[3], "Kiểm tra thông tin chuyến", "Tổng giá trị đăng ký")
+        self.review = self.line(details, "", font=("Segoe UI", 13, "bold"))
+        self.review_contact = self.line(details, "")
+        self.review_people = ttk.Frame(details, style="Surface.TFrame")
+        self.review_people.pack(fill="x")
+        self.edit_people_button = ttk.Button(details, text="Chỉnh sửa thông tin", command=self.edit_people)
+        self.edit_people_button.pack(anchor="w", pady=8)
+        self.total = self.line(bill, "", font=("Segoe UI", 22, "bold"), foreground=PRIMARY)
+        self.receipt = ttk.Frame(bill, style="Surface.TFrame")
+        self.receipt.pack(fill="x")
+        self.review_badge = status_badge(bill, "Chờ bạn xác nhận", "info")
+        self.review_badge.pack(anchor="w", pady=8)
+        self.confirmation_note = self.line(bill, "Xác nhận sẽ tạo đơn và giữ chỗ. Giá trị dự kiến được theo dõi riêng với thanh toán.", "Muted.TLabel")
+
+    def edit_people(self):
+        if self.saved:
+            return
+        self.error.configure(text="")
+        self.show_step(1)
+        self.entries["name"].focus_set()
+
+    def quote(self):
+        return self.app.service.quote(self.departure_code,self.passengers,[c for c,w in self.selected_services.items() if w.get()])
+
+    def render_quote(self, quote):
+        departure = self.records[self.departure_code]
+        when = datetime.fromisoformat(departure["starts_at"]).strftime("%d/%m/%Y lúc %H:%M")
+        self.review.configure(text=f"{departure['tour_name']}\n{when} · {departure['code']}")
+        self.review_contact.configure(text="\n".join(self.entries[k].get() for k in ("name", "phone", "email")))
+        self.total.configure(text=money(quote["total"]))
+        for panel in (self.receipt, self.review_people):
+            for child in panel.winfo_children():
+                child.destroy()
+        self.line(self.review_people, "Hành khách", font=("Segoe UI", 11, "bold"))
+        for person in quote["passengers"]:
+            self.line(self.review_people, f"{person['name']} · {person['age']} tuổi")
+        if quote["services"]:
+            self.line(self.review_people, "Dịch vụ đã chọn", font=("Segoe UI", 11, "bold"))
+            for item in quote["services"]:
+                self.line(self.review_people, f"{item['name']} × {item['quantity']}")
+        self.line(self.receipt, "Tiền vé    " + money(quote["ticket_total"]), font=("Segoe UI", 11, "bold"))
+        for person in quote["passengers"]:
+            self.line(self.receipt, f"{person['name']}   {money(person['price'])}", "Muted.TLabel")
+        ttk.Separator(self.receipt).pack(fill="x", pady=8)
+        self.line(self.receipt, "Dịch vụ    " + money(quote["services_total"]), font=("Segoe UI", 11, "bold"))
+        for item in quote["services"]:
+            self.line(self.receipt, f"{item['name']} × {item['quantity']}   {money(item['total'])}", "Muted.TLabel")
+
+    def contact_error(self, key, text):
+        message = self.contact_errors[key]
+        message.configure(text=text)
+        message.pack(anchor="w")
+        self.entries[key].focus_set()
+        raise ValueError(text)
+
+    def validate_people(self):
+        for message in self.contact_errors.values():
+            message.pack_forget()
+        for key, label in (("code", "Mã đơn"), ("name", "Người liên hệ")):
+            if not self.entries[key].get().strip():
+                self.contact_error(key, f"Điền {label.lower()} trước khi tiếp tục.")
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+",self.entries["email"].get().strip()):
+            self.contact_error("email", "Kiểm tra email liên hệ.")
+        if not re.fullmatch(r"(?:0[35789]\d{8}|\+84[35789]\d{8})",self.entries["phone"].get().strip()):
+            self.contact_error("phone", "Kiểm tra số điện thoại liên hệ.")
+        if not self.passengers:
+            raise ValueError("Thêm ít nhất một hành khách.")
+        self.quote()
+
+    def show_step(self, step):
+        self.step = step
+        if step == 1:
+            complete = all(self.entries[k].get().strip() for k in ("name", "phone", "email"))
+            self.set_contact_expanded(not complete)
+        for page in self.pages:
+            page.pack_forget()
+        self.pages[step].pack(fill="both",expand=True)
+        for index, marker in enumerate(self.step_labels):
+            marker.configure(style="Primary.TButton" if index == step else "TButton",
+                             state="normal" if index <= step and not self.saved else "disabled")
+        viewport = getattr(self.app, "viewport", None)
+        if viewport is not None:
+            viewport.yview_moveto(0)
+        self.back_button.configure(state="disabled" if step==0 else "normal")
+        self.save_button.configure(
+            text="Xác nhận đăng ký" if step == 3 else "Tiếp tục",
+            state="disabled" if step == 0 and not self.trip_value.get() else "normal",
+        )
+        getattr(self.app, "update_search_control", lambda: None)()
+
+    def return_to_step(self, step):
+        if not self.saved and not self.processing and step < self.step:
+            self.error.configure(text="")
+            self.show_step(step)
+
+    def back(self):
+        if self.step and not self.saved:
+            self.error.configure(text="")
+            self.show_step(self.step-1)
+
+    def next(self):
+        if self.saved or self.processing:
+            return
+        def proceed():
+            if self.step==0:
+                if not self.trip_value.get() or self.departure_code not in self.records:
+                    raise ValueError("Chọn một chuyến đang mở bán.")
+                dep = next((r for r in self.app.service.search() if r["code"] == self.departure_code), None)
+                if not dep or dep["status"] != "open" or dep["remaining"] < 1 or datetime.fromisoformat(dep["starts_at"]) <= self.app.service.now():
+                    raise ValueError("Chuyến vừa thay đổi. Hãy chọn chuyến còn chỗ và mở bán.")
+                self.build_services(dep.get("services", []))
+                self.show_step(1)
+                self.refresh_people()
+            elif self.step==1:
+                if self.person_name.get().strip() or self.editing_index is not None:
+                    self.add_person()
+                self.validate_people()
+                self.update_service_total()
+                self.show_step(2)
+            elif self.step==2:
+                self.displayed = deepcopy(self.quote())
+                self.render_quote(self.displayed)
+                self.show_step(3)
+            else:
+                self.validate_people()
+                current = self.quote()
+                if current != self.displayed:
+                    self.displayed = deepcopy(current)
+                    self.render_quote(current)
+                    raise ValueError("Giá vừa cập nhật. Xem lại tổng đơn và xác nhận lần nữa.")
+                self.save_booking()
+        self.attempt(proceed)
+
+
+
+    def save_booking(self):
+        self.processing = True
+        self.save_button.configure(state="disabled", text="Đang đăng ký…")
+        self.back_button.configure(state="disabled")
+        self.update_idletasks()
+        try:
+            code = self.entries["code"].get().strip()
+            self.app.service.book(
+                code, self.departure_code,
+                {key: self.entries[key].get().strip() for key in ("name", "email", "phone")},
+                self.passengers,
+                [key for key, widget in self.selected_services.items() if widget.get()],
+                expected_quote=self.displayed,
+            )
+            self.saved = True
+            self.review_badge.configure(text="Đã đăng ký", style="Success.Badge.TLabel")
+            self.confirmation_note.configure(text="Đơn đã được lưu và giữ chỗ. Bạn có thể mở đơn để kiểm tra hoặc điều chỉnh.")
+            getattr(self.app, "update_search_control", lambda: None)()
+            self.edit_people_button.configure(state="disabled")
+            for marker in self.step_labels:
+                marker.configure(state="disabled")
+            self.error.configure(foreground=PRIMARY, text=f"Đã lưu đơn {code}.")
+            if hasattr(self.app, "toast"):
+                self.app.toast(f"Đăng ký thành công · {code}")
+            ttk.Button(self.pages[3], text="Xem đơn vừa đăng ký",
+                       style="Primary.TButton", command=self.open_saved_order).pack(anchor="w", pady=12)
+        finally:
+            self.processing = False
+            self.save_button.configure(state="disabled" if self.saved else "normal",
+                                       text="Đã đăng ký" if self.saved else "Xác nhận đăng ký")
+            self.back_button.configure(state="disabled" if self.saved else "normal")
