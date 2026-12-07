@@ -23,9 +23,11 @@ class JsonStore:
         return self.path.with_suffix(".json.bak")
 
     def _validate(self, data):
-        if not isinstance(data, dict) or set(data) != set(self.collections):
+        required = set(self.collections)
+        optional = {"customers", "settings", "destinations"} if self.collections == ("tours", "departures", "bookings") else set()
+        if not isinstance(data, dict) or not required <= set(data) <= required | optional:
             raise StorageError(f"{self.path.name}: cấu trúc dữ liệu không hợp lệ.")
-        for name in self.collections:
+        for name in data:
             records = data[name]
             if not isinstance(records, dict) or not all(isinstance(v, dict) for v in records.values()):
                 raise StorageError(f"{self.path.name}: danh mục {name} bị lỗi.")

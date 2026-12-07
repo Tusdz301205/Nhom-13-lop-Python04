@@ -3,15 +3,25 @@
 from copy import deepcopy
 from datetime import date, datetime
 import re
+from uuid import uuid4
 from repositories import DomainMapper
 from models.yeu_cau_huy import YeuCauHuy
-from models.dat_tour import DatTour
 
-from services.base import ServiceBase, text
+from services.base import advance_version, text
+from services.cancellations import CancellationService, cancel_policy
 
 
-class DatTourService(ServiceBase):
-    def book(self, code, departure_code, contact, passengers, service_codes=None, expected_quote=None):
+from services.customer_profiles import apply_profile, find_profiles
+
+
+class DatTourService(CancellationService):
+    def list_customers(self, query=""):
+        self.session.require("Admin", "User")
+        return find_profiles(self.store.read(), query)
+
+
+    def book(self, code, departure_code, contact, passengers, service_codes=None, expected_quote=None,
+             *, customer_id=None, save_profile=False):
         text(code, "Mã đơn")
         text(contact.get("name"), "Người liên hệ")
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", contact.get("email", "")):
@@ -46,6 +56,7 @@ class DatTourService(ServiceBase):
                 contact=deepcopy(contact),
                 passengers=priced,
                 services=service_lines,
+                version=1,
                 status="confirmed",
                 cancel_request=None,
                 history=[],
@@ -53,6 +64,9 @@ class DatTourService(ServiceBase):
                 created_by=getattr(self.session, "username", None),
                 total=quote["total"],
             )
+            for person in priced:
+                person["passenger_id"] = uuid4().hex
+            apply_profile(state, record, customer_id, save_profile)
             state["bookings"][code] = record
             dep["snapshot"] = snapshot
             dep["locked"] = True
@@ -60,27 +74,38 @@ class DatTourService(ServiceBase):
 
         return self._change(operation)
 
-    def request_cancel(self, booking_code, reason):
+    def request_cancel(self, booking_code, reason, expected_version=None):
         text(reason, "Lý do")
 
         def operation(state):
             booking = state["bookings"][booking_code]
+            advance_version(booking, expected_version)
             self._future(state["departures"][booking["departure_code"]])
-            if booking["status"] != "confirmed" or booking["cancel_request"] is not None:
+            if booking["status"] != "confirmed" or booking.get("cancel_request") or booking.get("reduction_request"):
                 raise ValueError("Đơn sai trạng thái hoặc đã có yêu cầu hủy.")
             request = YeuCauHuy(booking_code + "-YC", booking_code, reason, self.now())
             booking["cancel_request"] = request.ly_do
             booking["cancel_requested_at"] = request.thoi_diem_yeu_cau.isoformat()
+            booking["cancel_requested_by"] = getattr(self.session, "username", None)
+            policy = cancel_policy(state)
+            start = datetime.fromisoformat(state["departures"][booking["departure_code"]]["starts_at"])
+            if policy["enabled"] and (start - request.thoi_diem_yeu_cau).total_seconds() >= policy["hours"] * 3600:
+                self._decision(booking, "cancel_approved", reason, mode="auto", actor="SYSTEM")
+                return "approved"
+            return "pending"
 
         return self._change(operation)
 
-    def resolve_cancel(self, booking_code, approve, reason):
+    def resolve_cancel(self, booking_code, approve, reason, expected_version=None):
         text(reason, "Lý do xử lý")
+        if type(approve) is not bool:
+            raise ValueError("Quyết định hủy không hợp lệ.")
 
         def operation(state):
             booking = state["bookings"][booking_code]
+            advance_version(booking, expected_version)
             self._future(state["departures"][booking["departure_code"]])
-            if booking["status"] != "confirmed" or booking["cancel_request"] is None:
+            if booking["status"] != "confirmed" or not booking.get("cancel_request"):
                 raise ValueError("Đơn chưa có yêu cầu chờ duyệt.")
             actor = getattr(self.session, "username", None)
             if booking.get("cancel_requested_at") and actor:
@@ -94,20 +119,7 @@ class DatTourService(ServiceBase):
                     request.chap_nhan(actor, self.now())
                 else:
                     request.tu_choi(actor, self.now(), reason)
-            booking["history"].append(
-                dict(
-                    action="cancel_approved" if approve else "cancel_rejected",
-                    reason=reason,
-                    actor=actor,
-                    request=booking["cancel_request"],
-                    at=self.now().isoformat(),
-                )
-            )
-            booking["cancel_request"] = None
-            if approve:
-                domain = DomainMapper.booking(booking)
-                domain.chuyen_trang_thai(DatTour.DA_HUY)
-                booking["status"] = "cancelled"
+            self._decision(booking, "cancel_approved" if approve else "cancel_rejected", reason)
 
         return self._change(operation, True)
 
@@ -117,27 +129,26 @@ class DatTourService(ServiceBase):
         def operation(state):
             dep = state["departures"][code]
             self._future(dep)
+            self._log_departure(dep, "cancelled", {"status": dep["status"]}, {"status": "cancelled"}, reason)
             dep["status"] = "cancelled"
             for booking in state["bookings"].values():
                 if booking["departure_code"] == code and booking["status"] == "confirmed":
-                    domain = DomainMapper.booking(booking)
-                    domain.chuyen_trang_thai(DatTour.DA_HUY)
-                    booking["status"] = "cancelled"
-                    booking["cancel_request"] = None
-                    booking["history"].append(
-                        dict(
-                            action="departure_cancelled",
-                            reason=reason,
-                            actor=getattr(self.session, "username", None),
-                            at=self.now().isoformat(),
-                        )
-                    )
+                    advance_version(booking)
+                    self._decision(booking, "departure_cancelled", reason)
 
         return self._change(operation, True)
 
     def list_bookings(self):
         self.session.require("Admin", "User")
-        return list(self.store.read()["bookings"].values())
+        state = self.store.read()
+        if self._expired(state):
+            self._change(self._expire_requests)
+            state = self.store.read()
+        rows = list(state["bookings"].values())
+        for row in rows:
+            row.setdefault("version", 0)
+            row.setdefault("cancel_request", None)
+        return rows
 
     def amend_booking(
         self,
@@ -147,6 +158,7 @@ class DatTourService(ServiceBase):
         remove_passenger_indices=None,
         remove_service_codes=None,
         reason="",
+        expected_version=None,
     ):
         """Supplement before departure. Reductions require Admin and an audit reason.
 
@@ -167,9 +179,10 @@ class DatTourService(ServiceBase):
 
         def operation(state):
             booking = state["bookings"][code]
+            advance_version(booking, expected_version)
             dep = state["departures"][booking["departure_code"]]
             self._future(dep)
-            if booking["status"] != "confirmed" or booking["cancel_request"] is not None:
+            if booking["status"] != "confirmed" or booking.get("cancel_request") or booking.get("reduction_request"):
                 raise ValueError("Đơn đã hủy hoặc đang chờ duyệt hủy.")
             if additions or new_services:
                 if dep["status"] != "open" or not state["tours"][dep["tour_code"]]["active"]:
@@ -183,8 +196,11 @@ class DatTourService(ServiceBase):
             if any(c in selected or c in removed_services for c in new_services):
                 raise ValueError("Dịch vụ bổ sung trùng hoặc mâu thuẫn.")
             selected = [c for c in selected if c not in removed_services] + new_services
-            quote = self._quote(dep, dep["snapshot"], people + additions, selected, code)
+            quote = self._quote(dep, dep["snapshot"], additions, selected, code, retained=people)
             people = quote["passengers"]
+            for person in people:
+                if "passenger_id" not in person:
+                    person["passenger_id"] = uuid4().hex
             occupied = self._occupied(state, dep["code"]) - len(booking["passengers"]) + len(people)
             if occupied > dep["capacity"]:
                 raise ValueError("Không đủ chỗ khi bổ sung khách.")
@@ -197,7 +213,9 @@ class DatTourService(ServiceBase):
             booking["total"] = DomainMapper.total(booking)
             booking["history"].append(
                 dict(
-                    action="amended",
+                    action="amended", code=code,
+                    before=dict(count=len(previous_passengers), total=previous_total),
+                    after=dict(count=len(people), total=booking["total"]),
                     reason=reason,
                     actor=getattr(self.session, "username", None),
                     at=self.now().isoformat(),
@@ -210,13 +228,13 @@ class DatTourService(ServiceBase):
 
         return self._change(operation, reducing)
 
-    def _quote(self, dep, snapshot, passengers, selected, booking_code="PREVIEW"):
-        if not isinstance(passengers, list) or not passengers:
+    def _quote(self, dep, snapshot, passengers, selected, booking_code="PREVIEW", *, retained=()):
+        if not isinstance(passengers, list) or not (passengers or retained):
             raise ValueError("Cần ít nhất một hành khách để tính giá.")
         if len(selected) != len(set(selected)):
             raise ValueError("Dịch vụ bị chọn trùng.")
         on = datetime.fromisoformat(dep["starts_at"]).date()
-        priced = []
+        priced = list(retained)  # Only rows read from the locked order carry a confirmed fare.
         try:
             for index, person in enumerate(passengers):
                 domain = DomainMapper.passenger(person, booking_code, index)
@@ -230,6 +248,18 @@ class DatTourService(ServiceBase):
                 priced.append(
                     dict(name=domain.ho_ten, birth_date=birth.isoformat(), age=age, price=band["price"])
                 )
+                if "profile_id" in person:
+                    priced[-1]["profile_id"] = text(person["profile_id"], "Mã hành khách đã lưu")
+                if "representative" in person:
+                    if type(person["representative"]) is not bool:
+                        raise ValueError("Lựa chọn người đại diện không hợp lệ.")
+                    priced[-1]["representative"] = person["representative"]
+            names = {(p["name"].casefold(), p["birth_date"]) for p in priced}
+            ids = [p["profile_id"] for p in priced if "profile_id" in p]
+            if len(names) != len(priced) or len(ids) != len(set(ids)):
+                raise ValueError("Hành khách đã có trong đơn. Vui lòng kiểm tra danh sách.")
+            if sum(p.get("representative", False) for p in priced) > 1:
+                raise ValueError("Chỉ chọn một hành khách đại diện.")
             services = {s["code"]: s for s in snapshot["services"]}
             if any(c not in services for c in selected):
                 raise ValueError("Dịch vụ không áp dụng cho đợt.")
@@ -252,6 +282,7 @@ class DatTourService(ServiceBase):
         )
         total = DomainMapper.total(record)
         return dict(
+            starts_at=dep["starts_at"],
             passengers=priced,
             services=lines,
             ticket_total=sum(p["price"] for p in priced),

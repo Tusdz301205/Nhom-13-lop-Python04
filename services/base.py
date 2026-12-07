@@ -17,6 +17,17 @@ def number(value, label, positive=False):
     return value
 
 
+class BookingConflict(ValueError):
+    """Phiên bản hiển thị đã cũ, người dùng cần mở lại đơn."""
+
+
+def advance_version(booking, expected_version=None):
+    current = booking.get("version", 0)
+    if expected_version is not None and (type(expected_version) is not int or expected_version != current):
+        raise BookingConflict("Đơn đã thay đổi. Vui lòng tải lại trước khi tiếp tục.")
+    booking["version"] = current + 1
+
+
 class ServiceBase:
     def __init__(self, store, session, now=None):
         self.store = store
@@ -29,6 +40,13 @@ class ServiceBase:
             return self.store.update(operation)
         except KeyError as exc:
             raise ValueError(f"Mã tham chiếu hoặc trường dữ liệu không tồn tại: {exc.args[0]}") from exc
+
+    def _log_departure(self, dep, action, before, after, reason="", **details):
+        if before != after:
+            dep.setdefault("history", []).append(dict(
+                code=dep["code"], at=self.now().isoformat(), action=action,
+                actor=getattr(self.session, "username", None) or "SYSTEM",
+                before=before, after=after, reason=reason, **details))
 
     def _future(self, departure):
         if datetime.fromisoformat(departure["starts_at"]) <= self.now():

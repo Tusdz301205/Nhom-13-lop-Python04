@@ -20,7 +20,26 @@ Khi mở lần đầu, ứng dụng nạp danh mục công bố vào kho nghiệ
 
 Sau khi đăng nhập, **Tổng quan** hiển thị bốn chỉ số, yêu cầu cần xử lý và chuyến sắp đi. Trong **Danh sách tour**, tìm theo tên, mã hoặc điểm đến rồi chọn thẻ ảnh để xem hồ sơ. Từ hồ sơ, có thể mở lịch trình, xem đợt, hoặc tạo đợt mới nếu có quyền Admin. Mười ảnh điểm đến được đóng gói trong ứng dụng và hiển thị cả khi máy ngoại tuyến. [Nguồn và giấy phép ảnh](gui/assets/travel/credits.json)
 
-Trong **Đăng ký tour**, chọn chuyến, nhập người liên hệ và khách, chọn dịch vụ rồi kiểm tra tổng. Có thể sửa từng hành khách và quay về bước trước. Nút **Xác nhận đăng ký** ở bước cuối lưu đơn. Trong **Yêu cầu hủy**, nhân viên theo dõi kết quả ở danh sách **Đã xử lý**. Admin có thể tra theo ngày, tháng, tên tour hoặc mã đợt tại **Thống kê** rồi xuất đúng kết quả đang lọc.
+### Đăng ký trong hai bước
+
+1. Trong **Đợt khởi hành**, chọn **Đăng ký khách** để dùng ngay chuyến đang xem. Hoặc mở **Đăng ký tour** và chọn chuyến. Nhập người liên hệ hoặc tìm theo tên, điện thoại rồi chọn hồ sơ. Đánh dấu nhiều hành khách quen và nhấn **Thêm các khách đã chọn**. Có thể thêm khách mới, sửa danh sách nháp, chọn một người đại diện và thêm dịch vụ. Đánh dấu **Lưu hồ sơ** nếu muốn sử dụng lại thông tin lần sau.
+2. Nhấn **Xem lại đăng ký**. Đối chiếu lịch, liên hệ, từng vé, dịch vụ, số chỗ và tổng tiền. Dùng **Quay lại** để sửa. Chỉ **Xác nhận đăng ký** mới tạo đơn và giữ chỗ. Khi giá hoặc lịch thay đổi, xem lại trước khi xác nhận.
+
+Người đặt hộ không chiếm chỗ. Nếu cùng đi, chọn **Người liên hệ cũng đi tour** và nhập ngày sinh dạng `1990-03-25`. Mỗi hành khách, kể cả trẻ dưới hai tuổi, chiếm một chỗ. Đơn giữ thông tin tại thời điểm đăng ký. Khi nhiều hồ sơ trùng tên hoặc điện thoại, đối chiếu email và mã hiển thị trước khi chọn.
+
+### Hủy đơn và giảm khách
+
+- Trong **Đơn đăng ký**, mở đơn và chọn **Yêu cầu hủy**, nhập lý do rồi xác nhận. Admin có thể dùng **Hủy đơn** để hủy trực tiếp trước khi khởi hành. Mở thẻ **Lịch sử** để tra cứu kết quả.
+- Admin vào **Tài khoản → Duyệt hủy toàn đơn**. Chọn chế độ, nhập số giờ nguyên không âm và nhấn **Lưu chính sách**. Mặc định duyệt thủ công, ngưỡng gợi ý 72 giờ. Khi bật, yêu cầu mới gửi trước giờ đi ít nhất bằng ngưỡng sẽ được hệ thống duyệt. Các yêu cầu cũ vẫn chờ xử lý. Đến giờ đi, lần tải danh sách đơn tiếp theo đánh dấu hết hạn và giữ nguyên vé.
+- Để giảm một phần, chọn **Giảm hành khách**, đánh dấu người rút, kiểm tra vé và dịch vụ tính theo người rồi tiếp tục nhập lý do. Giá trị giảm không phải số tiền hoàn lại. Nếu cả đoàn rút, dùng yêu cầu hủy toàn đơn.
+- Admin mở **Yêu cầu hủy**, chọn **Chờ duyệt** hoặc **Giảm khách**, kiểm tra đơn và ghi lý do duyệt hoặc từ chối. Giảm khách luôn cần Admin duyệt. Trong lúc chờ, chỗ và tổng tiền vẫn giữ nguyên. Mở **Thống kê** để đối chiếu doanh thu dự kiến và xuất dữ liệu đã lọc.
+- Khi có cảnh báo đơn đã thay đổi, kiểm tra nháp rồi chọn **Tải lại đơn mới nhất…** và đối chiếu lại danh sách trước khi thao tác.
+
+### Điểm đến và đợt khởi hành
+
+Trong **Danh sách tour → Điểm đến**, tìm theo tên, mã hoặc tỉnh thành. Admin có thể thêm, sửa và xóa địa điểm chưa được Tour sử dụng. Khi sửa Tour, gõ một phần tên rồi mở danh sách gợi ý. Tên dạng văn bản trên các Tour cũ vẫn dùng được.
+
+Trong **Đợt khởi hành**, chọn đợt rồi mở **Quản lý đợt** để đổi lịch, sức chứa hoặc chi phí. Giảm sức chứa và đổi lịch cần lý do. Kiểm tra mã đơn cần liên hệ, xác nhận rồi xem **Lịch sử**. Dời lịch giữ vé đã chốt. Khách bổ sung được tính tuổi vào ngày mới theo bảng giá đã khóa. Chỉ xóa được đợt đã ngừng bán và chưa từng có đơn, kể cả khi tất cả đơn cũ đã hủy thì đợt vẫn phải giữ lại.
 
 Nhấn **Ctrl+F** trên màn hình có ô tìm kiếm để nhập từ khóa, dùng các phím mũi tên để chọn thẻ và **Trở lại** để quay về màn hình trước.
 

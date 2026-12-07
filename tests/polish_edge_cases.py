@@ -85,11 +85,11 @@ def run():
         assert page.records["EDGEBOOK"]["cancel_request"]==("Lý do hủy dài cần hiển thị đầy đủ trong hồ sơ "*12).strip()
         checks.append("Cancellation long reason preserved in selected compact detail")
         wizard=app.show_booking(departure);root.update()
-        wizard.next()
+
         for key,value in contact.items():enter(wizard.entries[key],value)
         enter(wizard.entries["phone"],"invalid")
         wizard.next();root.update()
-        assert wizard.step==1 and wizard.entries["name"].get()==contact["name"]
+        assert wizard.step==0 and wizard.entries["name"].get()==contact["name"]
         checks.append("Wizard invalid phone retains long contact and remains at passenger step")
         with patch("tkinter.messagebox.askyesno",return_value=True):
             page=app.show("Thống kê");root.update()

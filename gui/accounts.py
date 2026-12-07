@@ -32,6 +32,26 @@ class AccountView(ttk.Frame):
             self.table = DataTable(self, [("username", "Tên đăng nhập"), ("role", "Vai trò")], height=5)
             self.table.pack(fill="x", pady=8)
             self.refresh()
+            policy = app.service.get_cancel_policy()
+            box = ttk.LabelFrame(self, text="Duyệt hủy toàn đơn", padding=12)
+            box.pack(fill="x", pady=8)
+            self.auto = field(box, "Tự duyệt khi đủ thời gian trước khởi hành", policy["enabled"], "check")
+            self.hours = field(box, "Số giờ tối thiểu", policy["hours"])
+            self.policy_status = wrapped_label(box, "")
+            self.policy_label(policy)
+            ttk.Button(box, text="Lưu chính sách", command=lambda: app.guard(self.save_policy)).pack(anchor="w")
+
+    def policy_label(self, policy):
+        mode = f"Tự động từ {policy['hours']} giờ" if policy["enabled"] else "Duyệt thủ công"
+        self.policy_status.configure(text=f"Đang áp dụng · {mode}")
+
+    def save_policy(self):
+        value = self.hours.get().strip()
+        if not value.isdecimal() or len(value) > 9:
+            raise ValueError("Nhập số giờ nguyên không âm, tối đa 9 chữ số.")
+        self.app.service.set_cancel_policy(self.auto.get(), int(value))
+        self.policy_label(self.app.service.get_cancel_policy())
+        self.app.toast("Đã lưu chính sách cho các yêu cầu mới.")
 
     def refresh(self):
         if self.app.session.role == "Admin":

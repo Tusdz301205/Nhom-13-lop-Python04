@@ -44,7 +44,7 @@ def run(directory):
     contact = dict(name="Người liên hệ mẫu", email="demo@example.org", phone="0900000000")
     people = [dict(name="Khách A", birth_date="1990-01-01"),
               dict(name="Khách B", birth_date=datetime.now().date().isoformat())]
-    service.update_capacity("HUE01", 2)
+    service.update_capacity("HUE01", 2, reason="Giới hạn chỗ kiểm thử")
     accounts.login("nv", "matkhau-test")
     check("Phân quyền", "User mở bán", "Tài khoản chưa đăng nhập hoặc không có quyền thực hiện.",
           lambda: rejected(lambda: service.set_departure_open("HUE01", True)))

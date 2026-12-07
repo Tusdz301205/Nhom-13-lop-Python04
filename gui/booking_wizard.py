@@ -1,4 +1,4 @@
-"""Đăng ký bốn bước, giữ bản nháp trong bộ nhớ đến khi xác nhận."""
+"""Đăng ký hai bước, giữ thông tin khách và báo giá trong bản nháp."""
 import re
 from uuid import uuid4
 from copy import deepcopy
@@ -22,10 +22,16 @@ class BookingWizard(ttk.Frame):
         self.saved = False
         self.processing = False
         self.editing_index = None
+        self.customer_id = None
+        self.customer_records = []
+        self.saved_passengers = []
+        self.saved_passenger_choices = {}
+        self.contact_passenger_index = None
+        self.contact_added_passenger = False
         self.step = 0
         header(self, "Đăng ký khách", "Chọn chuyến, khai báo khách, chọn dịch vụ và xem lại giá.")
         self.step_labels = []
-        self.step_titles = ("Chọn chuyến", "Hành khách", "Dịch vụ", "Xác nhận")
+        self.step_titles = ("Thông tin đăng ký", "Xác nhận")
         progress = ttk.Frame(self)
         progress.pack(fill="x", pady=(0, 8))
         for index, title in enumerate(self.step_titles):
@@ -38,14 +44,21 @@ class BookingWizard(ttk.Frame):
         self.error.pack(fill="x")
         self.body = ttk.Frame(self)
         self.body.pack(fill="both", expand=True)
-        self.pages = [ttk.Frame(self.body) for _ in range(4)]
-        self.build_choice()
+        self.pages = [ttk.Frame(self.body) for _ in range(2)]
+        self.choice_section = ttk.Frame(self.pages[0])
+        self.choice_section.pack(fill="x", pady=(0, 12))
+        self.people_section = ttk.Frame(self.pages[0])
+        self.people_section.pack(fill="x", pady=(0, 12))
+        self.services_section = ttk.Frame(self.pages[0])
+        self.services_section.pack(fill="x")
         self.build_people()
+        self.build_services([])
+        self.build_choice()
         self.build_review()
         footer = ttk.Frame(self)
         footer.pack(before=self.body, fill="x", pady=(0, 8))
         self.back_button = button(footer, "Quay lại", self.back)
-        self.save_button = button(footer, "Tiếp tục", self.next, True)
+        self.save_button = button(footer, "Xem lại đăng ký", self.next, True)
         self.show_step(0)
         self.escape_binding = self.winfo_toplevel().bind("<Escape>", self.escape, add="+")
         self.bind("<Destroy>", self.release_shortcut)
@@ -61,7 +74,9 @@ class BookingWizard(ttk.Frame):
             self.winfo_toplevel().unbind("<Escape>", self.escape_binding)
 
     def can_leave(self):
-        if self.saved or not self.person_name.get().strip() and not self.passengers and not any(self.entries[k].get().strip() for k in ("name", "email", "phone")):
+        if self.saved or not (self.person_name.get().strip() or self.passengers
+                              or any(self.entries[k].get().strip() for k in ("name", "email", "phone"))
+                              or any(option.get() for option in self.selected_services.values())):
             return True
         return messagebox.askyesno("Rời bản nháp", "Dữ liệu đăng ký đang được soạn. Bạn muốn rời bản nháp?", parent=self.app.root)
 
@@ -80,12 +95,12 @@ class BookingWizard(ttk.Frame):
             return False
 
     def build_choice(self):
-        left, self.trip_detail = self.columns(self.pages[0], "Tìm chuyến phù hợp", "Chuyến đã chọn")
+        left, self.trip_detail = self.columns(self.choice_section, "Tìm chuyến phù hợp", "Chuyến đã chọn")
         self.query = field(left, "Tên tour hoặc điểm đến")
         self.query.bind("<KeyRelease>", lambda event: self.search())
         self.destination = field(left, "Điểm đến", choices=["Tất cả"] + sorted({t["destination"] for t in self.app.service.list_tours()}))
         self.destination.bind("<<ComboboxSelected>>", lambda event: self.search())
-        self.trip_options = RecordList(left, self.select_trip_card, height=325,
+        self.trip_options = RecordList(left, self.select_trip_card, height=220,
                                        photo_for=lambda code: self.records[code])
         self.trip_options.pack(fill="both", expand=True, pady=(8, 0))
         self.trip_value = tk.StringVar(self)
@@ -198,9 +213,10 @@ class BookingWizard(ttk.Frame):
             places = " → ".join(a["place"] for a in day["activities"])
             self.line(self.trip_detail, f"Ngày {day['day']} · {places or 'Chưa có hoạt động'}", "Muted.TLabel")
         self.build_services(record.get("services", []))
+        self.attempt(self.refresh_people)
 
     def build_people(self):
-        contact, guests = self.columns(self.pages[1], "Người liên hệ", "Hành khách đi tour")
+        contact, guests = self.columns(self.people_section, "Người liên hệ", "Hành khách đi tour")
         self.contact_body = contact
         self.contact_toggle = ttk.Button(contact.master, text="Thu thông tin liên hệ",
                                          command=self.toggle_contact)
@@ -208,12 +224,32 @@ class BookingWizard(ttk.Frame):
         self.contact_summary = ttk.Label(contact.master, style="Surface.TLabel", wraplength=620)
         self.entries = {}
         self.contact_errors = {}
+        self.customer_query = field(contact, "Tìm khách đã lưu theo tên hoặc điện thoại")
+        self.customer_query.bind("<KeyRelease>", lambda event: self.attempt(self.search_customers))
+        self.customer_picker = field(contact, "Chọn hồ sơ khách", choices=[])
+        self.customer_picker.bind("<<ComboboxSelected>>", lambda event: self.attempt(self.choose_customer))
+        ttk.Button(contact, text="Nhập khách mới", command=self.new_customer).pack(anchor="w", pady=(0, 6))
         for key, title in (("name", "Họ tên *"), ("phone", "Điện thoại *"), ("email", "Email *"), ("code", "Mã đơn *")):
             group = ttk.Frame(contact, style="Surface.TFrame")
             group.pack(fill="x")
             value = "DK-" + uuid4().hex[:8].upper() if key == "code" else ""
             self.entries[key] = field(group, title, value)
             self.contact_errors[key] = ttk.Label(group, foreground=DANGER, style="Surface.TLabel")
+        self.contact_travels = tk.BooleanVar(self, False)
+        ttk.Checkbutton(contact, text="Người liên hệ cũng đi tour", variable=self.contact_travels,
+                        command=lambda: self.attempt(self.update_contact_passenger)).pack(anchor="w", pady=(8, 4))
+        self.contact_birth_group = ttk.Frame(contact, style="Surface.TFrame")
+        self.contact_birth = field(self.contact_birth_group, "Ngày sinh người liên hệ * (năm-tháng-ngày)")
+        self.contact_birth.bind("<FocusOut>", lambda event: self.attempt(self.update_contact_passenger))
+        self.entries["name"].bind("<FocusOut>", lambda event: self.attempt(self.update_contact_passenger))
+        self.save_profile = tk.BooleanVar(self, False)
+        ttk.Checkbutton(contact, text="Lưu hồ sơ để chọn nhanh cho lần đăng ký sau", variable=self.save_profile).pack(anchor="w", pady=(8, 4))
+        self.line(guests, "Chọn các hành khách trong hồ sơ để thêm cùng lúc.", "Muted.TLabel")
+        self.saved_passenger_panel = ttk.Frame(guests, style="Surface.TFrame")
+        self.saved_passenger_panel.pack(fill="x")
+        self.add_saved_button = ttk.Button(guests, text="Thêm các khách đã chọn", command=lambda: self.attempt(self.add_saved_passenger))
+        self.add_saved_button.pack(anchor="w", pady=(0, 8))
+        self.add_saved_button.configure(state="disabled")
         self.open_person_button = ttk.Button(guests, text="+ Thêm hành khách", command=self.new_person)
         self.open_person_button.pack(anchor="w", pady=(0, 8))
         self.open_person_button.configure(state="disabled")
@@ -230,6 +266,122 @@ class BookingWizard(ttk.Frame):
         self.people_subtotal = self.line(guests, "", foreground=PRIMARY, font=("Segoe UI", 11, "bold"))
         self.guest_rows = ttk.Frame(guests, style="Surface.TFrame")
         self.guest_rows.pack(fill="x")
+        self.search_customers()
+
+    def search_customers(self):
+        self.customer_records = self.app.service.list_customers(self.customer_query.get().strip())
+        labels = [f"{row['name']} · {row['phone']} · {row['email']} · {row['id'][:8]}" for row in self.customer_records]
+        self.customer_picker.configure(values=labels)
+        index = next((i for i, row in enumerate(self.customer_records) if row["id"] == self.customer_id), None)
+        self.customer_picker.set(labels[index] if index is not None else "")
+
+    def choose_customer(self):
+        index = self.customer_picker.current()
+        if index < 0:
+            return
+        record = self.customer_records[index]
+        if record["id"] != self.customer_id:
+            for person in self.passengers:
+                person.pop("profile_id", None)
+        self.customer_id = record["id"]
+        for key in ("name", "phone", "email"):
+            self.entries[key].delete(0, "end")
+            self.entries[key].insert(0, record[key])
+        self.saved_passengers = record["passengers"]
+        for child in self.saved_passenger_panel.winfo_children():
+            child.destroy()
+        self.saved_passenger_choices = {}
+        for person in self.saved_passengers:
+            choice = field(self.saved_passenger_panel, f"{person['name']} · {person['birth_date']}", False, "check")
+            self.saved_passenger_choices[person["id"]] = choice
+        self.add_saved_button.configure(state="normal" if self.saved_passengers else "disabled")
+        self.contact_travels.set(False)
+        self.contact_passenger_index = None
+        self.contact_added_passenger = False
+        self.contact_birth_group.pack_forget()
+        self.contact_birth.delete(0, "end")
+        self.set_contact_expanded(True)
+        self.displayed = None
+        self.refresh_people()
+
+    def new_customer(self):
+        self.customer_id = None
+        self.customer_picker.set("")
+        self.saved_passengers = []
+        for child in self.saved_passenger_panel.winfo_children():
+            child.destroy()
+        self.saved_passenger_choices = {}
+        self.add_saved_button.configure(state="disabled")
+        self.contact_travels.set(False)
+        self.contact_passenger_index = None
+        self.contact_added_passenger = False
+        self.contact_birth_group.pack_forget()
+        self.contact_birth.delete(0, "end")
+        for key in ("name", "phone", "email"):
+            self.entries[key].delete(0, "end")
+        for person in self.passengers:
+            person.pop("profile_id", None)
+        self.set_contact_expanded(True)
+        self.entries["name"].focus_set()
+        self.displayed = None
+
+    def add_saved_passenger(self):
+        selected = [person for person in self.saved_passengers if self.saved_passenger_choices[person["id"]].get()]
+        if not selected:
+            raise ValueError("Chọn ít nhất một hành khách đã lưu để thêm vào đơn.")
+        existing = {person.get("profile_id") for person in self.passengers}
+        if any(person["id"] in existing for person in selected):
+            raise ValueError("Hành khách đã có trong bản nháp.")
+        candidate = self.passengers + [dict(name=p["name"], birth_date=p["birth_date"], profile_id=p["id"]) for p in selected]
+        self.app.service.quote(self.departure_code, candidate, [])
+        self.passengers[:] = candidate
+        for choice in self.saved_passenger_choices.values():
+            choice.value.set(False)
+        self.refresh_people()
+        self.displayed = None
+
+    def update_contact_passenger(self):
+        if not self.contact_travels.get():
+            self.contact_birth_group.pack_forget()
+            if self.contact_passenger_index is not None and self.contact_added_passenger:
+                self.remove_person(self.contact_passenger_index)
+            self.contact_passenger_index = None
+            self.contact_added_passenger = False
+            return
+        self.contact_birth_group.pack(fill="x")
+        name = self.entries["name"].get().strip()
+        if not name:
+            raise ValueError("Nhập tên người liên hệ trước khi thêm vào danh sách đi tour.")
+        try:
+            birth = date.fromisoformat(self.contact_birth.get().strip()).isoformat()
+        except ValueError:
+            self.set_contact_expanded(True)
+            self.contact_birth.focus_set()
+            raise ValueError("Nhập ngày sinh người liên hệ, ví dụ 1990-03-25.") from None
+        candidate = deepcopy(self.passengers)
+        index = self.contact_passenger_index
+        added = self.contact_added_passenger
+        if index is None:
+            index = next((i for i, person in enumerate(candidate) if person["name"] == name and person["birth_date"] == birth), None)
+            if index is None:
+                candidate.append(dict(name=name, birth_date=birth))
+                index = len(candidate) - 1
+                added = True
+        candidate[index].update(name=name, birth_date=birth)
+        self.app.service.quote(self.departure_code, candidate, [])
+        self.passengers[:] = candidate
+        self.contact_passenger_index = index
+        self.contact_added_passenger = added
+        self.refresh_people()
+        self.displayed = None
+
+    def set_representative(self, index, selected):
+        for position, person in enumerate(self.passengers):
+            person.pop("representative", None)
+            if selected and position == index:
+                person["representative"] = True
+        self.refresh_people()
+        self.displayed = None
 
     def toggle_contact(self):
         self.set_contact_expanded(not bool(self.contact_body.winfo_manager()))
@@ -301,7 +453,8 @@ class BookingWizard(ttk.Frame):
             if birth > self.app.service.now().date():
                 raise ValueError("Ngày sinh cần từ hôm nay trở về trước.")
             candidate = deepcopy(self.passengers)
-            person = {"name": name, "birth_date": birth.isoformat()}
+            person = {} if self.editing_index is None else deepcopy(candidate[self.editing_index])
+            person.update(name=name, birth_date=birth.isoformat())
             if self.editing_index is None:
                 candidate.append(person)
             else:
@@ -311,6 +464,11 @@ class BookingWizard(ttk.Frame):
             self.person_error.configure(text=error_text(exc))
             raise
         self.passengers[:] = candidate
+        if self.editing_index is not None and self.editing_index == self.contact_passenger_index:
+            self.entries["name"].delete(0, "end")
+            self.entries["name"].insert(0, name)
+            self.contact_birth.delete(0, "end")
+            self.contact_birth.insert(0, birth.isoformat())
         self.cancel_person_edit()
         self.refresh_people()
         if self.winfo_width() < 800 and all(self.entries[k].get().strip() for k in ("name", "phone", "email")):
@@ -327,15 +485,26 @@ class BookingWizard(ttk.Frame):
             self.line(card, person["name"], font=("Segoe UI", 11, "bold"))
             self.line(card, f"{person['birth_date']} · {person['age']} tuổi", "Muted.TLabel")
             self.line(card, money(person["price"]), foreground=PRIMARY)
+            representative = tk.BooleanVar(card, person.get("representative", False))
+            ttk.Checkbutton(card, text="Đại diện đoàn", variable=representative,
+                            command=lambda i=index, value=representative: self.set_representative(i, value.get())).pack(anchor="w")
             actions = ttk.Frame(card, style="Surface.TFrame")
             actions.pack(fill="x")
             button(actions, "Sửa", lambda i=index: self.edit_person(i))
             button(actions, "Xóa", lambda i=index: self.attempt(lambda: self.remove_person(i)))
         available = next((d["remaining"] for d in self.app.service.search() if d["code"] == self.departure_code), 0)
         self.people_subtotal.configure(text=f"{len(self.passengers)} khách · {money(quoted['ticket_total'])}\nChuyến còn {available} chỗ")
+        self.attempt(self.update_service_total)
 
     def remove_person(self, index):
         self.passengers.pop(index)
+        if self.contact_passenger_index == index:
+            self.contact_passenger_index = None
+            self.contact_added_passenger = False
+            self.contact_travels.set(False)
+            self.contact_birth_group.pack_forget()
+        elif self.contact_passenger_index is not None and self.contact_passenger_index > index:
+            self.contact_passenger_index -= 1
         if self.editing_index == index:
             self.cancel_person_edit()
         elif self.editing_index is not None and self.editing_index > index:
@@ -345,9 +514,9 @@ class BookingWizard(ttk.Frame):
 
     def build_services(self, services):
         chosen = {code: w.get() for code, w in self.selected_services.items()}
-        for child in self.pages[2].winfo_children():
+        for child in self.services_section.winfo_children():
             child.destroy()
-        options, totals = self.columns(self.pages[2], "Dịch vụ của chuyến", "Giá tạm tính")
+        options, totals = self.columns(self.services_section, "Dịch vụ của chuyến", "Giá tạm tính")
         self.selected_services = {}
         for item in services:
             code = item["code"]
@@ -361,9 +530,10 @@ class BookingWizard(ttk.Frame):
         self.service_lines = ttk.Frame(totals, style="Surface.TFrame")
         self.service_lines.pack(fill="x")
         self.service_total = self.line(totals, "", font=("Segoe UI", 15, "bold"), foreground=PRIMARY)
+        self.attempt(self.update_service_total)
 
     def update_service_total(self):
-        quoted = self.quote()
+        quoted = self.quote() if self.passengers else {"ticket_total": 0, "services": [], "services_total": 0, "total": 0}
         for child in self.service_lines.winfo_children():
             child.destroy()
         self.line(self.service_lines, f"Vé · {len(self.passengers)} khách   {money(quoted['ticket_total'])}")
@@ -374,7 +544,7 @@ class BookingWizard(ttk.Frame):
         self.service_total.configure(text="Tổng dự kiến\n"+money(quoted["total"]))
 
     def build_review(self):
-        details, bill = self.columns(self.pages[3], "Kiểm tra thông tin chuyến", "Tổng giá trị đăng ký")
+        details, bill = self.columns(self.pages[1], "Kiểm tra thông tin chuyến", "Tổng giá trị đăng ký")
         self.review = self.line(details, "", font=("Segoe UI", 13, "bold"))
         self.review_contact = self.line(details, "")
         self.review_people = ttk.Frame(details, style="Surface.TFrame")
@@ -392,7 +562,7 @@ class BookingWizard(ttk.Frame):
         if self.saved:
             return
         self.error.configure(text="")
-        self.show_step(1)
+        self.show_step(0)
         self.entries["name"].focus_set()
 
     def quote(self):
@@ -400,16 +570,19 @@ class BookingWizard(ttk.Frame):
 
     def render_quote(self, quote):
         departure = self.records[self.departure_code]
-        when = datetime.fromisoformat(departure["starts_at"]).strftime("%d/%m/%Y lúc %H:%M")
+        when = datetime.fromisoformat(quote["starts_at"]).strftime("%d/%m/%Y lúc %H:%M")
         self.review.configure(text=f"{departure['tour_name']}\n{when} · {departure['code']}")
         self.review_contact.configure(text="\n".join(self.entries[k].get() for k in ("name", "phone", "email")))
         self.total.configure(text=money(quote["total"]))
         for panel in (self.receipt, self.review_people):
             for child in panel.winfo_children():
                 child.destroy()
-        self.line(self.review_people, "Hành khách", font=("Segoe UI", 11, "bold"))
+        self.line(self.review_people, f"Hành khách · {len(quote['passengers'])} chỗ", font=("Segoe UI", 11, "bold"))
         for person in quote["passengers"]:
-            self.line(self.review_people, f"{person['name']} · {person['age']} tuổi")
+            label = f"{person['name']} · {person['age']} tuổi"
+            if person.get("representative"):
+                label += " · Đại diện đoàn"
+            self.line(self.review_people, label)
         if quote["services"]:
             self.line(self.review_people, "Dịch vụ đã chọn", font=("Segoe UI", 11, "bold"))
             for item in quote["services"]:
@@ -423,6 +596,7 @@ class BookingWizard(ttk.Frame):
             self.line(self.receipt, f"{item['name']} × {item['quantity']}   {money(item['total'])}", "Muted.TLabel")
 
     def contact_error(self, key, text):
+        self.set_contact_expanded(True)
         message = self.contact_errors[key]
         message.configure(text=text)
         message.pack(anchor="w")
@@ -445,7 +619,7 @@ class BookingWizard(ttk.Frame):
 
     def show_step(self, step):
         self.step = step
-        if step == 1:
+        if step == 0:
             complete = all(self.entries[k].get().strip() for k in ("name", "phone", "email"))
             self.set_contact_expanded(not complete)
         for page in self.pages:
@@ -459,7 +633,7 @@ class BookingWizard(ttk.Frame):
             viewport.yview_moveto(0)
         self.back_button.configure(state="disabled" if step==0 else "normal")
         self.save_button.configure(
-            text="Xác nhận đăng ký" if step == 3 else "Tiếp tục",
+            text="Xác nhận đăng ký" if step == 1 else "Xem lại đăng ký",
             state="disabled" if step == 0 and not self.trip_value.get() else "normal",
         )
         getattr(self.app, "update_search_control", lambda: None)()
@@ -484,26 +658,21 @@ class BookingWizard(ttk.Frame):
                 dep = next((r for r in self.app.service.search() if r["code"] == self.departure_code), None)
                 if not dep or dep["status"] != "open" or dep["remaining"] < 1 or datetime.fromisoformat(dep["starts_at"]) <= self.app.service.now():
                     raise ValueError("Chuyến vừa thay đổi. Hãy chọn chuyến còn chỗ và mở bán.")
-                self.build_services(dep.get("services", []))
-                self.show_step(1)
-                self.refresh_people()
-            elif self.step==1:
+                self.update_contact_passenger()
                 if self.person_name.get().strip() or self.editing_index is not None:
                     self.add_person()
                 self.validate_people()
                 self.update_service_total()
-                self.show_step(2)
-            elif self.step==2:
                 self.displayed = deepcopy(self.quote())
                 self.render_quote(self.displayed)
-                self.show_step(3)
+                self.show_step(1)
             else:
                 self.validate_people()
                 current = self.quote()
                 if current != self.displayed:
                     self.displayed = deepcopy(current)
                     self.render_quote(current)
-                    raise ValueError("Giá vừa cập nhật. Xem lại tổng đơn và xác nhận lần nữa.")
+                    raise ValueError("Giá hoặc lịch vừa cập nhật. Xem lại chuyến và tổng đơn trước khi xác nhận.")
                 self.save_booking()
         self.attempt(proceed)
 
@@ -522,6 +691,8 @@ class BookingWizard(ttk.Frame):
                 self.passengers,
                 [key for key, widget in self.selected_services.items() if widget.get()],
                 expected_quote=self.displayed,
+                customer_id=self.customer_id,
+                save_profile=self.save_profile.get(),
             )
             self.saved = True
             self.review_badge.configure(text="Đã đăng ký", style="Success.Badge.TLabel")
@@ -533,7 +704,7 @@ class BookingWizard(ttk.Frame):
             self.error.configure(foreground=PRIMARY, text=f"Đã lưu đơn {code}.")
             if hasattr(self.app, "toast"):
                 self.app.toast(f"Đăng ký thành công · {code}")
-            ttk.Button(self.pages[3], text="Xem đơn vừa đăng ký",
+            ttk.Button(self.pages[1], text="Xem đơn vừa đăng ký",
                        style="Primary.TButton", command=self.open_saved_order).pack(anchor="w", pady=12)
         finally:
             self.processing = False

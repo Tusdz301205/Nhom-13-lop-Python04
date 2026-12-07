@@ -32,7 +32,7 @@ class ResponsiveBookingTests(unittest.TestCase):
     def test_booking_resizes_without_recreating_contact_fields(self):
         page = BookingWizard(self.window, self.app, "HUE01")
         page.pack(fill="both", expand=True)
-        page.next()
+
         entry = page.entries["name"]
         entry.insert(0, "Tên hành khách dài được giữ khi đổi kích thước")
         for width, expected in ((1000, 1), (720, 0), (1000, 1)):

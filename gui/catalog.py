@@ -4,7 +4,7 @@ from copy import deepcopy
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
-from gui.widgets import BLUE, DataTable, INK, MUTED, button, field, list_editor, money
+from gui.widgets import BLUE, Dialog, DataTable, INK, MUTED, button, field, list_editor, money
 from gui.record_list import RecordList
 from gui.travel_images import travel_photo, image_key, photo_credits
 from gui.design import (PRIMARY, SECONDARY, BACKGROUND, SURFACE, BORDER, SELECTED,
@@ -68,6 +68,7 @@ class TourView(ttk.Frame):
         if app.session.role == "Admin":
             ttk.Button(title, text="+ Tạo Tour", style="Primary.TButton",
                        command=lambda: self.edit(False)).pack(side="right")
+        ttk.Button(title, text="Điểm đến", command=lambda: app.guard(self.destinations)).pack(side="right", padx=6)
         self.catalog_count = ttk.Label(self, style="Muted.TLabel")
         self.catalog_count.pack(anchor="w", pady=(0, 18))
         self.workspace = ttk.Frame(self)
@@ -96,6 +97,55 @@ class TourView(ttk.Frame):
         self.tour_list.bind("<Configure>", self.fit_list, add="+")
         self.refresh()
         self.bind("<Configure>", self.responsive, add="+")
+
+    def destinations(self):
+        dialog = Dialog(self.app, "Danh mục điểm đến", 780)
+        query = dialog.query = field(dialog.body, "Tìm theo mã, tên hoặc tỉnh thành")
+        table = dialog.table = DataTable(dialog.body, [("code", "Mã"), ("name", "Điểm đến"),
+                                                      ("province", "Tỉnh thành"), ("description", "Mô tả")], 6)
+        table.pack(fill="x")
+        records = {}
+
+        def refresh(event=None):
+            records.clear()
+            records.update({p["code"]: p for p in self.app.service.list_destinations(query.get())})
+            table.fill([(key, tuple(row[k] for k in ("code", "name", "province", "description")))
+                        for key, row in records.items()])
+
+        def edit(existing):
+            row = records[table.selected()] if existing else {}
+            form = Dialog(self.app, "Sửa điểm đến" if existing else "Thêm điểm đến")
+            form.entries = {key: field(form.body, label, row.get(key, "")) for key, label in (
+                ("code", "Mã *"), ("name", "Tên điểm đến *"), ("province", "Tỉnh thành *"), ("description", "Mô tả"))}
+            if existing:
+                form.entries["code"].configure(state="disabled")
+
+            def save():
+                self.app.service.save_destination(**{k: w.get() for k, w in form.entries.items()}, existing=existing)
+                form.destroy()
+                refresh()
+                self.refresh()
+
+            form.commit(save, False)
+            return form
+
+        def delete():
+            code = table.selected()
+            if messagebox.askyesno("Xóa điểm đến", f"Xóa {records[code]['name']}?", parent=dialog):
+                self.app.service.delete_destination(code)
+                refresh()
+
+        query.bind("<KeyRelease>", lambda event: self.app.guard(refresh))
+        if self.app.session.role == "Admin":
+            dialog.edit = edit
+            dialog.save_button.configure(text="Thêm điểm đến", command=lambda: edit(False))
+            button(dialog.actions, "Sửa", lambda: self.app.guard(lambda: edit(True)))
+            button(dialog.actions, "Xóa", lambda: self.app.guard(delete))
+        else:
+            dialog.save_button.configure(text="Tìm kiếm", command=lambda: self.app.guard(refresh))
+        refresh()
+        query.focus_set()
+        return dialog
 
     def responsive(self, event=None):
         compact = self.winfo_width() < 850
@@ -363,7 +413,8 @@ class TourView(ttk.Frame):
         basic, pricing, extras = (ttk.Frame(sections, padding=10) for _ in range(3))
         for title, panel in (("Thông tin cơ bản", basic), ("Chính sách giá", pricing), ("Dịch vụ", extras)):
             sections.add(panel, text=title)
-        destinations = sorted({r["destination"] for r in self.records.values()})
+        places = {p["name"].casefold(): p for p in self.app.service.list_destinations()}
+        destinations = sorted({r["destination"] for r in self.records.values()} | {p["name"] for p in places.values()})
         entries = {
             "code": field(basic, "Mã Tour", record["code"]),
             "name": field(basic, "Tên Tour", record["name"]),
@@ -372,6 +423,9 @@ class TourView(ttk.Frame):
             ),
             "days": field(basic, "Thời lượng (ngày)", record["days"]),
         }
+        picker = entries["destination"]
+        picker.bind("<KeyRelease>", lambda event: picker.configure(
+            values=[name for name in destinations if picker.get().strip().casefold() in name.casefold()]))
         if existing:
             entries["code"].configure(state="disabled")
         active = field(basic, "Đang kinh doanh", record["active"], "check")
@@ -430,6 +484,7 @@ class TourView(ttk.Frame):
             method = self.app.service.save_tour if existing else self.app.service.create_tour
             method(
                 **values,
+                destination_id=places.get(values["destination"].casefold(), {}).get("code"),
                 price_bands=bands,
                 services=record["services"],
                 itinerary=record["itinerary"],
