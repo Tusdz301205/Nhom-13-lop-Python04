@@ -17,6 +17,7 @@ from gui.discovery import random_dialog, recommendation_dialog
 from gui.program_export import export_program
 from gui.catalog_import import CatalogImportDialog
 from gui.destination_api import OnlineDestinationDialog
+from gui.fare_cards import FareCards
 
 
 class InlineEditor(ttk.Frame):
@@ -25,6 +26,8 @@ class InlineEditor(ttk.Frame):
         super().__init__(owner)
         self.owner = owner
         owner.editor = self
+        owner.list_header.pack_forget()
+        owner.panel_button.pack_forget()
         owner.workspace.pack_forget()
         self.pack(fill="both", expand=True)
         ttk.Label(self, text=title, font=("Segoe UI", 17, "bold")).pack(anchor="w", pady=(0, 10))
@@ -59,6 +62,8 @@ class InlineEditor(ttk.Frame):
         super().destroy()
         if self.owner.workspace.winfo_exists():
             self.owner.workspace.pack(fill="both", expand=True)
+            self.owner.list_header.pack(before=self.owner.workspace, fill="x")
+            self.owner.arrange_panels()
 
 
 class TourView(ttk.Frame):
@@ -66,7 +71,9 @@ class TourView(ttk.Frame):
         super().__init__(parent)
         self.app, self.editor = app, None
         self.selected_code = None
-        title = ttk.Frame(self)
+        self.list_header = ttk.Frame(self)
+        self.list_header.pack(fill="x")
+        title = ttk.Frame(self.list_header)
         title.pack(fill="x", pady=(0, 8))
         ttk.Label(title, text="Danh sách Tour", style="Title.TLabel").pack(side="left")
         if app.session.role == "Admin":
@@ -82,7 +89,7 @@ class TourView(ttk.Frame):
         explore.configure(menu=self.explore_menu)
         self.explore_menu.add_command(label="Gợi ý theo nhu cầu", command=lambda: app.guard(lambda: recommendation_dialog(self)))
         explore.pack(side="right")
-        self.catalog_count = ttk.Label(self, style="Muted.TLabel")
+        self.catalog_count = ttk.Label(self.list_header, style="Muted.TLabel")
         self.catalog_count.pack(anchor="w", pady=(0, 18))
         self.workspace = ttk.Frame(self)
         self.workspace.pack(fill="both", expand=True)
@@ -181,6 +188,9 @@ class TourView(ttk.Frame):
             viewport.yview_moveto(0)
 
     def arrange_panels(self):
+        if self.editor is not None or not self.workspace.winfo_manager():
+            self.panel_button.pack_forget()
+            return
         if self.compact:
             self.panel_button.pack(before=self.workspace, anchor="w", pady=(0, 8))
             self.panel_button.configure(text="‹ Danh sách tour" if self.detail_open else "Xem hồ sơ tour")
@@ -376,11 +386,8 @@ class TourView(ttk.Frame):
         ttk.Label(panel, style="Surface.TLabel", text="Chính sách giá", font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(0, 8))
         if not record["price_bands"]:
             ttk.Label(panel, style="Surface.TLabel", text="Bổ sung chính sách giá trước khi mở bán.", foreground=MUTED).pack(anchor="w")
-        for band in record["price_bands"]:
-            row = ttk.Frame(panel, style="Surface.TFrame")
-            row.pack(fill="x", pady=6)
-            ttk.Label(row, style="Surface.TLabel", text=f"{band['min_age']}–{band['max_age']} tuổi").pack(side="left")
-            ttk.Label(row, style="Surface.TLabel", text=money(band["price"]), font=("Segoe UI", 11, "bold")).pack(side="right")
+        else:
+            FareCards(panel, record["price_bands"]).pack(fill="x", pady=(2, 4))
         ttk.Separator(panel).pack(fill="x", pady=14)
         ttk.Label(panel, style="Surface.TLabel", text="Dịch vụ bổ sung", font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(0, 6))
         for item in record["services"]:
@@ -413,6 +420,9 @@ class TourView(ttk.Frame):
         ttk.Button(panel, text="Mở đợt khởi hành", command=lambda: self.route("Đợt khởi hành", record["code"])).pack(anchor="w", pady=14)
 
     def edit(self, existing):
+        # Một bản nháp tại một thời điểm, kể cả khi tác vụ được gọi lại bằng mã.
+        if self.editor is not None:
+            return self.editor
         record = (
             deepcopy(self.records[self.table.selected()])
             if existing
@@ -427,7 +437,7 @@ class TourView(ttk.Frame):
                 active=False,
             )
         )
-        dialog = InlineEditor(self, "Chỉnh sửa Tour" if existing else "Thêm Tour")
+        dialog = InlineEditor(self, f"Chỉnh sửa Tour · {record['code']}" if existing else "Thêm Tour")
         sections = ttk.Notebook(dialog.body)
         sections.pack(fill="both", expand=True)
         basic, pricing, extras = (ttk.Frame(sections, padding=10) for _ in range(3))
@@ -476,6 +486,8 @@ class TourView(ttk.Frame):
                 ("is_adult", "Nhóm người lớn dùng cho tìm kiếm", "check", False, None),
             ],
         )
+        ttk.Label(pricing, style="Muted.TLabel", wraplength=580,
+                  text="Mốc 130 ở nhóm người lớn cuối cùng nghĩa là không giới hạn tuổi tối đa.").pack(anchor="w", pady=4)
         service_table = list_editor(
             extras,
             self.app,
@@ -515,6 +527,7 @@ class TourView(ttk.Frame):
 
         dialog.commit(save)
         dialog.entries, dialog.bands, dialog.services = entries, band_table, service_table
+        entries["name" if existing else "code"].focus_set()
         return dialog
 
     def toggle(self):

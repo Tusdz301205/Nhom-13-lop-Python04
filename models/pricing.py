@@ -41,9 +41,32 @@ def priced_tickets(people: list, policy: FarePolicy) -> list:
     return result
 
 
+# Danh mục lưu mốc 130 cho nhóm người lớn cuối thay vì một giá trị vô hạn.
+_OPEN_ADULT_MAX = 130
+
+
+def is_open_ended_band(bands, band):
+    """Chỉ mở mốc quy ước của nhóm người lớn cuối; giữ nguyên các khoảng khác."""
+    if not bands or band != bands[-1] or band["max_age"] != _OPEN_ADULT_MAX:
+        return False
+    if any("is_adult" in entry for entry in bands):
+        return band.get("is_adult") is True
+    # Dữ liệu cũ không có cờ: adult_fare cũng xác định nhóm người lớn bằng tuổi 18.
+    return band["min_age"] <= 18 <= band["max_age"]
+
+
+def age_band_label(bands, band):
+    if is_open_ended_band(bands, band):
+        return f"Từ {band['min_age']} tuổi trở lên"
+    return f"{band['min_age']}–{band['max_age']} tuổi"
+
+
 def fare_for_age(bands, age):
     """Return the fare in the first matching age band, including a zero fare."""
-    return next((band["price"] for band in bands if band["min_age"] <= age <= band["max_age"]), None)
+    for band in bands:
+        if band["min_age"] <= age and (age <= band["max_age"] or is_open_ended_band(bands, band)):
+            return band["price"]
+    return None
 
 
 def adult_fare(bands):

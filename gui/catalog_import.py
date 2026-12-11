@@ -5,7 +5,7 @@ from threading import Thread
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from gui.widgets import Dialog, field, wrapped_label
+from gui.widgets import DataTable, Dialog, field, wrapped_label
 
 
 class CatalogImportDialog(Dialog):
@@ -28,8 +28,14 @@ class CatalogImportDialog(Dialog):
         self.summary = wrapped_label(self.body, "Chưa có lô đã xem trước.")
         notebook = ttk.Notebook(self.body)
         notebook.pack(fill="both", expand=True)
-        self.records_text = self.text_tab(notebook, "Dữ liệu sẽ nhập")
+        self.preview_panel = ttk.Frame(notebook)
+        notebook.add(self.preview_panel, text="Dữ liệu sẽ nhập")
+        self.records_table = DataTable(self.preview_panel, [("kind", "Loại"), ("code", "Mã"),
+                                      ("name", "Tên"), ("where", "Địa bàn"), ("row", "Dòng nguồn")], 8)
+        self.records_table.pack(fill="both", expand=True)
+        self.records_table.note.configure(text="Chọn tệp để xem các bản ghi.")
         self.errors_text = self.text_tab(notebook, "Các dòng lỗi")
+        self.records_text = self.text_tab(notebook, "Chi tiết JSON")
         self.preview_tabs = notebook
         self.save_button.configure(text="Xác nhận nhập toàn bộ", command=self.confirm, state="disabled")
         self.poll_id = None
@@ -62,6 +68,8 @@ class CatalogImportDialog(Dialog):
 
     def invalidate(self):
         self.preview = None
+        self.records_table.fill([])
+        self.records_table.note.configure(text="Chọn tệp để xem các bản ghi.")
         self.replace_text(self.records_text, "")
         self.replace_text(self.errors_text, "")
         self.error.configure(text="")
@@ -120,7 +128,15 @@ class CatalogImportDialog(Dialog):
                 self.summary.configure(text="Chưa nhập bản ghi nào. Hãy kiểm tra lỗi và xem trước lại.")
             elif operation == "preview":
                 self.preview = result
-                count = len(json.loads(result.records_json))
+                records = json.loads(result.records_json)
+                count = len(records)
+                self.records_table.fill((str(i), (
+                    "Điểm đến" if item["table"] == "Destinations" else "Tour",
+                    item["record"]["code"], item["record"]["name"],
+                    item["record"].get("province") or item["record"].get("destination", ""), item["row"]))
+                    for i, item in enumerate(records))
+                if not records:
+                    self.records_table.note.configure(text="Không có bản ghi hợp lệ để nhập.")
                 if result.errors:
                     tables = json.loads(result.tables_json)
                     total = sum(len(tables.get(name, [])) for name in ("Destinations", "Tours"))
@@ -130,8 +146,7 @@ class CatalogImportDialog(Dialog):
                 self.summary.configure(text=summary)
                 self.replace_text(self.records_text, result.records_json)
                 self.replace_text(self.errors_text, "\n".join(result.errors) or "Không có lỗi.")
-                tab = self.errors_text if result.errors else self.records_text
-                self.preview_tabs.select(tab.master)
+                self.preview_tabs.select(self.errors_text.master if result.errors else self.preview_panel)
                 self.save_button.configure(state="disabled" if result.errors else "normal")
             else:
                 self.preview = None

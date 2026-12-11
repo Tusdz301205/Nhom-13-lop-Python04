@@ -58,13 +58,20 @@ class DepartureView(ttk.Frame):
         self.compact = False
         self.detail_open = False
 
-        bar = header(self, "Đợt khởi hành", "Chọn chuyến để xem số chỗ, nhận khách hoặc điều hành đợt.")
+        bar = self.toolbar = header(self, "Đợt khởi hành", "Chọn chuyến để xem số chỗ, nhận khách hoặc điều hành đợt.")
         self.filter_button = ttk.Button(bar, text="Mở bộ lọc", command=self.toggle_filters)
         self.filter_button.pack(side="left")
         ttk.Button(bar, text="Lịch công bố", command=lambda: app.guard(self.published_schedule)).pack(side="left", padx=6)
         ttk.Button(bar, text="Lịch khởi hành", command=lambda: app.guard(self.departure_calendar)).pack(side="left")
         if app.session.role == "Admin":
             ttk.Button(bar, text="Tạo đợt", style="Primary.TButton", command=lambda: app.guard(self.create)).pack(side="right")
+        self.tour_scope = ttk.Frame(self)
+        self.tour_scope.columnconfigure(0, weight=1)
+        self.scope_label = ttk.Label(self.tour_scope, style="Muted.TLabel", justify="left")
+        self.scope_label.grid(row=0, column=0, sticky="ew", padx=(0, 8))
+        self.scope_label.bind("<Configure>", lambda e: self.scope_label.configure(wraplength=max(100, e.width - 4)))
+        self.scope_reset = ttk.Button(self.tour_scope, text="Bỏ lọc tour", command=lambda: app.guard(self.clear_tour_scope))
+        self.scope_reset.grid(row=0, column=1, sticky="e")
         self.filters_area = filters = ttk.Frame(self, padding=(6, 4))
         date_row = ttk.Frame(filters)
         date_row.pack(fill="x")
@@ -175,11 +182,27 @@ class DepartureView(ttk.Frame):
         self.refresh()
 
     def select_tour(self, code):
-        self.filter_tour_code = code
+        self._set_tour_scope(code)
+        return self
+
+    def clear_tour_scope(self):
+        # Không xóa ngày, điểm đến hoặc mức giá người dùng đang lọc.
+        self._set_tour_scope(None)
+
+    def _set_tour_scope(self, code):
+        previous, self.filter_tour_code = self.filter_tour_code, code
+        applied = False
+        try:
+            applied = self.refresh()
+        finally:
+            if not applied:
+                self.filter_tour_code = previous
+
+    def focus_filters(self):
+        # Chỉ mở vùng tìm; không tải lại trang hay bỏ bản nháp đang sửa.
         if not self.filters_area.winfo_manager():
             self.toggle_filters()
-        self.refresh()
-        return self
+        self.filters["destination"].focus_set()
 
     def open_departure(self, code):
         self.table.select(code, focus=False)
@@ -303,7 +326,14 @@ class DepartureView(ttk.Frame):
         if getattr(self, "filter_tour_code", None):
             rows = [r for r in rows if r["tour_code"] == self.filter_tour_code]
         self.records = {r["code"]: r for r in rows}
-        self.active_tours = {t["code"] for t in self.app.service.list_tours() if t["active"]}
+        tours = self.app.service.list_tours()
+        self.active_tours = {t["code"] for t in tours if t["active"]}
+        if self.filter_tour_code:
+            name = next((t["name"] for t in tours if t["code"] == self.filter_tour_code), "")
+            self.scope_label.configure(text=f"Đang lọc theo tour: {self.filter_tour_code}" + (f" · {name}" if name else ""))
+            self.tour_scope.pack(after=self.toolbar, fill="x", pady=(0, 6))
+        else:
+            self.tour_scope.pack_forget()
         self.table.fill(
             (r["code"], r["tour_name"],
              f"{datetime.fromisoformat(r['starts_at']):%d/%m/%Y · %H:%M}\n{r['destination']} · {money(r['price'])}",
@@ -312,6 +342,7 @@ class DepartureView(ttk.Frame):
         )
         if not rows:
             self.show_detail()
+        return True
 
     def published_schedule(self):
         sources = load_published_references()

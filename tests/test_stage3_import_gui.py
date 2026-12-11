@@ -33,6 +33,12 @@ class ImportDialogTests(unittest.TestCase):
         with patch("gui.catalog_import.filedialog.askopenfilename", return_value=str(sample)):
             dialog.choose_button.invoke()
             self.wait_for_result(dialog)
+            self.assertEqual(dialog.preview_tabs.select(), str(dialog.preview_panel))
+            tree = dialog.records_table.tree
+            actual = [tuple(tree.item(k, "values")) for k in tree.get_children()]
+            self.assertEqual([row[0:2] for row in actual], [("Điểm đến", "DD-MAU"), ("Tour", "T-MAU")])
+            self.assertEqual(actual[0][2], "Huế mẫu")
+            self.assertTrue(all(row[-1].isdigit() for row in actual))
             self.assertIn("Đại Nội", dialog.records_text.get("1.0", "end"))
             self.assertEqual(before, self.service.store.path.read_bytes())
             with patch("gui.catalog_import.messagebox.askyesno", return_value=False):
@@ -51,6 +57,7 @@ class ImportDialogTests(unittest.TestCase):
             self.wait_for_result(dialog)
             self.assertTrue(dialog.save_button.instate(["disabled"]))
             self.assertTrue(dialog.preview.errors)
+            self.assertEqual(dialog.preview_tabs.select(), str(dialog.errors_text.master))
             self.assertIn("dòng", dialog.errors_text.get("1.0", "end"))
             self.assertIn("Từ chối cả lô 2", dialog.summary.cget("text"))
         dialog.destroy()

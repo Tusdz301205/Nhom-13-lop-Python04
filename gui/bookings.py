@@ -227,6 +227,8 @@ class BookingView(ttk.Frame):
         self.status_filter = field(self.list_panel, "Trạng thái", choices=["Tất cả", "Hiệu lực", "Chờ hủy", "Đã hủy"])
         self.status_filter.master.pack(before=self.table, fill="x", pady=(0, 8))
         self.status_filter.bind("<<ComboboxSelected>>", lambda event: self.refresh())
+        self.scope_note = ttk.Label(self.list_panel, style="Muted.TLabel", wraplength=300)
+        self.scope_note.pack(before=self.table, anchor="w", fill="x", pady=(0, 6))
         self.applied_status = self.status_filter.get()
         self.applied_query = ""
         self.refresh()
@@ -280,6 +282,9 @@ class BookingView(ttk.Frame):
         elif state == "Đã hủy":
             rows = [r for r in rows if r["status"] == "cancelled"]
         self.records = {r["code"]: r for r in rows}
+        scope = f"Đợt {self.departure_filter}" if self.departure_filter else "Tất cả đợt"
+        hint = " · Chọn “Tất cả đơn” để bỏ lọc." if not rows and (self.departure_filter or query or state != "Tất cả") else ""
+        self.scope_note.configure(text=f"{scope} · {len(rows)} đơn{hint}")
         self.table.fill(
             (r["code"], r["contact"]["name"],
              f"{r['code']} · {len(r['passengers'])} khách · {money(r['total'])}",

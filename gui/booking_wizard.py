@@ -23,6 +23,7 @@ class BookingWizard(ttk.Frame):
         self.processing = False
         self.editing_index = None
         self.customer_id = None
+        self._loaded_contact = ("", "", "")
         self.customer_records = []
         self.saved_passengers = []
         self.saved_passenger_choices = {}
@@ -227,8 +228,8 @@ class BookingWizard(ttk.Frame):
         self.customer_query = field(contact, "Tìm khách đã lưu theo tên hoặc điện thoại")
         self.customer_query.bind("<KeyRelease>", lambda event: self.attempt(self.search_customers))
         self.customer_picker = field(contact, "Chọn hồ sơ khách", choices=[])
-        self.customer_picker.bind("<<ComboboxSelected>>", lambda event: self.attempt(self.choose_customer))
-        ttk.Button(contact, text="Nhập khách mới", command=self.new_customer).pack(anchor="w", pady=(0, 6))
+        self.customer_picker.bind("<<ComboboxSelected>>", lambda event: self.attempt(lambda: self.switch_contact(True)))
+        ttk.Button(contact, text="Nhập khách mới", command=lambda: self.attempt(lambda: self.switch_contact(False))).pack(anchor="w", pady=(0, 6))
         for key, title in (("name", "Họ tên *"), ("phone", "Điện thoại *"), ("email", "Email *"), ("code", "Mã đơn *")):
             group = ttk.Frame(contact, style="Surface.TFrame")
             group.pack(fill="x")
@@ -277,6 +278,26 @@ class BookingWizard(ttk.Frame):
         index = next((i for i, row in enumerate(self.customer_records) if row["id"] == self.customer_id), None)
         self.customer_picker.set(labels[index] if index is not None else "")
 
+    def switch_contact(self, from_picker):
+        """Bảo vệ phần nhập tay khi người dùng chuyển hồ sơ trong cùng bản nháp."""
+        keys = ("name", "phone", "email")
+        index = self.customer_picker.current() if from_picker else -1
+        if from_picker and (index < 0 or self.customer_records[index]["id"] == self.customer_id):
+            return
+        target = tuple(self.customer_records[index][key] for key in keys) if from_picker else ("", "", "")
+        current = tuple(self.entries[key].get().strip() for key in keys)
+        discards_edit = current != self._loaded_contact and current != target
+        if (discards_edit or self.contact_travels.get()) and not messagebox.askyesno(
+                "Đổi người liên hệ", "Thay thông tin liên hệ đang soạn? "
+                "Lựa chọn người liên hệ cùng đi sẽ được đặt lại.", parent=self.app.root):
+            if from_picker:
+                self.search_customers()  # Khôi phục lựa chọn cũ; không đụng tới nội dung nhập.
+            return
+        if from_picker:
+            self.choose_customer()
+        else:
+            self.new_customer()
+
     def choose_customer(self):
         index = self.customer_picker.current()
         if index < 0:
@@ -291,6 +312,7 @@ class BookingWizard(ttk.Frame):
         for key in ("name", "phone", "email"):
             self.entries[key].delete(0, "end")
             self.entries[key].insert(0, record[key])
+        self._loaded_contact = tuple(record[key] for key in ("name", "phone", "email"))
         self.saved_passengers = record["passengers"]
         for child in self.saved_passenger_panel.winfo_children():
             child.destroy()
@@ -319,6 +341,7 @@ class BookingWizard(ttk.Frame):
         self.contact_birth.delete(0, "end")
         for key in ("name", "phone", "email"):
             self.entries[key].delete(0, "end")
+        self._loaded_contact = ("", "", "")
         for person in self.passengers:
             person.pop("profile_id", None)
         self.set_contact_expanded(True)

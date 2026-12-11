@@ -82,10 +82,24 @@ class ReportView(ttk.Frame):
         self.table = DataTable(details, [("code", "Đợt"), ("count", "Khách"), ("capacity", "Sức chứa"),
                                          ("rate", "Lấp đầy"), ("revenue", "Doanh thu dự kiến"),
                                          ("cost", "Chi phí dự kiến")], 6)
+        self.row_finance = ttk.Button(details, text="Xem hòa vốn của đợt đã chọn",
+                                      command=self.open_selected_finance, state="disabled")
+        self.row_finance.pack(anchor="w", pady=(4, 6))
+        self.table.tree.bind("<<TreeviewSelect>>", self.sync_finance_action, add="+")
+        self.table.tree.bind("<Return>", self.open_selected_finance, add="+")
         self.table.pack(fill="both", expand=True)
         self.refresh()
 
-    def finance_dialog(self):
+    def sync_finance_action(self, event=None):
+        self.row_finance.configure(state="normal" if self.table.tree.selection() else "disabled")
+
+    def open_selected_finance(self, event=None):
+        selection = self.table.tree.selection()
+        if selection and self.table.tree.exists(selection[0]):
+            self.app.guard(lambda: self.finance_dialog(selection[0]))
+        return "break"
+
+    def finance_dialog(self, selected_code=None):
         codes = [r["code"] for r in self.rows]
         dialog = Dialog(self.app, "Lợi nhuận và hòa vốn dự kiến")
         if not codes:
@@ -93,6 +107,8 @@ class ReportView(ttk.Frame):
             dialog.save_button.pack_forget()
             return dialog
         choice = field(dialog.body, "Đợt khởi hành", choices=codes)
+        if selected_code in codes:
+            choice.set(selected_code)
         fare = dialog.fare = field(dialog.body, "Giá vé giả định cho một khách mới (đồng, để trống dùng giá người lớn)")
         wrapped_label(dialog.body, "Giữ giá vé và dịch vụ đã chốt của khách hiện tại. Mỗi khách bổ sung mua một vé theo giả định và không mua thêm dịch vụ.")
         result = ttk.Frame(dialog.body)
@@ -183,6 +199,7 @@ class ReportView(ttk.Frame):
         ])
         self.table.fill((r["code"], (r["code"], r["passengers"], r["capacity"], f"{r['occupancy']:.1%}",
                                      money(r["revenue"]), money(r["cost"]))) for r in self.rows)
+        self.sync_finance_action()
         self.fit_table()
         self.draw()
 

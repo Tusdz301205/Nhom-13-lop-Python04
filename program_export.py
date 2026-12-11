@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import tempfile
 
+from models.pricing import age_band_label
+
 
 def render_program(program: dict) -> str:
     """Chỉ xuất nội dung có trong Tour hoặc snapshot đã chọn."""
@@ -30,7 +32,9 @@ def render_program(program: dict) -> str:
         sections.append("<p>Giá và chương trình tham khảo của Tour.</p>")
     sections.append("<h2>Bảng giá vé tham khảo</h2><table><thead><tr><th>Nhóm tuổi</th><th>Giá vé (VND)</th></tr></thead><tbody>")
     for band in tour["price_bands"]:
-        sections.append(f"<tr><td>{band['min_age']}–{band['max_age']} tuổi</td><td>{band['price']:,}</td></tr>")
+        label = age_band_label(tour["price_bands"], band)
+        price = "Miễn phí" if band["price"] == 0 else f"{band['price']:,}"
+        sections.append(f"<tr><td>{escape(label)}</td><td>{price}</td></tr>")
     sections.append("</tbody></table>")
     if tour["services"]:
         sections.append("<h2>Dịch vụ có thể lựa chọn</h2><table><thead><tr><th>Dịch vụ</th><th>Đơn giá (VND)</th><th>Đơn vị</th></tr></thead><tbody>")
