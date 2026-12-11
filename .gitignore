@@ -28,4 +28,8 @@ data/
 .report-qa/
 
 # Local reports and test evidence
-/docs/
+/docs/*
+!/docs/GIAI_THICH_OOP_VA_KIEN_TRUC_NHOM13.md
+!/docs/GIAI_THICH_OOP_VA_TINH_NANG_NANG_CAO.md
+!/docs/DOI_CHIEU_YEU_CAU_DE_TAI_19.md
+!/docs/HUONG_DAN_DONG_GOI.md

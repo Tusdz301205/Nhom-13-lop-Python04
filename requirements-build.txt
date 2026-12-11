@@ -1,0 +1,2 @@
+# App dependencies stay in requirements.txt; this is only for building the Windows EXE.
+PyInstaller==6.16.0

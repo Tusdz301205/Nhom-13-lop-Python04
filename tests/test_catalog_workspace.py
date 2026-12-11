@@ -15,6 +15,52 @@ from service import TourService
 
 
 class CatalogWorkspaceTests(unittest.TestCase):
+    def test_compact_table_resize_and_keyboard_open_the_full_activity(self):
+        from copy import deepcopy
+        record = {
+            "code": "QA", "name": "Tour kiểm thử", "days": 1,
+            "itinerary": [{"day": 1, "activities": [
+                {"start": "08:00", "end": "09:00", "place": "Điểm một", "description": "Đầu ngày"},
+                {"start": "10:00", "end": "11:00", "place": "Điểm hai",
+                 "description": "Nội dung đầy đủ để đối chiếu với bảng hẹp. " * 5},
+            ]}],
+        }
+        root = create_window()
+        self.addCleanup(root.destroy)
+        install_theme(root)
+        errors = []
+        # Callback Tkinter mặc định chỉ ghi stderr, không khiến unittest thất bại.
+        with patch.object(root._root(), "report_callback_exception",
+                          side_effect=lambda exc, value, tb: errors.append(str(value))):
+            root.geometry("1100x700")
+            app = SimpleNamespace(root=root, session=SimpleNamespace(role="User"),
+                                  service=SimpleNamespace(list_tours=lambda: [deepcopy(record)], search=lambda: []))
+            view = ItineraryView(root, app)
+            view.pack(fill="both", expand=True)
+            root.update()
+            self.assertFalse(view.compact)
+            view.mode_button.invoke()
+            root.update()
+            root.geometry("760x600")
+            root.update()
+            self.assertTrue(view.compact)
+            self.assertTrue(view.table.tree.winfo_ismapped())
+            self.assertFalse(view.view_button.winfo_manager())
+            self.assertEqual(errors, [])
+            tree = view.table.tree
+            tree.focus_force()
+            tree.focus("0-0")
+            root.update()
+            tree.event_generate("<Down>")
+            root.update()
+            self.assertEqual(view.selected_activity, "0-1")
+            self.assertTrue(view.activity_detail.winfo_ismapped())
+            self.assertTrue(view.view_button.winfo_ismapped())
+            texts = [w.cget("text") for w in view.activity_detail.winfo_children()]
+            self.assertIn(record["itinerary"][0]["activities"][1]["description"], texts)
+            self.assertEqual(errors, [])
+
+
     def test_inline_edits_and_day_timeline(self):
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)

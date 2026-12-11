@@ -1,0 +1,4 @@
+﻿tour_code,min_age,max_age,price,is_adult
+T-MAU,0,1,0,False
+T-MAU,2,11,500000,False
+T-MAU,12,120,750000,True

@@ -4,7 +4,7 @@ from datetime import date
 import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
-from tkcalendar import DateEntry
+from tkcalendar import Calendar, DateEntry
 from PIL import Image, ImageDraw, ImageTk
 
 
@@ -14,6 +14,7 @@ from gui.design import (
 )
 
 STATUS = {"open": "Mở bán", "closed": "Đóng bán", "cancelled": "Đã hủy", "confirmed": "Đã xác nhận"}
+QUARTER_HOURS = tuple(f"{hour:02d}:{minute:02d}" for hour in range(24) for minute in (0, 15, 30, 45))
 
 
 def money(value):
@@ -126,6 +127,93 @@ def field(parent, label, value="", kind="text", choices=None):
         entry.insert(0, str(value))
     entry.pack(fill="x")
     return entry
+
+
+def add_date_picker(entry):
+    """Thêm lịch cho ô ISO, chỉ thay nội dung khi người dùng xác nhận."""
+    entry.pack_configure(side="left", fill="x", expand=True)
+    ttk.Button(entry.master, text="Chọn ngày…", command=lambda: _pick_date(entry)).pack(side="right", padx=(6, 0))
+    return entry
+
+
+def _pick_date(entry):
+    try:
+        selected = date.fromisoformat(entry.get().strip())
+    except ValueError:
+        selected = None
+    shown = selected or date.today()
+    owner = entry.winfo_toplevel()
+    previous_grab = owner.grab_current()
+    popup = tk.Toplevel(owner)
+    popup.title("Chọn ngày")
+    popup.transient(owner)
+    popup.resizable(False, False)
+    popup.minsize(370, 340)
+    panel = ttk.Frame(popup, padding=12)
+    panel.pack(fill="both", expand=True)
+    tools = ttk.Frame(panel)
+    tools.pack(fill="x", pady=(0, 6))
+    ttk.Label(tools, text="Đến năm").pack(side="left", padx=(0, 6))
+    year = ttk.Spinbox(tools, from_=1, to=9999, width=7)
+    year.set(str(shown.year))
+    year.pack(side="left")
+    notice = ttk.Label(panel, style="Muted.TLabel")
+    calendar = Calendar(panel, selectmode="day", locale="vi_VN", showweeknumbers=False,
+                        showothermonthdays=False, mindate=date.min, maxdate=date.max,
+                        year=shown.year, month=shown.month, day=shown.day)
+    calendar.pack(fill="both", expand=True)
+    if selected is None:
+        calendar.selection_clear()
+    notice.pack(fill="x", pady=6)
+    actions = ttk.Frame(panel)
+    actions.pack(fill="x")
+
+    def confirm():
+        value = calendar.selection_get()
+        if value is not None:
+            entry.delete(0, "end")
+            entry.insert(0, value.isoformat())
+            popup.destroy()
+            entry.event_generate("<<DatePicked>>", when="tail")
+
+    accept = ttk.Button(actions, text="Dùng ngày này", command=confirm, style="Primary.TButton")
+    accept.pack(side="right")
+    ttk.Button(actions, text="Đóng", command=popup.destroy).pack(side="right", padx=(0, 6))
+
+    def update_choice(event=None):
+        available = calendar.selection_get() is not None
+        notice.configure(text="" if available else "Chọn một ngày trên lịch.")
+        accept.configure(state="normal" if available else "disabled")
+
+    def jump_to_year(event=None):
+        try:
+            month, _ = calendar.get_displayed_month()
+            target = date(int(year.get()), month, 1)
+        except ValueError:
+            notice.configure(text="Nhập năm từ 1 đến 9999.")
+        else:
+            calendar.selection_clear()
+            calendar.see(target)
+            update_choice()
+        return "break"
+
+    ttk.Button(tools, text="Đi", command=jump_to_year).pack(side="left", padx=(6, 0))
+    year.bind("<Return>", jump_to_year)
+    calendar.bind("<<CalendarSelected>>", update_choice)
+    popup.bind("<Escape>", lambda event: popup.destroy())
+
+    def restore_parent(event):
+        if event.widget is popup:
+            if previous_grab and previous_grab.winfo_exists():
+                previous_grab.grab_set()
+            if entry.winfo_exists():
+                entry.focus_set()
+
+    popup.bind("<Destroy>", restore_parent)
+    update_choice()
+    popup.grab_set()
+    year.focus_set()
+
 
 
 def header(parent, title, description):
@@ -304,7 +392,7 @@ class Dialog(tk.Toplevel):
             "<MouseWheel>",
             lambda event: (
                 self.canvas.yview_scroll(-int(event.delta / 120), "units")
-                if event.widget.winfo_class() not in ("Treeview", "TCombobox", "TEntry")
+                if event.widget.winfo_class() not in ("Treeview", "Listbox", "TCombobox", "Text")
                 else None
             ),
         )

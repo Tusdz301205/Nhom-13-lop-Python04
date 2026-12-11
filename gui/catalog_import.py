@@ -1,0 +1,147 @@
+"""Admin xem trước toàn bộ lô rồi xác nhận nhập danh mục."""
+import json
+from queue import Empty, Queue
+from threading import Thread
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+
+from gui.widgets import Dialog, field, wrapped_label
+
+
+class CatalogImportDialog(Dialog):
+    def __init__(self, view):
+        self.view = view
+        view.app.session.require("Admin")
+        super().__init__(view.app, "Nhập danh mục CSV / Excel", 820)
+        self.preview = None
+        self.results = Queue()
+        self.busy = False
+        wrapped_label(self.body, "Nhập toàn bộ lô hoặc không nhập gì. Mã đã có bị từ chối. Tour dùng các bảng liên kết của mẫu. Chọn tệp chỉ tạo bản xem trước.")
+        self.kind = field(self.body, "Loại dữ liệu", choices=["Điểm đến", "Tour và bảng liên kết"])
+        self.kind.bind("<<ComboboxSelected>>", lambda event: self.invalidate())
+        self.path = field(self.body, "Tệp CSV hoặc .xlsx")
+        self.path.configure(state="readonly")
+        self.selected_path = tk.StringVar(self)
+        self.path.configure(textvariable=self.selected_path)
+        self.choose_button = ttk.Button(self.body, text="Chọn tệp và xem trước", command=self.choose)
+        self.choose_button.pack(anchor="w", pady=6)
+        self.summary = wrapped_label(self.body, "Chưa có lô đã xem trước.")
+        notebook = ttk.Notebook(self.body)
+        notebook.pack(fill="both", expand=True)
+        self.records_text = self.text_tab(notebook, "Dữ liệu sẽ nhập")
+        self.errors_text = self.text_tab(notebook, "Các dòng lỗi")
+        self.preview_tabs = notebook
+        self.save_button.configure(text="Xác nhận nhập toàn bộ", command=self.confirm, state="disabled")
+        self.poll_id = None
+        self.bind("<Destroy>", self.cancel_poll, add="+")
+
+    def cancel_poll(self, event):
+        if event.widget is self and self.poll_id is not None:
+            self.after_cancel(self.poll_id)
+            self.poll_id = None
+
+    @staticmethod
+    def text_tab(notebook, title):
+        frame = ttk.Frame(notebook)
+        notebook.add(frame, text=title)
+        text = tk.Text(frame, wrap="word", height=12, state="disabled")
+        scroll = ttk.Scrollbar(frame, orient="vertical", command=text.yview)
+        text.configure(yscrollcommand=scroll.set)
+        text.grid(row=0, column=0, sticky="nsew")
+        scroll.grid(row=0, column=1, sticky="ns")
+        frame.rowconfigure(0, weight=1)
+        frame.columnconfigure(0, weight=1)
+        return text
+
+    @staticmethod
+    def replace_text(widget, value):
+        widget.configure(state="normal")
+        widget.delete("1.0", "end")
+        widget.insert("1.0", value)
+        widget.configure(state="disabled")
+
+    def invalidate(self):
+        self.preview = None
+        self.replace_text(self.records_text, "")
+        self.replace_text(self.errors_text, "")
+        self.error.configure(text="")
+        self.save_button.configure(state="disabled")
+        self.summary.configure(text="Chọn tệp để xem trước dữ liệu theo loại đã chọn.")
+
+    def choose(self):
+        if self.busy:
+            return
+        path = filedialog.askopenfilename(parent=self, title="Chọn Destinations.csv hoặc Tours.csv / workbook .xlsx",
+                    filetypes=[("CSV / Excel", "*.csv *.xlsx")])
+        if not path:
+            return
+        self.selected_path.set(path)
+        self.load_preview()
+
+    def load_preview(self):
+        if self.busy:
+            return
+        self.invalidate()
+        path = self.path.get().strip()
+        kind = "destinations" if self.kind.get() == "Điểm đến" else "tours"
+        self.start_job("preview", lambda: self.app.service.preview_import(path, kind))
+
+    def start_job(self, operation, action):
+        self.busy = True
+        self.error.configure(text="")
+        self.choose_button.configure(state="disabled")
+        self.kind.configure(state="disabled")
+        self.path.configure(state="disabled")
+        self.save_button.configure(state="disabled")
+        self.summary.configure(text="Đang kiểm tra dữ liệu…" if operation == "preview" else "Đang nhập nguyên lô…")
+        def worker():
+            try:
+                self.results.put((operation, action(), None))
+            except Exception as exc:
+                # Luồng nền chuyển lỗi về Tk để hiển thị và khôi phục điều khiển.
+                self.results.put((operation, None, exc))
+        Thread(target=worker, daemon=True).start()
+        self.poll_id = self.after(50, self.poll)
+
+    def poll(self):
+        self.poll_id = None
+        try:
+            operation, result, error = self.results.get_nowait()
+        except Empty:
+            self.poll_id = self.after(50, self.poll)
+        else:
+            self.busy = False
+            self.choose_button.configure(state="normal")
+            self.kind.configure(state="readonly")
+            self.path.configure(state="readonly")
+            if error is not None:
+                self.invalidate()
+                self.error.configure(text=str(error))
+                self.summary.configure(text="Chưa nhập bản ghi nào. Hãy kiểm tra lỗi và xem trước lại.")
+            elif operation == "preview":
+                self.preview = result
+                count = len(json.loads(result.records_json))
+                if result.errors:
+                    tables = json.loads(result.tables_json)
+                    total = sum(len(tables.get(name, [])) for name in ("Destinations", "Tours"))
+                    summary = f"{count} bản ghi hợp lệ · {len(result.errors)} lỗi. Từ chối cả lô {total} bản ghi."
+                else:
+                    summary = f"{count} bản ghi hợp lệ. Kiểm tra dữ liệu rồi nhấn Xác nhận nhập toàn bộ."
+                self.summary.configure(text=summary)
+                self.replace_text(self.records_text, result.records_json)
+                self.replace_text(self.errors_text, "\n".join(result.errors) or "Không có lỗi.")
+                tab = self.errors_text if result.errors else self.records_text
+                self.preview_tabs.select(tab.master)
+                self.save_button.configure(state="disabled" if result.errors else "normal")
+            else:
+                self.preview = None
+                self.summary.configure(text=f"Đã nhập {result['imported']} bản ghi · Từ chối {result['rejected']} bản ghi.")
+                self.app.refresh()
+
+    def confirm(self):
+        if self.busy or self.preview is None:
+            return
+        if not messagebox.askyesno("Nhập toàn bộ lô", "Xác nhận ghi các điểm đến và Tour vừa xem vào danh mục?", parent=self):
+            return
+        preview = self.preview
+        self.start_job("commit", lambda: self.app.service.commit_import(preview))

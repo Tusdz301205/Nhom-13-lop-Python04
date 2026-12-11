@@ -5,6 +5,8 @@ from tkinter import ttk, messagebox
 from gui.record_list import RecordList
 from gui.design import PRIMARY, MUTED, WARNING, DANGER, status_badge
 from gui.widgets import STATUS, button, field, header, list_editor, money, wrapped_label, error_text
+from services.base import BookingConflict
+from services.cancellations import reduction_amount
 
 
 def passenger_editor(parent, app, passengers):
@@ -59,7 +61,7 @@ def order_workspace(page):
     page.bind("<Configure>", lambda event: layout_orders(page, event.width), add="+")
     page.table.on_select = lambda: choose_order(page)
     page.table.on_activate = lambda: open_order_detail(page) if page.selected_code else None
-    page.open_selected = ttk.Button(page.list_panel, text="Mở đơn đã chọn", command=lambda: open_order_detail(page) if page.selected_code else None)
+    page.open_selected = ttk.Button(page.list_panel, text="Mở đơn đã chọn", state="disabled", command=lambda: open_order_detail(page) if page.selected_code else None)
     page.open_selected.pack(before=page.table, anchor="w", pady=(0, 8))
 
 
@@ -131,6 +133,7 @@ def select_order(page):
         return False
     page.draft = None
     page.selected_code = code
+    page.open_selected.configure(state="normal" if code is not None else "disabled")
     for child in page.detail_panel.winfo_children():
         child.destroy()
     if code is None:
@@ -173,6 +176,9 @@ def order_sections(parent, record):
         else:
             actions = {"cancel_approved": "Chấp thuận hủy", "cancel_rejected": "Từ chối hủy",
                        "departure_cancelled": "Hủy đợt", "amended": "Điều chỉnh đơn"}
+            actions.update(cancel_expired="Hết hạn yêu cầu hủy", direct_cancelled="Admin hủy trực tiếp",
+                           reduction_approved="Đã giảm khách", reduction_rejected="Từ chối giảm khách",
+                           reduction_invalidated="Yêu cầu giảm hết hiệu lực")
             history = list(record["history"])
             if record["cancel_request"]:
                 history.append(dict(action="cancel_requested", reason=record["cancel_request"],
@@ -191,7 +197,14 @@ def order_sections(parent, record):
                 actor = item.get("actor") or ""
                 wrapped_label(row, timestamp + (" · " + actor if actor else ""), foreground=MUTED)
                 if item.get("request"):
-                    wrapped_label(row, "Khách đề nghị · " + item["request"], foreground=MUTED)
+                    request = item["request"]
+                    if isinstance(request, dict):
+                        request = f"{len(request['ids'])} khách · {request['reason']}"
+                    wrapped_label(row, "Khách đề nghị · " + request, foreground=MUTED)
+                if "previous_total" in item:
+                    wrapped_label(row, "Trước thay đổi · " + money(item["previous_total"]))
+                if isinstance(item.get("after"), dict):
+                    wrapped_label(row, f"Còn {item['after']['count']} khách · {money(item['after']['total'])}")
                 wrapped_label(row, item.get("reason", ""))
             if not history:
                 wrapped_label(page, "Chưa có thay đổi được ghi nhận.", foreground=MUTED)
@@ -206,7 +219,7 @@ class BookingView(ttk.Frame):
         bar = header(self, "Đơn đăng ký", "Chọn đơn để chuẩn bị khách, bổ sung dịch vụ và theo dõi xử lý.")
         ttk.Button(bar, text="Đăng ký khách", style="Primary.TButton",
                    command=app.show_booking).pack(side="left")
-        ttk.Button(bar, text="Tất cả đơn", command=lambda: self.select_departure(None)).pack(side="right")
+        ttk.Button(bar, text="Tất cả đơn", command=self.show_all_orders).pack(side="right")
         order_workspace(self)
         self.query = field(self.list_panel, "Tìm mã đơn, tên khách hoặc đợt")
         self.query.master.pack(before=self.table, fill="x", pady=(0, 8))
@@ -221,6 +234,18 @@ class BookingView(ttk.Frame):
 
     def can_leave(self):
         return may_leave(self)
+
+    def show_all_orders(self):
+        if self.departure_filter is not None or self.query.get() or self.status_filter.get() != "Tất cả":
+            if not self.can_leave():
+                return
+            self.draft = None
+            self.departure_filter = None
+            self.query.delete(0, "end")
+            self.status_filter.current(0)
+            self.refresh()
+        show_order_list(self)
+
 
     def select_departure(self, code):
         if self.can_leave():
@@ -275,7 +300,13 @@ class BookingView(ttk.Frame):
                      and datetime.fromisoformat(departure["starts_at"]) > self.app.service.now())
         actions = ttk.Frame(self.detail_panel, style="Surface.TFrame")
         actions.pack(fill="x", pady=6)
-        if available:
+        if self.app.session.role == "Admin" and record["status"] == "confirmed" and datetime.fromisoformat(departure["starts_at"]) > self.app.service.now():
+            button(actions, "Hủy đơn", lambda: self.direct_cancel(record))
+        if record.get("reduction_request"):
+            wrapped_label(actions, "Đang chờ Admin duyệt giảm hành khách.", foreground=WARNING)
+        elif available:
+            if len(record["passengers"]) > 1:
+                button(actions, "Giảm hành khách", lambda: self.reduce(record))
             button(actions, "Điều chỉnh đơn", lambda: self.app.guard(self.amend), True)
             button(actions, "Yêu cầu hủy", lambda: self.app.guard(self.request))
         elif record["cancel_request"]:
@@ -291,6 +322,7 @@ class BookingView(ttk.Frame):
             return self.draft
         self.draft = None
         record = self.records[self.selected_code]
+        expected_version = record.get("version", 0)
         departure = self.departures[record["departure_code"]]
         self.details()
         self.tabs.pack_forget()
@@ -352,6 +384,7 @@ class BookingView(ttk.Frame):
             for item in record["services"]:
                 remove_services[item["code"]] = field(reductions, f"Giảm {item['name']}", False, "check")
             reason = field(reductions, "Lý do điều chỉnh hoặc giảm")
+            wrapped_label(reductions, "Bổ sung và giảm hành khách cần lưu thành từng thao tác riêng. Giảm toàn bộ phải dùng hủy đơn.", foreground=MUTED)
         panel.has_changes = lambda: bool(
             panel.passengers or panel.person_name.get().strip()
             or panel.person_birth.get_date() != date.today()
@@ -367,17 +400,23 @@ class BookingView(ttk.Frame):
                 if panel.person_name.get().strip():
                     return
             try:
+                if panel.passengers and any(w.get() for w in remove_people.values()):
+                    raise ValueError("Hãy lưu bổ sung và giảm hành khách thành từng thao tác riêng.")
                 self.app.service.amend_booking(
                     record["code"], add_passengers=panel.passengers,
                     add_service_codes=[key for key, w in choices.items() if w.get()],
                     remove_passenger_indices=[key for key, w in remove_people.items() if w.get()],
                     remove_service_codes=[key for key, w in remove_services.items() if w.get()],
                     reason=reason.get() if reason is not None else "",
+                    expected_version=expected_version,
                 )
                 self.draft = None
                 self.refresh()
                 if hasattr(self.app, "toast"):
                     self.app.toast(f"Đã điều chỉnh đơn {record['code']}")
+            except BookingConflict as exc:
+                panel.error.configure(text=error_text(exc))
+                panel.reload_button.pack(anchor="w", pady=4)
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 panel.error.configure(text=error_text(exc))
 
@@ -385,6 +424,7 @@ class BookingView(ttk.Frame):
         actions.pack(before=panel.winfo_children()[0], fill="x", pady=6)
         panel.save_button = button(actions, "Lưu điều chỉnh", save, True)
         button(actions, "Bỏ chỉnh sửa", self.cancel_draft)
+        panel.reload_button = ttk.Button(panel, text="Tải lại đơn mới nhất…", command=self.refresh)
         panel.reason = reason
         panel.remove_people = remove_people
         panel.remove_services = remove_services
@@ -396,18 +436,111 @@ class BookingView(ttk.Frame):
             self.draft = None
             self.details()
 
+    def direct_cancel(self, record):
+        def confirm(reason):
+            if not messagebox.askyesno("Hủy đơn", f"Hủy đơn {record['code']} và giải phóng toàn bộ chỗ?", parent=self.app.root):
+                return False
+            self.app.service.direct_cancel(record["code"], reason, record.get("version", 0))
+            self.app.toast("Đã hủy đơn " + record["code"])
+        return reason_dialog(self.app, "Hủy trực tiếp đơn " + record["code"], confirm)
+
+    def reduce(self, record):
+        if not self.can_leave():
+            return
+        self.draft = None
+        self.details()
+        self.tabs.pack_forget()
+        panel = self.draft = ttk.Frame(self.detail_panel, padding=12, style="Card.TFrame")
+        panel.pack(fill="x", pady=8)
+        people = record["passengers"]
+        wrapped_label(panel, f"{record['code']} · {len(people)} khách · Đã xác nhận", font=("Segoe UI", 12, "bold"))
+        choices = panel.choices = []
+        panel.has_changes = lambda: any(w.get() for w in choices)
+        summary = ttk.Frame(panel)
+        totals = [ttk.Label(summary, style="SurfaceTitle.TLabel", padding=10) for _ in range(2)]
+        for label in totals:
+            label.pack(side="left", fill="x", expand=True)
+        def indices():
+            return [i for i, w in enumerate(choices) if w.get()]
+
+        def preview():
+            selected = indices()
+            for i, w in enumerate(choices):
+                w.master.configure(style="Card.TFrame" if i in selected else "Surface.TFrame")
+            valid = 0 < len(selected) < len(people)
+            panel.next_button.configure(state="normal" if valid else "disabled",
+                                        text=f"Tiếp tục gửi yêu cầu giảm {len(selected)} khách")
+            totals[0].configure(text=f"Còn {len(people)-len(selected)}/{len(people)} khách")
+            totals[1].configure(text="Vé · " + money(sum(people[i]["price"] for i in selected)))
+            if not valid:
+                details.configure(text="Hãy chọn khách cần giảm." if not selected else "Để giảm toàn bộ, hãy yêu cầu hủy đơn.")
+                return
+            amount = reduction_amount(record, selected)
+            details.configure(text=f"Dịch vụ theo người · {money(amount['services'])}    Tổng giảm · {money(amount['total'])}")
+
+        def review():
+            selected = indices()
+            amount = reduction_amount(record, selected)
+            names = ", ".join(people[i]["name"] for i in selected)
+            self.draft = None
+            panel.pack_forget()
+
+            def restore_selection():
+                current = next((row for row in self.app.service.list_bookings() if row["code"] == record["code"]), None)
+                if (current is None or current.get("version", 0) != record.get("version", 0)
+                        or current["status"] != "confirmed" or current.get("cancel_request")
+                        or current.get("reduction_request")):
+                    panel.destroy()
+                    self.refresh()
+                    self.app.toast("Đơn đã thay đổi. Hãy chọn lại hành khách từ dữ liệu mới nhất.")
+                    return
+                self.draft = panel
+                panel.pack(fill="x", pady=8)
+
+            def submit(reason):
+                self.app.service.request_reduction(record["code"], selected, reason, record.get("version", 0))
+                panel.destroy()
+                self.app.toast("Đã gửi yêu cầu giảm khách.")
+            form = reason_dialog(self.app, f"Giảm {names} · Còn {amount['remaining']} khách · Giảm {money(amount['total'])}",
+                                 submit, on_back=restore_selection)
+            form.save_button.configure(text="Gửi yêu cầu giảm")
+            wrapped_label(form, "Giá trị giảm không phải số tiền hoàn lại.")
+
+        for person in people:
+            row = ttk.Frame(panel, style="Surface.TFrame", padding=6)
+            row.pack(fill="x", pady=2)
+            ttk.Label(row, text=money(person["price"]), style="Surface.TLabel").pack(side="right")
+            choice = field(row, person["name"], False, "check")
+            choice.configure(command=preview)
+            choices.append(choice)
+        def clear():
+            for choice in choices:
+                choice.value.set(False)
+            preview()
+        ttk.Button(panel, text="Bỏ chọn tất cả", command=clear).pack(anchor="w")
+        summary.pack(fill="x", pady=6)
+        details = wrapped_label(panel, "")
+        wrapped_label(panel, "Giá trị giảm không phải số tiền hoàn lại.", foreground=MUTED)
+        actions = ttk.Frame(panel)
+        actions.pack(fill="x", pady=6)
+        panel.next_button = button(actions, "Tiếp tục", review, True)
+        button(actions, "Quay lại", self.cancel_draft)
+        preview()
+        return panel
+
     def request(self):
         code = self.selected_code
+        expected_version = self.records[code].get("version", 0)
 
         def request(reason):
-            self.app.service.request_cancel(code, reason)
+            result = self.app.service.request_cancel(code, reason, expected_version=expected_version)
             if hasattr(self.app, "toast"):
-                self.app.toast(f"Đã gửi yêu cầu hủy · {code}")
+                self.app.toast(f"Đã tự động duyệt hủy · {code}" if result == "approved" else f"Đã gửi yêu cầu hủy · {code}")
 
         return reason_dialog(self.app, "Tạo yêu cầu hủy", request)
 
 
-def reason_dialog(app, title, callback):
+def reason_dialog(app, title, callback, on_back=None):
     owner = app.page
     if getattr(owner, "draft", None) is not None:
         if not owner.can_leave():
@@ -450,6 +583,9 @@ def reason_dialog(app, title, callback):
                 owner.draft = None
             panel.destroy()
             app.refresh()
+        except BookingConflict as exc:
+            panel.error.configure(text=error_text(exc))
+            panel.reload_button.pack(anchor="w", pady=4)
         except (ValueError, KeyError, TypeError, OSError) as exc:
             panel.error.configure(text=error_text(exc))
         finally:
@@ -463,11 +599,16 @@ def reason_dialog(app, title, callback):
         if hasattr(owner, "draft"):
             owner.draft = None
         panel.destroy()
+        if on_back is not None:
+            on_back()
+        elif tabs is not None and tabs.winfo_exists() and not tabs.winfo_manager():
+            owner.details()
 
     panel.save_button = button(actions, "Xác nhận xử lý", save, True)
     if title == "Chấp thuận hủy":
         panel.save_button.configure(style="Danger.TButton")
     button(actions, "Quay lại", cancel)
+    panel.reload_button = ttk.Button(panel, text="Tải lại đơn mới nhất…", command=owner.refresh)
     panel.reason.focus_set()
     return panel
 
@@ -482,8 +623,22 @@ def request_priority(departure, now):
 
 
 def latest_decision(record):
-    decisions = [h for h in record["history"] if h.get("action") in ("cancel_approved", "cancel_rejected")]
-    return max(decisions, key=lambda h: h.get("at", ""), default=None)
+    if record.get("cancel_request"):
+        return None
+    # History is appended in transaction order, including events sharing a timestamp.
+    for event in reversed(record["history"]):
+        action = event.get("action")
+        if action in ("cancel_approved", "cancel_rejected", "cancel_expired"):
+            return event
+        if action in ("direct_cancelled", "departure_cancelled") and event.get("request"):
+            return event
+    return None
+
+
+def decision_label(decision):
+    return {"cancel_approved": "Đã duyệt hủy", "cancel_rejected": "Đã từ chối",
+            "cancel_expired": "Hết hạn", "direct_cancelled": "Admin đã hủy đơn",
+            "departure_cancelled": "Đã hủy đợt"}[decision["action"]]
 
 
 class CancellationView(ttk.Frame):
@@ -492,7 +647,7 @@ class CancellationView(ttk.Frame):
         self.app = app
         header(self, "Yêu cầu hủy", "Xem lý do, kiểm tra số chỗ và ghi quyết định trong cùng hồ sơ.")
         order_workspace(self)
-        self.status_filter = field(self.list_panel, "Danh sách yêu cầu", choices=["Chờ duyệt", "Đã xử lý"])
+        self.status_filter = field(self.list_panel, "Danh sách yêu cầu", choices=["Chờ duyệt", "Đã xử lý", "Giảm khách"])
         self.status_filter.master.pack(before=self.table, fill="x", pady=(0, 8))
         self.status_filter.bind("<<ComboboxSelected>>", lambda event: self.refresh())
         self.applied_status = self.status_filter.get()
@@ -515,7 +670,9 @@ class CancellationView(ttk.Frame):
         self.applied_status = self.status_filter.get()
         self.departures = {r["code"]: r for r in self.app.service.search()}
         all_orders = self.app.service.list_bookings()
-        if self.applied_status == "Đã xử lý":
+        if self.applied_status == "Giảm khách":
+            rows = [r for r in all_orders if r.get("reduction_request")]
+        elif self.applied_status == "Đã xử lý":
             rows = [r for r in all_orders if latest_decision(r)]
             rows.sort(key=lambda r: latest_decision(r).get("at", ""), reverse=True)
         else:
@@ -528,7 +685,7 @@ class CancellationView(ttk.Frame):
             departure = self.departures[record["departure_code"]]
             when = datetime.fromisoformat(departure["starts_at"])
             decision = latest_decision(record) if self.applied_status == "Đã xử lý" else None
-            state = ("Đã duyệt hủy" if decision["action"] == "cancel_approved" else "Đã từ chối") if decision else request_priority(departure, now)
+            state = decision_label(decision) if decision else request_priority(departure, now)
             cards.append((record["code"], record["contact"]["name"],
                           f"{departure['tour_name']}\n{when:%d/%m · %H:%M}",
                           f"{state} · {record['code']}"))
@@ -543,6 +700,21 @@ class CancellationView(ttk.Frame):
         record = self.records[self.selected_code]
         departure = self.departures[record["departure_code"]]
         order_heading(self.detail_panel, record, departure)
+        if self.applied_status == "Giảm khách":
+            request = record["reduction_request"]
+            names = ", ".join(p["name"] for p in record["passengers"] if p.get("passenger_id") in request["ids"])
+            amounts = request["amounts"]
+            wrapped_label(self.detail_panel, f"Giảm {names} · Còn {amounts['remaining']} khách")
+            wrapped_label(self.detail_panel, f"Vé {money(amounts['tickets'])} · Dịch vụ {money(amounts['services'])} · Tổng giảm {money(amounts['total'])}")
+            wrapped_label(self.detail_panel, "Giá trị giảm không phải số tiền hoàn lại.")
+            wrapped_label(self.detail_panel, request["reason"])
+            if self.app.session.role == "Admin":
+                actions = ttk.Frame(self.detail_panel)
+                actions.pack(fill="x")
+                button(actions, "Duyệt giảm", lambda: self.resolve_reduction(record, True), True)
+                button(actions, "Từ chối", lambda: self.resolve_reduction(record, False))
+            self.tabs = order_sections(self.detail_panel, record)
+            return
         viewing_pending = self.applied_status == "Chờ duyệt"
         decision = latest_decision(record)
         title = "Khách đề nghị" if viewing_pending else "Yêu cầu đã xử lý"
@@ -554,7 +726,7 @@ class CancellationView(ttk.Frame):
         actions = ttk.Frame(self.detail_panel, style="Surface.TFrame")
         actions.pack(fill="x", pady=8)
         if not viewing_pending:
-            label = "Đã duyệt hủy" if decision["action"] == "cancel_approved" else "Đã từ chối yêu cầu"
+            label = decision_label(decision)
             status_badge(actions, label, "success" if decision["action"] == "cancel_approved" else "neutral").pack(anchor="w")
             wrapped_label(actions, decision.get("reason", ""))
         elif self.app.session.role == "Admin":
@@ -573,9 +745,18 @@ class CancellationView(ttk.Frame):
     def show_detail(self, event=None):
         self.details()
 
+    def resolve_reduction(self, record, approve):
+        def decide(reason):
+            if approve and not messagebox.askyesno("Duyệt giảm khách", "Xác nhận giảm khách và giải phóng chỗ?", parent=self.app.root):
+                return False
+            self.app.service.resolve_reduction(record["code"], approve, reason, record.get("version", 0))
+            self.app.toast("Đã xử lý yêu cầu giảm khách.")
+        return reason_dialog(self.app, "Duyệt giảm khách" if approve else "Từ chối giảm khách", decide)
+
     def resolve(self, approve):
         code = self.selected_code
         record = self.records[code]
+        expected_version = record.get("version", 0)
         if self.applied_status != "Chờ duyệt" or not record["cancel_request"]:
             raise ValueError("Yêu cầu đã được xử lý. Hãy làm mới danh sách.")
 
@@ -587,7 +768,7 @@ class CancellationView(ttk.Frame):
             ):
                 return False
             before = next(d["remaining"] for d in self.app.service.search() if d["code"] == record["departure_code"])
-            self.app.service.resolve_cancel(code, approve, reason)
+            self.app.service.resolve_cancel(code, approve, reason, expected_version=expected_version)
             after = next(d["remaining"] for d in self.app.service.search() if d["code"] == record["departure_code"])
             if hasattr(self.app, "toast"):
                 self.app.toast(f"Đã hủy đơn {code} · giải phóng {after - before} chỗ" if approve else f"Đã từ chối yêu cầu · {code}")

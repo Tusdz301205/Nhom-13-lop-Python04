@@ -23,7 +23,9 @@ def enable_windows_dpi():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=DATA_DIR, help="Thư mục dữ liệu JSON")
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--data-dir", type=Path, default=DATA_DIR, help="Thư mục dữ liệu JSON")
+    options.add_argument("--demo", action="store_true", help="Mở kho minh họa riêng, không thay đổi kho đang dùng")
     args = parser.parse_args()
     enable_windows_dpi()
     try:
@@ -34,6 +36,11 @@ def main():
     root.withdraw()
     try:
         from gui.app import TourApp
+        if args.demo:
+            from demo import load_demo
+            args.data_dir = DATA_DIR.parent / "demo-data"
+            if not (args.data_dir / "tours.json").exists():
+                load_demo(args.data_dir)
         session = Session(args.data_dir / "accounts.json")
         service = TourService(open_tour_store(args.data_dir), session)
         TourApp(root, service, session)

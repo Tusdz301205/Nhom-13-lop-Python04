@@ -47,7 +47,7 @@ def exercise(directory, screenshots=None):
             if sys.platform == "win32":
                 # Capture the Tk client, even if another desktop window overlaps it.
                 image = ImageGrab.grab(window=window.winfo_id())
-            if image is None or image.convert("L").getextrema()[0] == image.convert("L").getextrema()[1]:
+            if image is None:
                 x, y = window.winfo_rootx(), window.winfo_rooty()
                 image = ImageGrab.grab(bbox=(x, y, x + window.winfo_width(), y + window.winfo_height()))
             if image.convert("L").getextrema() == (0, 0):
@@ -75,9 +75,13 @@ def exercise(directory, screenshots=None):
             root.update()
             assert app.current == name and not errors, (name, errors)
         original_geometry = root.geometry()
-        for size in ("1280x820", "1024x700", "940x600"):
-            root.geometry(size)
+        root.maxsize(1920, 1080)
+        for size in ("1920x1080", "1280x820", "1024x700", "940x600"):
+            root.overrideredirect(size == "1920x1080")
+            root.geometry(size + "+0+0")
             root.update()
+            print("Tk", size, root.winfo_width(), root.winfo_height(), "DPI", round(root.winfo_fpixels("1i")), flush=True)
+            assert size == f"{root.winfo_width()}x{root.winfo_height()}"
             for name in app.nav_buttons:
                 app.show(name)
                 root.update()
@@ -92,6 +96,12 @@ def exercise(directory, screenshots=None):
         root.update()
         assert not errors, errors
         app.show("Tài khoản")
+        app.page.auto.invoke()
+        enter(app.page.hours, "96")
+        app.page.save_policy()
+        assert service.get_cancel_policy() == {"enabled": True, "hours": 96}
+        app.page.auto.invoke()
+        app.page.save_policy()
         user_form = app.page.create()
         inputs = [
             child
@@ -105,7 +115,16 @@ def exercise(directory, screenshots=None):
         capture("tai_khoan", root)
         app.show("Quản lý Tour")
         capture("tour", root)
+        places = app.page.destinations()
+        form = places.edit(False)
+        for key, value in dict(code="DD", name="Huế", province="Huế").items():
+            enter(form.entries[key], value)
+        save(form)
+        assert places.table.tree.exists("DD")
+        capture("diem_den", places)
+        places.destroy()
         draft = app.page.edit(False)
+        assert "Huế" in draft.entries["destination"].cget("values")
         for key, value in dict(code="TEST", name="Tour thực hành", destination="Huế", days="1").items():
             enter(draft.entries[key], value)
         band = draft.bands.edit()
@@ -113,6 +132,7 @@ def exercise(directory, screenshots=None):
         band.entries["is_adult"].invoke()
         save(band)
         save(draft)
+        assert service.store.read()["tours"]["TEST"]["destination_id"] == "DD"
         app.show("Lịch trình")
         app.page.tour.set("TEST · Tour thực hành")
         app.page.load()
@@ -143,6 +163,15 @@ def exercise(directory, screenshots=None):
         app.page.open_departure("DTEST")
         app.page.toggle()
         assert service.store.read()["departures"]["DTEST"]["status"] == "open"
+        change = app.page.reschedule()
+        enter(change.entries["hour"], "14:30")
+        enter(change.entries["reason"], "Đổi giờ đón")
+        save(change)
+        record = service.store.read()["departures"]["DTEST"]
+        assert record["history"][-1]["action"] == "rescheduled"
+        log = app.page.history(record)
+        capture("lich_su_dot", log)
+        log.destroy()
         app.show("Lịch trình")
         app.page.tour.set("T-HUE · Hai ngày khám phá Huế")
         app.page.load()
@@ -157,8 +186,8 @@ def exercise(directory, screenshots=None):
         capture("khoi_hanh", root)
         booking = app.page.book()
         capture("chon_chuyen", root)
-        booking.next()
-        assert booking.step == 1
+
+        assert booking.step == 0
         for key, value in dict(
             code="GUI01", name="Khách mẫu", email="demo@example.com", phone="0900000000"
         ).items():
@@ -169,27 +198,25 @@ def exercise(directory, screenshots=None):
         capture("hanh_khach", root)
         enter(booking.entries["phone"], "123")
         booking.next()
-        assert booking.step == 1 and "điện thoại" in booking.error.cget("text")
+        assert booking.step == 0 and "điện thoại" in booking.error.cget("text")
         enter(booking.entries["phone"], "0900000000")
-        booking.next()
-        assert booking.step == 2
+
+        assert booking.step == 0
         for choice in booking.selected_services.values():
             choice.invoke()
         capture("dich_vu", root)
         booking.next()
-        assert booking.step == 3 and booking.displayed["total"] == 1040000
+        assert booking.step == 1 and booking.displayed["total"] == 1040000
         assert service.store.read()["bookings"] == {}
-        booking.back()
         booking.back()
         assert booking.entries["name"].get() == "Khách mẫu" and len(booking.passengers) == 1
         booking.next()
-        booking.next()
         root.update()
         booking.edit_people_button.invoke()
-        assert booking.step == 1 and booking.entries["name"].get() == "Khách mẫu"
+        assert booking.step == 0 and booking.entries["name"].get() == "Khách mẫu"
         booking.next()
-        booking.next()
-        assert booking.step == 3 and booking.displayed["total"] == 1040000
+
+        assert booking.step == 1 and booking.displayed["total"] == 1040000
         capture("bao_gia", root)
         booking.next()
         booking.next()
@@ -230,6 +257,58 @@ def exercise(directory, screenshots=None):
         save(decision)
         assert service.store.read()["bookings"]["GUI01"]["status"] == "cancelled"
         assert next(d for d in service.search() if d["code"] == "HUE01")["remaining"] == 12
+        app.logout()
+        login("NhanVien", "demo-nhanvien")
+        app.show("Đợt khởi hành")
+        app.page.open_departure("HUE01")
+        family = app.page.book()
+        for key, value in dict(code="FAMILY", name="Liên hệ", email="family@example.org", phone="0900000001").items():
+            enter(family.entries[key], value)
+        for index in range(5):
+            enter(family.person_name, f"Khách {index}")
+            family.person_birth.set_date(date(1990, 1, 1))
+            family.add_person()
+        family.next()
+        assert family.step == 1 and "FAMILY" not in service.store.read()["bookings"]
+        family.next()
+        assert family.saved, family.error.cget("text")
+        app.show("Đơn đăng ký")
+        app.page.select_booking("FAMILY")
+        panel = app.page.reduce(app.page.records["FAMILY"])
+        assert panel.next_button.instate(["disabled"])
+        for choice in panel.choices:
+            choice.invoke()
+        assert panel.next_button.instate(["disabled"])
+        for choice in panel.choices[2:]:
+            choice.invoke()
+        assert not panel.next_button.instate(["disabled"])
+        app.viewport.yview_moveto(1)
+        root.update()
+        capture("giam_khach", root)
+        panel.next_button.invoke()
+        form = app.page.draft
+        enter(form.reason, "Hai người không đi")
+        save(form)
+        assert len(service.store.read()["bookings"]["FAMILY"]["passengers"]) == 5
+        app.logout()
+        login("DieuHanh", "demo-kiemthu")
+        app.show("Yêu cầu hủy")
+        app.page.status_filter.set("Giảm khách")
+        app.page.refresh()
+        app.page.select_booking("FAMILY")
+        capture("duyet_giam", root)
+        decision = app.page.resolve_reduction(app.page.records["FAMILY"], True)
+        enter(decision.reason, "Đã xác minh")
+        save(decision)
+        row = service.store.read()["bookings"]["FAMILY"]
+        assert [p["name"] for p in row["passengers"]] == ["Khách 2", "Khách 3", "Khách 4"]
+        assert row["total"] == 2250000 and service.search(destination="Huế")[0]["remaining"] == 9
+        app.show("Đơn đăng ký")
+        app.page.select_booking("FAMILY")
+        form = app.page.direct_cancel(app.page.records["FAMILY"])
+        enter(form.reason, "Đổi kế hoạch")
+        save(form)
+        assert service.store.read()["bookings"]["FAMILY"]["status"] == "cancelled"
         assert not errors, errors
     finally:
         root.destroy()
@@ -249,5 +328,5 @@ if __name__ == "__main__":
     ):
         exercise(Path(folder), args.screenshots)
     print(
-        "PASS - Admin/User, grouped navigation, 1280x820 / 1024x700 / 940x600, tour and itinerary edits, departure calendar, four-step booking and draft retention, invalid phone, no early write, duplicate confirmation, projected revenue 1040000, exports and approved cancellation."
+        "PASS - Admin/User, grouped navigation, 1920x1080 / 1280x820 / 1024x700 / 940x600, tour and itinerary edits, departure calendar, two-step booking and draft retention, invalid phone, no early write, duplicate confirmation, projected revenue 1040000, exports, cancellation policy, destinations, rescheduling, history, family reduction and direct cancellation."
     )

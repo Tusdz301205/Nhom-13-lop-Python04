@@ -1,0 +1,95 @@
+{
+  "tours": {
+    "T1": {
+      "code": "T1",
+      "name": "Tour thử",
+      "destination": "Huế",
+      "days": 1,
+      "price_bands": [
+        {
+          "min_age": 0,
+          "max_age": 11,
+          "price": 50
+        },
+        {
+          "min_age": 12,
+          "max_age": 120,
+          "price": 100
+        }
+      ],
+      "itinerary": [
+        {
+          "day": 1,
+          "activities": [
+            {
+              "start": "08:00",
+              "end": "10:00",
+              "place": "Huế",
+              "description": "Tham quan"
+            }
+          ]
+        }
+      ],
+      "services": [
+        {
+          "code": "S1",
+          "name": "Ăn",
+          "price": 10,
+          "unit": "person"
+        },
+        {
+          "code": "S2",
+          "name": "Xe",
+          "price": 20,
+          "unit": "order"
+        }
+      ],
+      "active": true
+    }
+  },
+  "departures": {
+    "D1": {
+      "code": "D1",
+      "tour_code": "T1",
+      "starts_at": "2027-01-01T08:00:00",
+      "capacity": 2,
+      "fixed_cost": 40,
+      "per_person_cost": 5,
+      "status": "open",
+      "locked": true,
+      "service_codes": null,
+      "history": [
+        {
+          "code": "D1",
+          "at": "2026-12-01T00:00:00",
+          "action": "created",
+          "actor": "SYSTEM",
+          "before": {},
+          "after": {
+            "tour_code": "T1",
+            "starts_at": "2027-01-01T08:00:00",
+            "capacity": 2,
+            "fixed_cost": 40,
+            "per_person_cost": 5,
+            "status": "closed"
+          },
+          "reason": ""
+        },
+        {
+          "code": "D1",
+          "at": "2026-12-01T00:00:00",
+          "action": "sales",
+          "actor": "SYSTEM",
+          "before": {
+            "status": "closed"
+          },
+          "after": {
+            "status": "open"
+          },
+          "reason": ""
+        }
+      ]
+    }
+  },
+  "bookings": {}
+}

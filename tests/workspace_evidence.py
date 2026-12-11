@@ -124,8 +124,8 @@ def exercise(stage, output, baseline=False):
                     capture(root, output, "chon_chuyen_" + suffix)
                     assert wizard.step == 0
                     initial = len(store.read()["bookings"])
-                    wizard.next()
-                    assert wizard.step == 1
+
+                    assert wizard.step == 0
                     for key, value in contact.items():
                         enter(wizard.entries[key], value)
                     enter(wizard.entries["code"], "UX" + suffix.replace("x", ""))
@@ -139,14 +139,14 @@ def exercise(stage, output, baseline=False):
                     assert wizard.quote()["total"] == first_price * 2
                     capture(root, output, "hanh_khach_" + suffix)
                     wizard.next()
-                    assert wizard.step == 2
+                    assert wizard.step == 1
                     capture(root, output, "dich_vu_" + suffix)
                     wizard.back()
                     assert wizard.entries["name"].get() == contact["name"]
                     assert len(wizard.passengers) == 2
                     wizard.next()
-                    wizard.next()
-                    assert wizard.step == 3
+
+                    assert wizard.step == 1
                     assert len(store.read()["bookings"]) == initial
                     assert wizard.displayed["total"] == first_price * 2
                     capture(root, output, "xac_nhan_" + suffix)
@@ -155,7 +155,7 @@ def exercise(stage, output, baseline=False):
                     assert wizard.saved
                     assert len(store.read()["bookings"]) == initial + 1
                     capture(root, output, "da_dang_ky_" + suffix)
-                    checks.append("Four steps, price update, retained draft, no early write, one final booking at " + size)
+                    checks.append("Two steps, price update, retained draft, no early write, one final booking at " + size)
                 elif stage == "C":
                     page = app.show("Lịch trình")
                     page.select_tour("SG-GT")
@@ -206,7 +206,7 @@ def exercise(stage, output, baseline=False):
                     existing = store.read()["bookings"]
                     if "UXDETAIL" not in existing:
                         service.book("UXDETAIL", "SGGT01", contact, passengers)
-                        service.request_cancel("UXDETAIL", "Khách thay đổi ngày đi, dữ liệu kiểm thử")
+                        service.request_cancel("UXDETAIL", "Khách thay đổi ngày đi, dữ liệu kiểm thử", expected_version=1)
                     app.show("Tổng quan")
                     capture(root, output, "tong_quan_" + suffix)
                     def all_widgets(parent):
@@ -338,13 +338,13 @@ def service_fixture(output):
             app.home()
             root.geometry("1280x820")
             wizard = app.show_booking("HUE01")
-            wizard.next()
+
             for key, value in dict(name="Nguyễn An", email="nguyen.an@example.com", phone="0901234567").items():
                 enter(wizard.entries[key], value)
             enter(wizard.person_name, "Nguyễn An")
             wizard.person_birth.set_date(date(1990, 1, 1))
             wizard.add_person()
-            wizard.next()
+
             before = wizard.quote()["total"]
             assert len(wizard.selected_services) == 2
             for widget in wizard.selected_services.values():

@@ -1,11 +1,13 @@
 """Thống kê theo đợt, biểu đồ và xuất số liệu sau lọc."""
 import csv
+from datetime import date
 import json
 import tkinter as tk
 from tkinter import ttk, filedialog, font
 from tkcalendar import DateEntry
 from gui.design import DANGER, BODY_FONT, MUTED, PRIMARY, SECONDARY, SURFACE, TEXT, INFO, SELECTED, search_bar
-from gui.widgets import DataTable, cards, header, money
+from gui.widgets import DataTable, Dialog, cards, field, header, money, wrapped_label
+from storage import StorageError
 
 
 class ReportView(ttk.Frame):
@@ -20,14 +22,18 @@ class ReportView(ttk.Frame):
         filters = ttk.Frame(bar)
         filters.pack(fill="x", pady=(0, 8))
         ttk.Label(filters, text="Tháng (YYYY-MM)").pack(side="left", padx=(0, 4))
-        self.month = ttk.Entry(filters, width=9)
+        self.month = ttk.Combobox(filters, width=10, state="normal")
         self.month.pack(side="left", padx=(0, 8))
         self.use_day = tk.BooleanVar(master=self)
-        ttk.Checkbutton(filters, text="Lọc ngày", variable=self.use_day).pack(side="left")
+        ttk.Checkbutton(filters, text="Lọc ngày", variable=self.use_day,
+                        command=self._sync_day_input).pack(side="left")
         self.day = DateEntry(filters, date_pattern="yyyy-mm-dd", width=10)
         self.day.pack(side="left", padx=4)
+        self._sync_day_input()
         ttk.Button(filters, text="Áp dụng", style="Primary.TButton", command=self.apply_period).pack(side="left")
+        ttk.Button(filters, text="Bỏ lọc thời gian", command=self.clear_period).pack(side="left", padx=4)
         self.month.bind("<Return>", lambda event: self.apply_period())
+        self.month.bind("<<ComboboxSelected>>", lambda event: self.apply_period())
         export = ttk.Menubutton(filters, text="Xuất báo cáo")
         menu = tk.Menu(export, tearoff=False)
         for kind in ("csv", "json"):
@@ -62,6 +68,8 @@ class ReportView(ttk.Frame):
         self.notebook.add(details, text="Bảng số liệu")
         toolbar = ttk.Frame(charts, style="Surface.TFrame")
         toolbar.pack(fill="x")
+        ttk.Button(charts, text="Lợi nhuận và hòa vốn theo đợt",
+                   command=lambda: app.guard(self.finance_dialog)).pack(anchor="w", pady=5)
         ttk.Label(toolbar, text="So sánh các chuyến", style="SurfaceTitle.TLabel").pack(side="left")
         self.metric = ttk.Combobox(toolbar, values=("Doanh thu", "Lấp đầy", "Doanh thu và chi phí"),
                                    state="readonly", width=20)
@@ -77,13 +85,62 @@ class ReportView(ttk.Frame):
         self.table.pack(fill="both", expand=True)
         self.refresh()
 
+    def finance_dialog(self):
+        codes = [r["code"] for r in self.rows]
+        dialog = Dialog(self.app, "Lợi nhuận và hòa vốn dự kiến")
+        if not codes:
+            wrapped_label(dialog.body, "Không có đợt phù hợp với bộ lọc thống kê.")
+            dialog.save_button.pack_forget()
+            return dialog
+        choice = field(dialog.body, "Đợt khởi hành", choices=codes)
+        fare = dialog.fare = field(dialog.body, "Giá vé giả định cho một khách mới (đồng, để trống dùng giá người lớn)")
+        wrapped_label(dialog.body, "Giữ giá vé và dịch vụ đã chốt của khách hiện tại. Mỗi khách bổ sung mua một vé theo giả định và không mua thêm dịch vụ.")
+        result = ttk.Frame(dialog.body)
+        result.pack(fill="x")
+        def calculate():
+            raw = fare.get().strip()
+            if raw and not raw.isdecimal():
+                raise ValueError("Giá vé giả định phải là số nguyên không âm.")
+            row = self.app.service.finances(choice.get(), int(raw) if raw else None)
+            for child in result.winfo_children():
+                child.destroy()
+            rate = "Chưa có doanh thu" if row["margin"] is None else f"{row['margin']:.1%}"
+            cards(result, [("Doanh thu dự kiến", money(row["revenue"])), ("Chi phí dự kiến", money(row["cost"])),
+                           ("Lợi nhuận dự kiến", money(row["profit"])), ("Tỷ suất", rate)])
+            wrapped_label(result, f"Định phí {money(row['fixed_cost'])} · Biến phí {money(row['variable_cost'])} ({money(row['unit_cost'])}/khách).")
+            price = money(row["assumed_fare"]) if row["assumed_fare"] is not None else "chưa có giá"
+            wrapped_label(result, f"Đã đăng ký {row['passengers']}/{row['capacity']} · Giá vé giả định {price}.")
+            line = row["outcome"]
+            if row["additional"] is not None:
+                line += f" · Cần thêm {row['additional']} khách, tổng {row['break_even_count']} khách."
+            wrapped_label(result, line)
+        dialog.commit(calculate, False)
+        dialog.save_button.configure(text="Tính kịch bản")
+        choice.bind("<<ComboboxSelected>>", lambda event: dialog.save_button.invoke())
+        calculate()
+        return dialog
+
+    def _sync_day_input(self):
+        self.day.configure(state="normal" if self.use_day.get() else "disabled")
+
+    def clear_period(self):
+        self.month.delete(0, "end")
+        self.use_day.set(False)
+        self._sync_day_input()
+        return self.apply_period()
+
+
     def apply_period(self):
         try:
             self.refresh()
-        except ValueError:
-            self.period_error.configure(text="Nhập tháng theo dạng YYYY-MM, ví dụ 2026-12.")
+        except (ValueError, OSError) as exc:
+            if isinstance(exc, StorageError) or isinstance(exc, OSError):
+                message = str(exc)
+            else:
+                message = "Nhập tháng theo dạng YYYY-MM, ví dụ 2026-12."
+                self.month.focus_set()
+            self.period_error.configure(text=message)
             self.period_error.pack(after=self.month.master, anchor="w")
-            self.month.focus_set()
             return False
         self.period_error.pack_forget()
         return True
@@ -102,6 +159,9 @@ class ReportView(ttk.Frame):
         period_rows = self.app.service.statistics(month=self.month.get().strip(),
                                                  day=self.day.get() if self.use_day.get() else "")
         self.departures = {row["code"]: row for row in self.app.service.search()}
+        current_month = date.today().isoformat()[:7]
+        months = {dep["starts_at"][:7] for dep in self.departures.values() if dep["status"] != "cancelled"}
+        self.month.configure(values=(current_month, *sorted(months - {current_month}, reverse=True)))
         self.period_rows = period_rows
         self.filter_rows()
 

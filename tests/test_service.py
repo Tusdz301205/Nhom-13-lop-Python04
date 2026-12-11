@@ -35,7 +35,7 @@ class ServiceTests(unittest.TestCase):
                          price_bands=[dict(min_age=0, max_age=11, price=50), dict(min_age=12, max_age=120, price=100)],
                          itinerary=[dict(day=1, activities=[dict(start='08:00', end='10:00', place='Huế', description='Tham quan')])],
                          services=[dict(code='S1', name='Ăn', price=10, unit='person'), dict(code='S2', name='Xe', price=20, unit='order')], active=True)
-        self.service.create_tour(**self.tour)
+        self.tour = self.service.create_tour(**self.tour)
         self.service.create_departure('D1', 'T1', '2027-01-01T08:00', 2, 40, 5)
         self.service.set_departure_open('D1', True)
         self.contact = dict(name='Người liên hệ', email='test@example.com', phone='0912345678')
@@ -76,14 +76,14 @@ class ServiceTests(unittest.TestCase):
 
     def test_pending_cancel_occupies_and_counts(self):
         self.book()
-        self.service.request_cancel('B1', 'Bận')
+        self.service.request_cancel('B1', 'Bận', expected_version=1)
         self.assertEqual(self.service.search()[0]['remaining'], 0)
         self.assertEqual(self.service.statistics()[0]['revenue'], 190)
 
     def test_cancel_releases_and_keeps_lock(self):
         self.book()
-        self.service.request_cancel('B1', 'Bận')
-        self.service.resolve_cancel('B1', True, 'Đồng ý')
+        self.service.request_cancel('B1', 'Bận', expected_version=1)
+        self.service.resolve_cancel('B1', True, 'Đồng ý', expected_version=2)
         self.assertEqual(self.service.search()[0]['remaining'], 2)
         self.assertEqual(self.service.statistics()[0]['revenue'], 0)
         self.assertTrue(self.store.read()['departures']['D1']['locked'])
@@ -179,7 +179,7 @@ class AmendmentTests(unittest.TestCase):
 
     def test_supplement_reprices_person_services(self):
         self.book(people=self.people[:1])
-        row = self.service.amend_booking('B1', add_passengers=self.people[1:])
+        row = self.service.amend_booking('B1', add_passengers=self.people[1:], expected_version=1)
         self.assertEqual(row['total'], 190)
         self.assertEqual(row['services'][0]['quantity'], 2)
 
@@ -187,17 +187,17 @@ class AmendmentTests(unittest.TestCase):
         self.book()
         self.session.role = 'User'
         with self.assertRaises(PermissionError):
-            self.service.amend_booking('B1', remove_passenger_indices=[1], reason='Bận')
+            self.service.amend_booking('B1', remove_passenger_indices=[1], reason='Bận', expected_version=1)
         self.session.role = 'Admin'
-        row = self.service.amend_booking('B1', remove_passenger_indices=[1], reason='Bận')
+        row = self.service.amend_booking('B1', remove_passenger_indices=[1], reason='Bận', expected_version=1)
         self.assertEqual(row['total'], 130)
         self.assertEqual(row['history'][0]['previous_total'], 190)
 
     def test_pending_prevents_changes(self):
         self.book()
-        self.service.request_cancel('B1', 'Bận')
+        self.service.request_cancel('B1', 'Bận', expected_version=1)
         with self.assertRaises(ValueError):
-            self.service.amend_booking('B1', remove_service_codes=['S1'], reason='Bận')
+            self.service.amend_booking('B1', remove_service_codes=['S1'], reason='Bận', expected_version=2)
 
     def test_day_stat_filter(self):
         self.book()

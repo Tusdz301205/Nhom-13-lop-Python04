@@ -87,6 +87,32 @@ class UpgradeTests(unittest.TestCase):
             self.service.book("B2", "D1", self.contact, self.people, ["S1"], expected_quote=preview)
         self.assertEqual(self.store.read(), before)
 
+    def test_same_fare_and_time_stale_itinerary_is_rejected_atomically(self):
+        preview = self.service.quote("D1", self.people)
+        self.tour["name"] = "Chương trình mới"
+        self.tour["itinerary"][0]["activities"][0]["description"] = "Hoạt động đã cập nhật"
+        self.service.save_tour(**self.tour)
+        fresh = self.service.quote("D1", self.people)
+        self.assertEqual((fresh["total"], fresh["starts_at"]), (preview["total"], preview["starts_at"]))
+        before = self.store.read()
+        with self.assertRaisesRegex(ValueError, "xem trước"):
+            self.service.book("B2", "D1", self.contact, self.people, expected_quote=preview)
+        self.assertEqual(self.store.read(), before)
+        self.service.book("B2", "D1", self.contact, self.people, expected_quote=fresh)
+        self.assertEqual(self.store.read()["departures"]["D1"]["snapshot"]["name"], "Chương trình mới")
+
+    def test_locked_program_stays_snapshot_and_quote_cannot_cross_departures(self):
+        self.book(people=self.people[:1])
+        preview = self.service.quote("D1", self.people[:1])
+        self.tour["name"] = "Chương trình thay đổi"
+        self.service.save_tour(**self.tour)
+        self.assertEqual(preview, self.service.quote("D1", self.people[:1]))
+        self.service.create_departure("D2", "T1", preview["starts_at"], 2)
+        self.service.set_departure_open("D2", True)
+        with self.assertRaisesRegex(ValueError, "xem trước"):
+            self.service.book("OTHER", "D2", self.contact, self.people[:1], expected_quote=preview)
+
+
     def test_same_total_different_breakdown_rejected(self):
         preview = self.service.quote("D1", self.people)
         self.tour["price_bands"][0]["price"] += 10
@@ -101,8 +127,8 @@ class UpgradeTests(unittest.TestCase):
         row = self.service.book("B2", "D1", self.contact, self.people, ["S1"], expected_quote=preview)
         self.assertEqual(row["total"], preview["total"])
         self.assertEqual(row["created_by"], "test-admin")
-        self.service.request_cancel("B2", "Bận")
-        self.service.resolve_cancel("B2", True, "Đồng ý")
+        self.service.request_cancel("B2", "Bận", expected_version=1)
+        self.service.resolve_cancel("B2", True, "Đồng ý", expected_version=2)
         self.assertEqual(self.store.read()["bookings"]["B2"]["history"][0]["actor"], "test-admin")
 
     def test_legacy_unknown_actor(self):

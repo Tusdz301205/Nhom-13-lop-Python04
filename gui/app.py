@@ -4,10 +4,9 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
 import ttkbootstrap as bootstrap
-from PIL import Image, ImageTk
 from gui.travel_images import travel_photo
 from datetime import datetime
-from gui.design import install_theme, PRIMARY, SECONDARY, SELECTED, HOVER, SURFACE, BORDER, SIDEBAR_TEXT, DANGER, DISPLAY_FONT, status_badge
+from gui.design import install_theme, PRIMARY, SECONDARY, SELECTED, HOVER, SURFACE, BORDER, SIDEBAR_TEXT, DISPLAY_FONT, status_badge
 from gui.widgets import (
     BG,
     BLUE,
@@ -19,7 +18,6 @@ from gui.widgets import (
     wrapped_label,
     cards,
     error_text,
-    field,
     header,
     navigation_icon,
 )
@@ -29,6 +27,7 @@ from gui.bookings import BookingView, CancellationView
 from gui.reports import ReportView
 from gui.accounts import AccountView
 from gui.booking_wizard import BookingWizard
+from gui.login import login_feedback, login_field, login_surface
 
 BOOKING = "Tìm chuyến và đăng ký Tour"
 
@@ -70,59 +69,10 @@ class MainWindow:
         self.clear()
         self.page = None
         setup = self.session.needs_setup()
-        hero = tk.Canvas(self.root, autostyle=False, bg=PRIMARY, highlightthickness=0)
-        hero.place(relwidth=.52, relheight=1)
-        pending = [None]
-
-        def paint():
-            pending[0] = None
-            width, height = hero.winfo_width(), hero.winfo_height()
-            if min(width, height) < 20:
-                return
-            hero.delete("all")
-            photo = travel_photo(hero, "hero", (width, height))
-            hero.create_image(0, 0, anchor="nw", image=photo)
-            # A translucent full-image gradient protects the headline on a bright sky or water.
-            tint = Image.new("RGBA", (1, height))
-            r, g, b = (int(PRIMARY[i:i+2], 16) for i in (1, 3, 5))
-            tint.putdata([(r, g, b, int(20+218*(y/max(1,height-1))**1.8)) for y in range(height)])
-            hero.tint = ImageTk.PhotoImage(tint.resize((width, height)), master=hero)
-            hero.create_image(0, 0, anchor="nw", image=hero.tint)
-            x = max(24, width // 13)
-            hero.create_text(x, height-154, anchor="sw", text="Quản lý tour\nvà lịch trình", fill=SURFACE,
-                             font=(DISPLAY_FONT, 27 if width < 540 else 35, "bold"), width=width-2*x)
-            hero.create_text(x, height-118, anchor="sw", text="Không gian làm việc của đội điều hành du lịch.",
-                             fill=SURFACE, font=("Segoe UI", 11), width=width-2*x)
-            hero.create_text(x, height-35, anchor="sw", text="Vịnh Hạ Long, Việt Nam", fill=SIDEBAR_TEXT,
-                             font=("Segoe UI", 10))
-
-        def resize(event):
-            if pending[0] is not None:
-                hero.after_cancel(pending[0])
-            pending[0] = hero.after(45, paint)
-        hero.bind("<Configure>", resize)
-        hero.bind("<Destroy>", lambda e: hero.after_cancel(pending[0]) if pending[0] is not None else None)
-        body = ttk.Frame(self.root, padding=(14, 12))
-        body.place(relx=.76, rely=.5, relwidth=.41, anchor="center")
-        ttk.Label(body, text="ĐIỀU HÀNH TOUR", foreground=PRIMARY,
-                  font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 12))
-        login_heading = ttk.Label(body, text="Thiết lập quản trị" if setup else "Chào mừng trở lại",
-                  style="Title.TLabel", wraplength=465)
-        login_heading.pack(anchor="w")
-        body.bind("<Configure>", lambda event: login_heading.configure(wraplength=max(150, event.width-32)))
-        wrapped_label(body, "Tạo tài khoản quản trị để bắt đầu." if setup else "Đăng nhập bằng tài khoản nội bộ của bạn.",
-                      style="Muted.TLabel")
-        self.login_username = field(body, "Tên đăng nhập")
-        self.login_password = field(body, "Mật khẩu · tối thiểu 8 ký tự" if setup else "Mật khẩu", kind="password")
-        visible = tk.BooleanVar(master=body)
-        self.login_show_password = ttk.Checkbutton(body, text="Hiện mật khẩu", variable=visible,
-                command=lambda: self.login_password.configure(show="" if visible.get() else "*"))
-        self.login_show_password.pack(anchor="w", pady=4)
-        error_space = ttk.Frame(body, height=body.winfo_fpixels("24p"))
-        error_space.pack(fill="x")
-        error_space.pack_propagate(False)
-        self.login_error = ttk.Label(error_space, foreground=DANGER, wraplength=300)
-        self.login_error.pack(anchor="w")
+        body = login_surface(self.root, setup)
+        self.login_username, _ = login_field(body, "Tên đăng nhập")
+        password_label = "Mật khẩu · tối thiểu 8 ký tự" if setup else "Mật khẩu"
+        self.login_password, self.login_show_password = login_field(body, password_label, password=True)
         title = "Tạo Admin và bắt đầu" if setup else "Đăng nhập"
 
         def authenticate():
@@ -148,8 +98,9 @@ class MainWindow:
             self.login_button.configure(text="Đang xác thực…", state="disabled")
             body.after_idle(authenticate)
 
-        self.login_button = ttk.Button(body, text=title, style="Primary.TButton", command=login)
-        self.login_button.pack(fill="x", pady=(4, 0))
+        self.login_button = ttk.Button(body, text=title, style="Login.Primary.TButton", command=login)
+        self.login_button.pack(fill="x", pady=(3, 0))
+        self.login_error = login_feedback(body)
         for entry in (self.login_username, self.login_password):
             entry.bind("<Return>", lambda event: self.login_button.invoke())
         self.login_username.focus_set()
@@ -219,7 +170,7 @@ class MainWindow:
                                  activebackground=HOVER, activeforeground="white",
                                  font=("Segoe UI", 10), padx=7, pady=4, cursor="hand2",
                                  highlightthickness=1, highlightcolor=SECONDARY, highlightbackground=NAVY,
-                                 command=lambda n=name: self.guard(lambda: self.show(n)))
+                                 command=lambda n=name: self.open_navigation(n))
                 link.pack(fill="x", padx=9, pady=1)
                 self.nav_buttons[name] = link
         workspace = ttk.Frame(self.root)
@@ -283,8 +234,9 @@ class MainWindow:
             path = str(event.widget)
             if path.startswith(str(nav)):
                 nav.yview_scroll(-int(event.delta / 120), "units")
-            elif path.startswith(str(self.viewport)) and event.widget.winfo_class() not in (
-                "Treeview", "Listbox", "TCombobox", "Text", "Canvas"
+            elif event.widget is self.viewport or (
+                path.startswith(str(self.viewport)) and event.widget.winfo_class() not in
+                ("Treeview", "Listbox", "TCombobox", "Text", "Canvas")
             ):
                 self.viewport.yview_scroll(-int(event.delta / 120), "units")
 
@@ -330,6 +282,11 @@ class MainWindow:
             self.root.unbind("<MouseWheel>")
             self.root.unbind("<Control-f>")
             self.login_screen()
+
+    def open_navigation(self, name):
+        if name != self.current:
+            return self.guard(lambda: self.show(name))
+
 
     def go_back(self):
         if self.previous:
@@ -393,6 +350,7 @@ class MainWindow:
         bar = header(self.content, f"Xin chào, {self.session.username}", f"{self.role_name}  ·  {now:%d/%m/%Y}")
         ttk.Button(bar, text="Đăng ký Tour", style="Primary.TButton", command=self.show_booking).pack(side="left")
         ttk.Button(bar, text="Tìm tour", command=lambda: self.show("Quản lý Tour")).pack(side="left", padx=6)
+        ttk.Button(bar, text="Làm mới", command=lambda: self.guard(self.refresh)).pack(side="left")
         if admin:
             actions = ttk.Menubutton(bar, text="Thao tác nhanh")
             menu = tk.Menu(actions, tearoff=False)
@@ -428,6 +386,16 @@ class MainWindow:
                                     padx=(0 if stacked else 4, 0), pady=(8 if stacked else 0, 0))
         board.bind("<Configure>", arrange_board)
         wrapped_label(attention, "Công việc cần xử lý", style="SurfaceTitle.TLabel")
+        warnings = [dep for dep in departures if dep["capacity_warning"]]
+        status_badge(attention, f"Đợt sắp đầy hoặc hết chỗ  ·  {len(warnings)}",
+                     "warning" if warnings else "neutral").pack(anchor="w", pady=4)
+        for dep in warnings[:3]:
+            wrapped_label(attention, f"{dep['tour_name']} · {dep['code']} · {dep['capacity_label']} · Còn {dep['remaining']} chỗ")
+            ttk.Button(attention, text=f"Xem cảnh báo {dep['code']}",
+                       command=lambda code=dep["code"]: self.show("Đợt khởi hành").open_departure(code)).pack(anchor="w")
+        if len(warnings) > 3:
+            ttk.Button(attention, text="Xem tất cả đợt", command=lambda: self.show("Đợt khởi hành")).pack(anchor="w")
+        ttk.Separator(attention).pack(fill="x", pady=8)
         for title, group, is_request in (("Yêu cầu hủy chờ duyệt", pending, True), ("Đơn cần chuẩn bị", preparing, False)):
             status_badge(attention, f"{title}  ·  {len(group)}", "warning" if group and is_request else "neutral").pack(anchor="w", pady=4)
             for booking in group[:3]:
@@ -454,10 +422,12 @@ class MainWindow:
             ttk.Label(row, image=photo, style="Surface.TLabel").pack(side="left", padx=(0, 8))
             info = ttk.Frame(row, style="Surface.TFrame")
             info.pack(side="left", fill="x", expand=True)
-            wrapped_label(info, f"{when:%d/%m · %H:%M}    {STATUS[dep['status']]}", foreground=BLUE)
+            wrapped_label(info, f"{when:%d/%m/%Y · %H:%M} · {STATUS[dep['status']]}", foreground=BLUE)
             wrapped_label(info, dep["tour_name"], font=("Segoe UI", 10, "bold"))
-            wrapped_label(schedule, f"Còn {dep['remaining']} / {dep['capacity']} chỗ", foreground=MUTED)
-            ttk.Button(schedule, text="Xem chuyến", command=lambda code=dep["code"]: self.show("Đợt khởi hành").open_departure(code)).pack(anchor="w")
+            wrapped_label(info, f"Còn {dep['remaining']} / {dep['capacity']} chỗ", foreground=MUTED)
+            ttk.Button(info, text="Xem chuyến",
+                       command=lambda code=dep["code"]: self.show("Đợt khởi hành").open_departure(code)
+                       ).pack(anchor="w", pady=(2, 0))
             ttk.Separator(schedule).pack(fill="x", pady=6)
         if not upcoming:
             wrapped_label(schedule, "Chưa có đợt sắp đi trong lịch vận hành.", foreground=MUTED)

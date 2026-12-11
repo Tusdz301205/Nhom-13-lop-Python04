@@ -23,9 +23,11 @@ class JsonStore:
         return self.path.with_suffix(".json.bak")
 
     def _validate(self, data):
-        if not isinstance(data, dict) or set(data) != set(self.collections):
+        required = set(self.collections)
+        optional = {"customers", "settings", "destinations"} if self.collections == ("tours", "departures", "bookings") else set()
+        if not isinstance(data, dict) or not required <= set(data) <= required | optional:
             raise StorageError(f"{self.path.name}: cấu trúc dữ liệu không hợp lệ.")
-        for name in self.collections:
+        for name in data:
             records = data[name]
             if not isinstance(records, dict) or not all(isinstance(v, dict) for v in records.values()):
                 raise StorageError(f"{self.path.name}: danh mục {name} bị lỗi.")
@@ -49,7 +51,13 @@ class JsonStore:
     def _read_path(self, path):
         with path.open(encoding="utf-8-sig") as stream:
             try:
-                return self._validate(json.load(stream))
+                data = self._validate(json.load(stream))
+                if self.collections == ("tours", "departures", "bookings"):
+                    # Older unlocked departures had no snapshot key. Normalize
+                    # the returned copy without rewriting the file on startup.
+                    for departure in data["departures"].values():
+                        departure.setdefault("snapshot", None)
+                return data
             except (UnicodeError, json.JSONDecodeError) as exc:
                 raise StorageError(f"{path.name} rỗng hoặc sai định dạng JSON. Hãy kiểm tra bản sao lưu.") from exc
 

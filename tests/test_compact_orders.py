@@ -51,7 +51,7 @@ class CompactOrderTests(unittest.TestCase):
                     self.assertFalse(page.can_leave())
                 self.assertEqual(len(service.list_bookings()[0]["passengers"]), 1)
                 page.destroy()
-                service.request_cancel("ORDER", "Lý do khách đề nghị hủy rất dài " * 30)
+                service.request_cancel("ORDER", "Lý do khách đề nghị hủy rất dài " * 30, expected_version=1)
                 page = CancellationView(window, app)
                 page.pack(fill="both", expand=True)
                 window.update()

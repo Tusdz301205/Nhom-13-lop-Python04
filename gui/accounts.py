@@ -32,6 +32,26 @@ class AccountView(ttk.Frame):
             self.table = DataTable(self, [("username", "Tên đăng nhập"), ("role", "Vai trò")], height=5)
             self.table.pack(fill="x", pady=8)
             self.refresh()
+            policy = app.service.get_cancel_policy()
+            box = ttk.LabelFrame(self, text="Duyệt hủy toàn đơn", padding=12)
+            box.pack(fill="x", pady=8)
+            self.auto = field(box, "Tự duyệt khi đủ thời gian trước khởi hành", policy["enabled"], "check")
+            self.hours = field(box, "Số giờ tối thiểu", policy["hours"])
+            self.policy_status = wrapped_label(box, "")
+            self.policy_label(policy)
+            ttk.Button(box, text="Lưu chính sách", command=lambda: app.guard(self.save_policy)).pack(anchor="w")
+
+    def policy_label(self, policy):
+        mode = f"Tự động từ {policy['hours']} giờ" if policy["enabled"] else "Duyệt thủ công"
+        self.policy_status.configure(text=f"Đang áp dụng · {mode}")
+
+    def save_policy(self):
+        value = self.hours.get().strip()
+        if not value.isdecimal() or len(value) > 9:
+            raise ValueError("Nhập số giờ nguyên không âm, tối đa 9 chữ số.")
+        self.app.service.set_cancel_policy(self.auto.get(), int(value))
+        self.policy_label(self.app.service.get_cancel_policy())
+        self.app.toast("Đã lưu chính sách cho các yêu cầu mới.")
 
     def refresh(self):
         if self.app.session.role == "Admin":
@@ -96,10 +116,19 @@ class AccountView(ttk.Frame):
         panel.save_button = ttk.Button(actions, text="Lưu thay đổi", style="Primary.TButton", command=save)
         panel.save_button.pack(side="left")
         ttk.Button(actions, text="Hủy nhập", command=lambda: self.can_leave() and self._close()).pack(side="left", padx=6)
-        first = next(iter(panel.entries.values()))
-        first.focus_set()
-        for entry in panel.entries.values():
-            entry.bind("<Return>", lambda event: panel.save_button.invoke())
+        entries = list(panel.entries.values())
+        entries[0].focus_set()
+
+        def next_or_save(event):
+            index = entries.index(event.widget)
+            if index + 1 < len(entries):
+                entries[index + 1].focus_set()
+            else:
+                panel.save_button.invoke()
+            return "break"
+
+        for entry in entries:
+            entry.bind("<Return>", next_or_save)
         self.app.viewport.yview_moveto(0)
         return panel
 

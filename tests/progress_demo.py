@@ -35,7 +35,7 @@ def run(directory):
     load_demo(directory)
     store = JsonStore(directory / "tours.json")
     service = TourService(store, accounts)
-    tour = store.read()["tours"]["T-HUE"]
+    tour = next(row for row in service.list_tours() if row["code"] == "T-HUE")
     check("Trùng mã", "Thêm lại T-HUE", "Mã tour đã tồn tại.", lambda: rejected(lambda: service.create_tour(**tour)))
     check("Thời lượng", "3 ngày, lịch chỉ có 2", "Lịch trình phải đủ số ngày của tour.",
           lambda: rejected(lambda: service.create_tour(**dict(tour, code="T2", days=3))))
@@ -44,7 +44,7 @@ def run(directory):
     contact = dict(name="Người liên hệ mẫu", email="demo@example.org", phone="0900000000")
     people = [dict(name="Khách A", birth_date="1990-01-01"),
               dict(name="Khách B", birth_date=datetime.now().date().isoformat())]
-    service.update_capacity("HUE01", 2)
+    service.update_capacity("HUE01", 2, reason="Giới hạn chỗ kiểm thử")
     accounts.login("nv", "matkhau-test")
     check("Phân quyền", "User mở bán", "Tài khoản chưa đăng nhập hoặc không có quyền thực hiện.",
           lambda: rejected(lambda: service.set_departure_open("HUE01", True)))
@@ -54,12 +54,12 @@ def run(directory):
     check("Đọc lại file", "Mở lại D01", 1580000, lambda: service.store.read()["bookings"]["D01"]["total"])
     check("Sức chứa", "Thêm một khách vào đợt đầy", "Không đủ chỗ.",
           lambda: rejected(lambda: service.book("D02", "HUE01", contact, people[:1])))
-    service.request_cancel("D01", "Đổi kế hoạch")
+    service.request_cancel("D01", "Đổi kế hoạch", expected_version=1)
     check("Chờ duyệt", "D01 đang chờ hủy", 0, lambda: service.search()[0]["remaining"])
     accounts.login("admin", "matkhau-test")
     check("Doanh thu dự kiến", "Một đơn còn hiệu lực", 1580000, lambda: service.statistics()[0]["revenue"])
     check("Tỷ lệ lấp đầy", "2 khách / 2 chỗ", 1.0, lambda: service.statistics()[0]["occupancy"])
-    service.resolve_cancel("D01", True, "Đã kiểm tra")
+    service.resolve_cancel("D01", True, "Đã kiểm tra", expected_version=2)
     check("Giải phóng chỗ", "Duyệt hủy D01", 2, lambda: service.search()[0]["remaining"])
     check("Giữ khóa", "Hủy đơn cuối", True, lambda: store.read()["departures"]["HUE01"]["locked"])
     check("Loại đơn hủy", "D01 đã hủy", 0, lambda: service.statistics()[0]["revenue"])

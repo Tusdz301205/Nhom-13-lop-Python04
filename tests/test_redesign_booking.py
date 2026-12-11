@@ -32,7 +32,7 @@ class BookingWizardTests(unittest.TestCase):
         self.wizard = BookingWizard(self.root, self.app, "HUE01")
         self.wizard.pack()
         self.root.update()
-        self.wizard.next()
+
 
     def tearDown(self):
         if hasattr(self, "root"):
@@ -46,11 +46,40 @@ class BookingWizardTests(unittest.TestCase):
             self.wizard.entries[key].insert(0, value)
         self.wizard.passengers.append(dict(name="Nguyen Van A", birth_date="1990-01-01"))
 
+    def test_saved_family_and_contact_are_not_duplicated(self):
+        contact = dict(name="An", email="an@example.org", phone="0901234567")
+        people = [dict(name=name, birth_date="1990-01-01") for name in ("An", "Bình", "Chi")]
+        original = self.service.book("OLD", "HUE01", contact, people, save_profile=True)
+        w = self.wizard
+        w.customer_query.insert(0, "090123")
+        w.search_customers()
+        w.customer_picker.current(0)
+        w.choose_customer()
+        self.assertEqual(w.entries["email"].get(), contact["email"])
+        for choice in w.saved_passenger_choices.values():
+            choice.invoke()
+        w.add_saved_passenger()
+        w.contact_travels.set(True)
+        w.next()
+        self.assertEqual(w.step, 0)
+        self.assertIn("ngày sinh", w.error.cget("text"))
+        w.contact_birth.insert(0, "1990-01-01")
+        w.update_contact_passenger()
+        w.update_contact_passenger()
+        self.assertEqual(len(w.passengers), 3)
+        w.next()
+        self.assertEqual(w.step, 1)
+        self.assertEqual(self.service.list_bookings(), [original])
+        w.next()
+        self.assertTrue(w.saved, w.error.cget("text"))
+        self.assertEqual(self.service.list_bookings()[0], original)
+        self.assertEqual(len(self.service.list_bookings()[1]["passengers"]), 3)
+
     def review(self):
         self.complete_people()
         self.wizard.next()
-        self.wizard.next()
-        self.assertEqual(self.wizard.step, 3)
+
+        self.assertEqual(self.wizard.step, 1)
 
     def test_back_preserves_draft_and_final_submit_is_once(self):
         self.complete_people()
@@ -60,7 +89,7 @@ class BookingWizardTests(unittest.TestCase):
         self.assertEqual(len(self.wizard.passengers), 1)
         self.assertEqual(self.service.list_bookings(), [])
         self.wizard.next()
-        self.wizard.next()
+
         self.assertEqual(self.service.list_bookings(), [])
         self.wizard.next()
         self.wizard.next()
@@ -70,6 +99,28 @@ class BookingWizardTests(unittest.TestCase):
         persisted = JsonStore(self.directory / "tours.json").read()
         self.assertEqual(len(persisted["bookings"]), 1)
 
+    def test_updated_program_requires_review_without_losing_pending_booking(self):
+        self.review()
+        w = self.wizard
+        original_total = w.displayed["total"]
+        tour = next(t for t in self.service.list_tours() if t["code"] == "T-HUE")
+        tour["name"] = "Tên chương trình cập nhật"
+        tour["itinerary"][0]["activities"][0]["description"] = "Nội dung kiểm thử mới"
+        self.service.save_tour(**tour)
+        w.next()
+        self.assertEqual(w.step, 1)
+        self.assertFalse(w.saved)
+        self.assertEqual(self.service.list_bookings(), [])
+        self.assertEqual(w.entries["name"].get(), "Nguyen Van A")
+        self.assertEqual(len(w.passengers), 1)
+        self.assertEqual(w.displayed["total"], original_total)
+        self.assertIn(tour["name"], w.review.cget("text"))
+        self.assertIn("Nội dung kiểm thử mới", w.review_program.cget("text"))
+        self.assertTrue(w.review_program.winfo_manager())
+        w.next()
+        self.assertEqual(len(self.service.list_bookings()), 1)
+
+
     def test_unavailable_requested_trip_requires_a_new_selection(self):
         wizard = BookingWizard(self.root, self.app, "UNAVAILABLE")
         wizard.next()
@@ -78,8 +129,8 @@ class BookingWizardTests(unittest.TestCase):
         self.assertEqual(self.service.list_bookings(), [])
         wizard.trip_value.set("HUE01")
         wizard.choose()
-        wizard.next()
-        self.assertEqual(wizard.step, 1)
+        self.assertEqual(str(wizard.save_button.cget("state")), "normal")
+        self.assertEqual(wizard.step, 0)
         self.assertEqual(wizard.departure_code, "HUE01")
         wizard.destroy()
 
@@ -152,7 +203,7 @@ class BookingWizardTests(unittest.TestCase):
         self.wizard.next()
         code = self.wizard.entries["code"].get()
         self.wizard.destroy()
-        self.service.request_cancel(code, "Đổi lịch")
+        self.service.request_cancel(code, "Đổi lịch", expected_version=1)
         self.app.guard = lambda action: action()
         self.app.refresh = lambda: self.app.page.refresh()
         page = CancellationView(self.root, self.app)
@@ -182,7 +233,7 @@ class BookingWizardTests(unittest.TestCase):
         self.wizard.entries["email"].delete(0, "end")
         self.wizard.entries["email"].insert(0, "invalid")
         self.wizard.next()
-        self.assertEqual(self.wizard.step, 1)
+        self.assertEqual(self.wizard.step, 0)
         self.assertIn("email", self.wizard.error.cget("text"))
         self.assertEqual(len(self.wizard.passengers), 1)
         self.assertEqual(self.service.list_bookings(), [])
@@ -213,10 +264,10 @@ class BookingWizardTests(unittest.TestCase):
         self.review()
         self.wizard.next()
         code = self.wizard.entries["code"].get()
-        self.service.request_cancel(code, "Thay đổi kế hoạch")
-        self.service.resolve_cancel(code, False, "Giữ lịch ban đầu")
+        self.service.request_cancel(code, "Thay đổi kế hoạch", expected_version=1)
+        self.service.resolve_cancel(code, False, "Giữ lịch ban đầu", expected_version=2)
         self.assertEqual(self.service.list_bookings()[0]["status"], "confirmed")
-        self.service.request_cancel(code, "Hủy theo yêu cầu")
-        self.service.resolve_cancel(code, True, "Đã xác minh")
+        self.service.request_cancel(code, "Hủy theo yêu cầu", expected_version=3)
+        self.service.resolve_cancel(code, True, "Đã xác minh", expected_version=4)
         self.assertEqual(self.service.list_bookings()[0]["status"], "cancelled")
         self.assertEqual(next(d for d in self.service.search() if d["code"] == "HUE01")["remaining"], 12)
