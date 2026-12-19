@@ -1,0 +1,62 @@
+{
+  "nguon": "https://geocoding-api.open-meteo.com/v1/search",
+  "du_lieu": "GeoNames qua Open-Meteo",
+  "ngay_lay": "2026-12-18",
+  "tu_khoa": "Hue",
+  "ket_qua": [
+    {
+      "code": "GEO-1580240",
+      "name": "Huế",
+      "province": "Thừa Thiên Huế",
+      "description": "Tọa độ tham khảo: 16.46190, 107.59546. Nguồn: GeoNames (ID 1580240) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    },
+    {
+      "code": "GEO-1580236",
+      "name": "Hue Ốc",
+      "province": "Hà Tĩnh",
+      "description": "Tọa độ tham khảo: 18.50000, 105.56667. Nguồn: GeoNames (ID 1580236) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    },
+    {
+      "code": "GEO-10262474",
+      "name": "Huệ An",
+      "province": "Dak Lak",
+      "description": "Tọa độ tham khảo: 12.99049, 108.28988. Nguồn: GeoNames (ID 10262474) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    },
+    {
+      "code": "GEO-10262528",
+      "name": "Huệ An",
+      "province": "Dak Lak",
+      "description": "Tọa độ tham khảo: 12.94634, 108.33974. Nguồn: GeoNames (ID 10262528) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    },
+    {
+      "code": "GEO-1580239",
+      "name": "Huệ Đức",
+      "province": "An Giang",
+      "description": "Tọa độ tham khảo: 10.25000, 105.16667. Nguồn: GeoNames (ID 1580239) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    },
+    {
+      "code": "GEO-8607280",
+      "name": "Hụê Trí",
+      "province": "Hai Phong",
+      "description": "Tọa độ tham khảo: 20.99054, 106.51031. Nguồn: GeoNames (ID 8607280) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    },
+    {
+      "code": "GEO-1580238",
+      "name": "Huei Nam",
+      "province": "Lai Châu",
+      "description": "Tọa độ tham khảo: 22.05000, 103.86667. Nguồn: GeoNames (ID 1580238) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    },
+    {
+      "code": "GEO-9871652",
+      "name": "Huề Đông",
+      "province": "Bac Ninh",
+      "description": "Tọa độ tham khảo: 21.09415, 106.22410. Nguồn: GeoNames (ID 9871652) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    },
+    {
+      "code": "GEO-1580237",
+      "name": "Huệ Ngoại",
+      "province": "Hai Phong",
+      "description": "Tọa độ tham khảo: 20.70000, 106.60000. Nguồn: GeoNames (ID 1580237) qua Open-Meteo API; dữ liệu đã chuẩn hóa."
+    }
+  ]
+}

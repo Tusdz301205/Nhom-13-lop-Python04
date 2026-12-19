@@ -1,0 +1,11 @@
+﻿code,name,destination_code,days,active
+TD-BD,Bái Đính và Tràng An bằng xe điện và thuyền,DD-BD,1,True
+TD-HM,"Bái Đính, Tràng An và Hang Múa",DD-HM,1,True
+TD-TC,Cố đô Hoa Lư và thuyền Tam Cốc,DD-TC,1,True
+TD-HLU,"Hoa Lư, Tam Cốc và Hang Múa",DD-HLU,1,True
+TD-TA,"Hoa Lư, Tràng An và Hang Múa",DD-TA,1,True
+TD-CH,Chùa Hương qua suối Yến và động Hương Tích,DD-CH,1,False
+TD-VL,Chùa Tam Chúc và đầm Vân Long,DD-VL,1,False
+TD-TCH,Vịnh Hạ Long từ Hà Nội qua cảng Tuần Châu,DD-TCH,1,False
+TD-MC,"Mai Châu và thác Tạt Nàng, nghỉ phòng riêng",DD-MC,2,False
+TD-CB,"Cát Bà và vịnh Lan Hạ, khách sạn 2 sao từ Chủ nhật đến thứ Năm",DD-CB,2,False

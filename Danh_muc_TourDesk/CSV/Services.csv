@@ -1,0 +1,9 @@
+﻿tour_code,code,name,price,unit
+TD-BD,LIMO,Đổi sang limousine cho đoàn toàn khách từ 9 tuổi,50000,person
+TD-HM,LIMO,Đổi sang limousine cho đoàn toàn khách từ 9 tuổi,40000,person
+TD-TC,LIMO,Đổi sang limousine cho đoàn toàn khách từ 9 tuổi,50000,person
+TD-HLU,LIMO,Đổi sang limousine cho đoàn toàn khách từ 9 tuổi,50000,person
+TD-TA,LIMO,Đổi sang limousine cho đoàn toàn khách từ 9 tuổi,50000,person
+TD-CH,XD,Xe điện khứ hồi,40000,person
+TD-MC,PD,Phụ thu một phòng đơn cho một đêm,500000,order
+TD-CB,PD,Phụ thu một phòng đơn 2 sao trong tuần,300000,order

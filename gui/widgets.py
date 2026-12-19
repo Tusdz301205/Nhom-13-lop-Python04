@@ -2,14 +2,14 @@
 
 from datetime import date
 import tkinter as tk
-from tkinter import ttk
+from tkinter import font, ttk
 from tkinter import messagebox
 from tkcalendar import Calendar, DateEntry
 from PIL import Image, ImageDraw, ImageTk
 
 
 from gui.design import (
-    BACKGROUND as BG, PRIMARY as NAVY, PRIMARY as BLUE, TEXT as INK,
+    BACKGROUND as BG, NAV_BG as NAVY, PRIMARY as BLUE, TEXT as INK,
     MUTED, BORDER, SURFACE, SELECTED, BODY_FONT, SECONDARY, DANGER, WARNING, SUCCESS, PALE,
 )
 
@@ -19,6 +19,14 @@ QUARTER_HOURS = tuple(f"{hour:02d}:{minute:02d}" for hour in range(24) for minut
 
 def money(value):
     return f"{value:,.0f} đ".replace(",", ".") if value is not None else "Chưa có giá"
+
+
+def departure_summary(row):
+    """Phân biệt ghế chưa có người với chỗ thực sự còn nhận đăng ký."""
+    status = row["operational_label"]
+    if row["bookable"]:
+        return f"{status}  ·  Còn {row['remaining']}/{row['capacity']} chỗ"
+    return f"{status}  ·  {row['capacity'] - row['remaining']}/{row['capacity']} khách"
 
 
 def error_text(exc):
@@ -70,34 +78,94 @@ def button(parent, title, command, primary=False):
     return widget
 
 
-def navigation_icon(index, color="#B7D3D6"):
-    """Render crisp small navigation glyphs with retained ImageTk references."""
-    image = Image.new("RGBA", (72, 72), (0, 0, 0, 0))
+def navigation_icon(index, color="#CEE3F3", size=20, background=None):
+    """Các biểu tượng nét mảnh được vẽ tại chỗ, không phụ thuộc phông biểu tượng."""
+    image = Image.new("RGBA", (96, 96))
     draw = ImageDraw.Draw(image)
+
+    def stroke(*points):
+        draw.line(points, fill=color, width=7, joint="curve")
+
+    def ring(x, y, radius):
+        draw.ellipse((x-radius, y-radius, x+radius, y+radius), outline=color, width=7)
+
     if index == 0:
-        for x, y in ((12, 12), (42, 12), (12, 42), (42, 42)):
-            draw.rounded_rectangle((x, y, x + 19, y + 19), radius=4, outline=color, width=4)
-    elif index in (1, 2, 3):
-        draw.rounded_rectangle((12, 17, 60, 61), radius=6, outline=color, width=4)
-        draw.line((12, 30, 60, 30), fill=color, width=4)
-        for y in (40, 50):
-            draw.line((23, y, 49, y), fill=color, width=3)
-        if index == 3:
-            draw.line((23, 10, 23, 23), fill=color, width=4)
-            draw.line((49, 10, 49, 23), fill=color, width=4)
+        for x, y in ((11, 11), (54, 11), (11, 54), (54, 54)):
+            draw.rounded_rectangle((x, y, x+30, y+30), 8, outline=color, width=7)
+    elif index == 1:
+        stroke(10, 23, 35, 11, 61, 23, 86, 11, 86, 73, 61, 85, 35, 73, 10, 85, 10, 21)
+        stroke(35, 11, 35, 74)
+        stroke(61, 22, 61, 85)
+    elif index == 2:
+        ring(21, 74, 12)
+        ring(74, 21, 12)
+        stroke(32, 74, 68, 74, 77, 68, 77, 55, 70, 48, 26, 48, 18, 40, 18, 28, 26, 21, 62, 21)
+    elif index == 3:
+        draw.rounded_rectangle((10, 18, 86, 86), 12, outline=color, width=7)
+        stroke(13, 39, 83, 39)
+        for x in (30, 66):
+            stroke(x, 7, x, 29)
+        for x in (31, 48, 65):
+            stroke(x, 56, x, 65)
+    elif index == 4:
+        draw.rounded_rectangle((16, 11, 80, 85), 11, outline=color, width=7)
+        for y in (32, 49, 66):
+            stroke(31, y, 49 if y == 66 else 65, y)
+    elif index == 5:
+        draw.arc((10, 10, 86, 86), 185, 506, fill=color, width=7)
+        stroke(9, 17, 9, 41, 33, 41)
+        stroke(48, 25, 48, 49, 65, 60)
     elif index == 6:
-        for x, y in ((16, 42), (32, 28), (48, 14)):
-            draw.rounded_rectangle((x, y, x + 9, 60), radius=2, fill=color)
+        for x, y in ((12, 51), (41, 12), (70, 32)):
+            draw.rounded_rectangle((x, y, x+15, 82), 6, fill=color)
     elif index == 7:
-        draw.ellipse((25, 10, 47, 32), outline=color, width=4)
-        draw.arc((13, 31, 59, 76), 180, 360, fill=color, width=4)
-    else:
-        draw.rounded_rectangle((17, 10, 55, 62), radius=5, outline=color, width=4)
-        for y in (25, 36, 47):
-            draw.line((26, y, 46, y), fill=color, width=3)
-        if index == 5:
-            draw.line((13, 58, 61, 13), fill=color, width=4)
-    return ImageTk.PhotoImage(image.resize((22, 22), Image.Resampling.LANCZOS))
+        ring(48, 29, 20)
+        draw.arc((13, 56, 83, 114), 180, 360, fill=color, width=7)
+    elif index == 8:
+        ring(32, 30, 18)
+        draw.arc((6, 57, 58, 108), 180, 360, fill=color, width=7)
+        stroke(73, 29, 73, 64)
+        stroke(55, 47, 91, 47)
+    elif index == 9:
+        ring(39, 39, 29)
+        stroke(59, 59, 85, 85)
+    elif index == 10:
+        draw.rounded_rectangle((1, 1, 94, 94), 27, fill="#10A18F")
+        draw.polygon((12, 53, 79, 17, 54, 83, 41, 59, 65, 33, 34, 55), fill=SURFACE)
+        draw.polygon((34, 59, 34, 74, 43, 65), fill="#ACF3E5")
+    elif index == 11:
+        stroke(49, 13, 13, 13, 13, 83, 49, 83)
+        stroke(39, 48, 86, 48)
+        stroke(64, 26, 86, 48, 64, 70)
+    elif index == 12:
+        stroke(48, 16, 16, 48, 48, 80)
+        stroke(16, 48, 86, 48)
+    if background:
+        # Tách nền để giữ khoảng thở quanh nét vẽ.
+        small = image.resize((52, 52), Image.Resampling.LANCZOS)
+        image = Image.new("RGBA", (96, 96))
+        ImageDraw.Draw(image).rounded_rectangle((0, 0, 95, 95), 27, fill=background)
+        image.alpha_composite(small, (22, 22))
+    return ImageTk.PhotoImage(image.resize((size, size), Image.Resampling.LANCZOS))
+
+
+class BirthDateEntry(DateEntry):
+    """Ngày sinh phải được nhập hoặc xác nhận, kể cả khi chọn hôm nay."""
+
+    def __init__(self, parent):
+        super().__init__(parent, date_pattern="yyyy-mm-dd")
+        self.configure(validate="none")
+        self.delete(0, "end")
+        self.bind("<Alt-Down>", lambda _: self.drop_down())
+
+    def drop_down(self):
+        # Lịch gốc tự thay giá trị trống ngay khi mở. Lịch có nút đồng ý
+        # cho phép chọn năm nhanh và hủy mà không đổi thông tin hành khách.
+        _pick_date(self)
+        return "break"
+
+    def get_date(self):
+        return date.fromisoformat(self.get().strip())
 
 
 def field(parent, label, value="", kind="text", choices=None):
@@ -106,7 +174,9 @@ def field(parent, label, value="", kind="text", choices=None):
     row.pack(fill="x", pady=5)
     if kind != "check":
         ttk.Label(row, text=label, style="Surface.TLabel" if surface else "TLabel").pack(anchor="w", pady=(0, 4))
-    if kind == "date":
+    if kind == "birth":
+        entry = BirthDateEntry(row)
+    elif kind == "date":
         entry = DateEntry(row, date_pattern="yyyy-mm-dd")
         entry.set_date(value or date.today())
     elif kind == "check":
@@ -220,7 +290,7 @@ def header(parent, title, description):
     title_label = ttk.Label(parent, text=title, style="Title.TLabel", justify="left")
     title_label.pack(anchor="w")
     subtitle = ttk.Label(parent, text=description, style="Muted.TLabel", wraplength=820)
-    subtitle.pack(anchor="w", pady=(3, 8))
+    subtitle.pack(anchor="w", pady=(2, 8))
 
     def wrap_subtitle(event):
         title_label.configure(wraplength=max(260, event.width - 12))
@@ -243,7 +313,7 @@ def cards(parent, values):
         heading = ttk.Frame(panel, style="Surface.TFrame")
         heading.pack(fill="x")
         if len(details) > 1:
-            icon = navigation_icon(details[1], BLUE)
+            icon = navigation_icon(details[1], BLUE, 26, SELECTED)
             symbol = ttk.Label(heading, image=icon, style="Surface.TLabel")
             symbol.image = icon
             symbol.pack(side="left", padx=(0, 4))
@@ -288,11 +358,35 @@ def cards(parent, values):
     return strip
 
 
+def reveal_focus(canvas, event):
+    """Cuộn vừa đủ để thấy ô nhập đang nhận focus, kể cả trong dialog."""
+    widget = event.widget
+    if not str(widget).startswith(str(canvas) + "."):
+        return
+
+    def reveal():
+        if not widget.winfo_exists() or not widget.winfo_ismapped() or not canvas.winfo_exists():
+            return
+        height = canvas.winfo_height()
+        box = canvas.bbox("all")
+        if not box or box[3] <= height:
+            return
+        offset = widget.winfo_rooty() - canvas.winfo_rooty()
+        bottom = offset + widget.winfo_height()
+        if offset < 0 or bottom > height:
+            # Với bảng lớn hơn viewport, giữ phần đầu và để bảng tự cuộn.
+            delta = offset - 8 if offset < 0 or widget.winfo_height() >= height else bottom - height + 8
+            canvas.yview_moveto((canvas.canvasy(0) + delta) / max(1, box[3]))
+
+    canvas.after_idle(reveal)
+
+
 class DataTable(ttk.Frame):
     """Bảng cuộn hai chiều, trạng thái rỗng và chọn dòng."""
 
-    def __init__(self, parent, columns, height=12):
+    def __init__(self, parent, columns, height=12, *, empty_text="Chưa có bản ghi để hiển thị."):
         super().__init__(parent)
+        self.empty_text = empty_text
         self.tree = ttk.Treeview(
             self,
             columns=[key for key, _ in columns],
@@ -300,8 +394,13 @@ class DataTable(ttk.Frame):
             selectmode="browse",
             height=height,
         )
+        heading_font = font.Font(root=self.tree, font=ttk.Style(self.tree).lookup("Treeview.Heading", "font")
+                                 or (BODY_FONT, 10, "bold"))
         for key, title in columns:
-            self.tree.heading(key, text=title)
+            numeric = key in ("price", "total", "remaining", "capacity", "revenue", "cost",
+                              "sold", "booked", "available", "occupancy", "amount", "quantity",
+                              "score", "rate", "count", "age")
+            self.tree.heading(key, text=title, anchor="e" if numeric else "w")
             self.tree.column(
                 key,
                 width=220
@@ -309,10 +408,8 @@ class DataTable(ttk.Frame):
                 else 170
                 if key in ("date", "revenue", "cost")
                 else 120,
-                minwidth=90,
-                anchor="e"
-                if key in ("price", "total", "remaining", "capacity", "revenue", "cost")
-                else "w",
+                minwidth=max(62, heading_font.measure(title) + 26),
+                anchor="e" if numeric else "w",
             )
         self.tree.tag_configure("odd", background=PALE)
         self.tree.tag_configure("closed", foreground=WARNING)
@@ -324,27 +421,36 @@ class DataTable(ttk.Frame):
         vertical.grid(row=0, column=1, sticky="ns")
         horizontal.grid(row=1, column=0, sticky="ew")
         self.tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
-        self.note = ttk.Label(self, style="Muted.TLabel")
-        self.note.grid(row=2, column=0, sticky="w", pady=6)
+        self.note = ttk.Label(self, style="Muted.TLabel", wraplength=360, justify="left")
+        self.note.grid(row=2, column=0, sticky="ew", pady=6)
+        self.note.bind("<Configure>", lambda event: self.note.configure(wraplength=max(100, event.width - 6)))
         self.rowconfigure(0, weight=1)
         self.columnconfigure(0, weight=1)
 
     def fill(self, rows):
-        old = self.tree.selection()
-        self.tree.delete(*self.tree.get_children())
+        existing = set(self.tree.get_children())
+        order = []
         for index, (key, values) in enumerate(rows):
+            iid = str(key)
+            order.append(iid)
             tags = ["odd"] if index % 2 else []
             for status, label in STATUS.items():
                 if label in values:
                     tags.append(status)
-            self.tree.insert("", "end", iid=str(key), values=values, tags=tags)
-        if old and self.tree.exists(old[0]):
-            self.tree.selection_set(old[0])
-        count = len(self.tree.get_children())
+            if iid in existing:
+                existing.remove(iid)
+                self.tree.item(iid, values=values, tags=tags)
+            else:
+                self.tree.insert("", "end", iid=iid, values=values, tags=tags)
+        if existing:
+            self.tree.delete(*existing)
+        if tuple(order) != self.tree.get_children():
+            self.tree.set_children("", *order)
+        count = len(order)
         self.note.configure(
             text=f"{count} bản ghi"
             if count
-            else "Chưa có dữ liệu phù hợp. Hãy thêm mới hoặc thay đổi bộ lọc."
+            else self.empty_text
         )
 
     def selected(self):
@@ -361,10 +467,19 @@ class Dialog(tk.Toplevel):
         super().__init__(app.root)
         self.app = app
         self.title(title)
-        self.transient(app.root)
-        self.geometry(
-            f"{min(width, app.root.winfo_screenwidth() - 40)}x{min(650, app.root.winfo_screenheight() - 90)}"
-        )
+        previous_grab = self.grab_current()
+        owner = previous_grab.winfo_toplevel() if previous_grab else app.root
+        previous_focus = owner.focus_get()
+        self.transient(owner)
+        self._draft_fields = ()
+        self._extra_changes = None
+        width = min(width, owner.winfo_screenwidth() - 40)
+        height = min(650, owner.winfo_screenheight() - 90)
+        x = max(0, min(owner.winfo_screenwidth() - width - 16,
+                       owner.winfo_rootx() + (owner.winfo_width() - width) // 2))
+        y = max(0, min(owner.winfo_screenheight() - height - 80,
+                       owner.winfo_rooty() + (owner.winfo_height() - height) // 2))
+        self.geometry(f"{width}x{height}+{x}+{y}")
         self.minsize(560, 430)
         self.configure(bg=BG)
         self.columnconfigure(0, weight=1)
@@ -387,7 +502,7 @@ class Dialog(tk.Toplevel):
         self.actions = ttk.Frame(footer)
         self.actions.pack(fill="x")
         self.save_button = button(self.actions, "Lưu thay đổi", lambda: None, True)
-        button(self.actions, "Đóng", self.destroy)
+        button(self.actions, "Đóng", self.request_close)
         self.bind(
             "<MouseWheel>",
             lambda event: (
@@ -396,16 +511,37 @@ class Dialog(tk.Toplevel):
                 else None
             ),
         )
-        self.bind("<Escape>", lambda event: self.destroy())
+        self.bind("<FocusIn>", lambda event: reveal_focus(self.canvas, event), add="+")
+        self.bind("<Escape>", lambda event: self.request_close())
+        self.protocol("WM_DELETE_WINDOW", self.request_close)
         self.bind("<Control-Return>", lambda event: self.save_button.invoke())
-        previous_grab = self.grab_current()
         self.grab_set()
 
         def restore_parent(event):
             if event.widget is self and previous_grab and previous_grab.winfo_exists():
                 previous_grab.grab_set()
+            if event.widget is self and previous_focus and previous_focus.winfo_exists():
+                previous_focus.focus_set()
 
         self.bind("<Destroy>", restore_parent)
+
+    def watch_changes(self, *fields, extra=None):
+        """Gọi sau khi nạp giá trị ban đầu, chỉ cho biểu mẫu có thể ghi."""
+        self._draft_fields = tuple((entry, entry.get()) for entry in fields)
+        self._extra_changes = extra
+        if fields:
+            fields[0].focus_set()
+
+    def request_close(self):
+        dirty = any(entry.winfo_exists() and entry.get() != saved for entry, saved in self._draft_fields)
+        if self._extra_changes:
+            dirty = dirty or self._extra_changes()
+        if not dirty or messagebox.askyesno(
+            "Bỏ thay đổi?", f"{self.title()} có thay đổi chưa lưu. Bỏ thay đổi và đóng?",
+            parent=self, default="no"
+        ):
+            self.destroy()
+        return "break"
 
     def commit(self, action, close=True):
         def run():
@@ -466,6 +602,7 @@ def list_editor(parent, app, title, records, columns, specs):
 
         popup.commit(save, False)
         popup.entries = entries
+        popup.watch_changes(*entries.values())
         return popup
 
     def remove():

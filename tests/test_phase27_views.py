@@ -56,6 +56,23 @@ class Phase27ViewTests(unittest.TestCase):
         page.select_booking("B1")
         return page
 
+    def test_infant_label_and_adult_representative(self):
+        wizard = self.wizard()
+        wizard.passengers[:] = [dict(name="Bé", birth_date="2026-11-01"),
+                                dict(name="Anh", birth_date="2009-01-01")]
+        wizard.refresh_people()
+        labels = texts(wizard.guest_rows)
+        self.assertIn("2026-11-01 · Dưới 1 tuổi", labels)
+        self.assertEqual(labels.count("Đại diện đoàn"), 1)
+        wizard.set_representative(1, True)
+        with self.assertRaisesRegex(ValueError, "đủ 18 tuổi"):
+            wizard.set_representative(0, True)
+        self.assertTrue(wizard.passengers[1]["representative"])
+        self.assertFalse(wizard.passengers[0].get("representative"))
+        wizard.next()
+        self.assertEqual(wizard.displayed["passengers"][0]["age"], 0)
+        self.assertEqual(wizard.displayed["passengers"][0]["price"], 50)
+
     def test_switch_profile_removes_auto_contact_and_keeps_four_manual_people(self):
         wizard = self.wizard()
         manual = [dict(name=f"Manual {i}", birth_date="1990-01-01") for i in range(4)]

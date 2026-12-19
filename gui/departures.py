@@ -8,7 +8,8 @@ from tkinter import ttk
 from tkinter import messagebox
 from tkcalendar import DateEntry
 from published_catalog import load_published_references
-from gui.widgets import Dialog, QUARTER_HOURS, STATUS, button, error_text, field, header, money, wrapped_label
+from gui.widgets import (Dialog, QUARTER_HOURS, STATUS, button, departure_summary, error_text,
+                         field, header, money, wrapped_label)
 from gui.record_list import RecordList
 from gui.design import PRIMARY, MUTED, SURFACE, SELECTED, SUCCESS, WARNING, DANGER, status_badge
 from gui.travel_images import travel_photo
@@ -58,13 +59,30 @@ class DepartureView(ttk.Frame):
         self.compact = False
         self.detail_open = False
 
-        bar = self.toolbar = header(self, "Đợt khởi hành", "Chọn chuyến để xem số chỗ, nhận khách hoặc điều hành đợt.")
+        bar = self.toolbar = header(self, "Đợt khởi hành", "Tra cứu chuyến và nhận khách theo ngày đi, giá vé, số chỗ còn lại.")
         self.filter_button = ttk.Button(bar, text="Mở bộ lọc", command=self.toggle_filters)
         self.filter_button.pack(side="left")
         ttk.Button(bar, text="Lịch công bố", command=lambda: app.guard(self.published_schedule)).pack(side="left", padx=6)
         ttk.Button(bar, text="Lịch khởi hành", command=lambda: app.guard(self.departure_calendar)).pack(side="left")
         if app.session.role == "Admin":
             ttk.Button(bar, text="Tạo đợt", style="Primary.TButton", command=lambda: app.guard(self.create)).pack(side="right")
+        toolbar_items = tuple(bar.pack_slaves())
+        toolbar_mode = [None]
+        def fit_toolbar(event):
+            # A queued Configure may describe the previous layout, especially
+            # when a standalone window sizes itself to the toolbar.
+            available = bar.winfo_width()
+            narrow = available < max(540, sum(item.winfo_reqwidth() + 8 for item in toolbar_items))
+            if narrow == toolbar_mode[0]:
+                return
+            toolbar_mode[0] = narrow
+            for item in toolbar_items:
+                item.pack_forget()
+                item.grid_forget()
+            for index, item in enumerate(toolbar_items):
+                row, column = divmod(index, 2) if narrow else (0, index)
+                item.grid(row=row, column=column, sticky="w", padx=(0, 8), pady=3)
+        bar.bind("<Configure>", fit_toolbar)
         self.tour_scope = ttk.Frame(self)
         self.tour_scope.columnconfigure(0, weight=1)
         self.scope_label = ttk.Label(self.tour_scope, style="Muted.TLabel", justify="left")
@@ -72,37 +90,68 @@ class DepartureView(ttk.Frame):
         self.scope_label.bind("<Configure>", lambda e: self.scope_label.configure(wraplength=max(100, e.width - 4)))
         self.scope_reset = ttk.Button(self.tour_scope, text="Bỏ lọc tour", command=lambda: app.guard(self.clear_tour_scope))
         self.scope_reset.grid(row=0, column=1, sticky="e")
-        self.filters_area = filters = ttk.Frame(self, padding=(6, 4))
-        date_row = ttk.Frame(filters)
-        date_row.pack(fill="x")
+        self.filters_area = filters = ttk.Frame(self, padding=(12, 8), style="Card.TFrame")
+        filter_grid = ttk.Frame(filters, style="Surface.TFrame")
+        filter_grid.pack(fill="x")
+        filter_cells = []
+        for index in range(6):
+            cell = ttk.Frame(filter_grid, style="Surface.TFrame")
+            cell.grid(row=index // 3, column=index % 3, sticky="new", padx=(0, 10) if index % 3 != 2 else 0)
+            filter_cells.append(cell)
+        self.filters = {}
+        for index, (key, title) in ((0, ("destination", "Điểm đến")), (3, ("min_price", "Giá từ (đ)")), (4, ("max_price", "Giá đến (đ)"))):
+            self.filters[key] = field(filter_cells[index], title)
+            self.filters[key].bind("<Return>", lambda event: app.guard(self.refresh))
+        date_row = filter_cells[1]
         self.use_day = tk.BooleanVar()
-        ttk.Checkbutton(date_row, text="Ngày đi", variable=self.use_day).pack(side="left")
+        ttk.Checkbutton(date_row, text="Ngày đi", variable=self.use_day).pack(anchor="w", pady=(0, 4))
         self.day = _date_picker(DateEntry(date_row, width=12))
         def sync_day_filter(*_):
             self.day.state(("!disabled",) if self.use_day.get() else ("disabled",))
         self.use_day.trace_add("write", sync_day_filter)
         sync_day_filter()
-        self.day.pack(side="left", padx=6)
-        self.status_filter = ttk.Combobox(date_row, values=["Tất cả", "Mở bán", "Đóng bán", "Đã hủy"], width=12, state="readonly")
+        self.day.pack(fill="x", pady=(0, 5))
+        state_cell = filter_cells[2]
+        ttk.Label(state_cell, text="Trạng thái", style="Surface.TLabel").pack(anchor="w", pady=(5, 4))
+        self.status_filter = ttk.Combobox(state_cell, width=14, state="readonly",
+                                         values=["Tất cả", "Mở bán", "Đóng bán", "Hết chỗ", "Đã khởi hành", "Đã hủy"])
         self.status_filter.current(0)
-        self.status_filter.pack(side="left", padx=6)
+        self.status_filter.pack(fill="x")
         self.only_seats = tk.BooleanVar()
-        ttk.Checkbutton(date_row, text="Còn chỗ", variable=self.only_seats).pack(side="left")
-        inputs = ttk.Frame(filters)
-        inputs.pack(fill="x", pady=6)
-        self.filters = {}
-        for j, (key, title) in enumerate((("destination", "Điểm đến"), ("min_price", "Giá từ"), ("max_price", "Giá đến"))):
-            inputs.columnconfigure(j, weight=1, uniform="filter")
-            col = ttk.Frame(inputs)
-            col.grid(row=0, column=j, sticky="ew", padx=(0, 6))
-            self.filters[key] = field(col, title)
-            self.filters[key].bind("<Return>", lambda event: app.guard(self.refresh))
+        ttk.Checkbutton(filter_cells[5], text="Chỉ hiện chuyến còn chỗ", variable=self.only_seats).pack(anchor="w", pady=(24, 0))
         row = ttk.Frame(filters)
         row.pack(fill="x")
         button(row, "Áp dụng", lambda: app.guard(self.refresh), True)
         button(row, "Xóa bộ lọc", self.clear_filters)
+
+        last_filter_columns = [None]
+        def fit_filters(event):
+            columns = 3 if event.width >= 580 else 2
+            if columns == last_filter_columns[0]:
+                return
+            last_filter_columns[0] = columns
+            for index in range(3):
+                filter_grid.columnconfigure(index, weight=int(index < columns), uniform="filters" if index < columns else "")
+            for index, cell in enumerate(filter_cells):
+                cell.grid_configure(row=index // columns, column=index % columns,
+                                    padx=(0, 10) if index % columns < columns - 1 else 0)
+        filter_grid.bind("<Configure>", fit_filters)
+        self.criteria = ttk.Label(self, style="Muted.TLabel", justify="left")
+        self.criteria.bind("<Configure>", lambda e: self.criteria.configure(wraplength=max(140, e.width - 4)))
         self.workspace = ttk.Frame(self)
         self.workspace.pack(fill="both", expand=True)
+        self.result_heading = ttk.Frame(self)
+        self.result_heading.pack(before=self.workspace, fill="x", pady=(10, 8))
+        self.result_count = ttk.Label(self.result_heading, text="Chuyến khởi hành", font=("Segoe UI", 12, "bold"))
+        self.result_count.pack(side="left")
+        self.result_hint = ttk.Label(self.result_heading, text="Chọn chuyến để xem chi tiết", style="Muted.TLabel")
+        self.result_hint.pack(side="right")
+        def fit_result_heading(event):
+            if self.result_count.winfo_reqwidth() + self.result_hint.winfo_reqwidth() + 16 > event.width:
+                self.result_hint.pack_forget()
+            elif not self.result_hint.winfo_manager():
+                self.result_hint.pack(side="right")
+        self.result_heading.bind("<Configure>", fit_result_heading)
         self.workspace.columnconfigure(0, weight=2, uniform="trip")
         self.workspace.columnconfigure(1, weight=3, uniform="trip")
         self.table = RecordList(self.workspace, self.show_detail, height=400, photo_for=lambda code: self.records[code])
@@ -172,6 +221,8 @@ class DepartureView(ttk.Frame):
             page.select_departure(code)
 
     def clear_filters(self):
+        if not self.can_leave():
+            return
         self.filter_tour_code = None
         self.filter_button.configure(text="Thu bộ lọc" if self.filters_area.winfo_manager() else "Mở bộ lọc")
         for widget in self.filters.values():
@@ -179,7 +230,31 @@ class DepartureView(ttk.Frame):
         self.status_filter.current(0)
         self.only_seats.set(False)
         self.use_day.set(False)
+        self.refresh(confirmed=True)
+
+    def navigation_state(self):
+        # Lấy tiêu chí đã áp dụng, tránh tự áp dụng phần người dùng mới gõ dở.
+        return (self.applied_filters, self.selected_code, self.detail_open,
+                bool(self.filters_area.winfo_manager()))
+
+    def restore_navigation(self, state):
+        (values, day, status, seats, tour), code, detail, expanded = state
+        for key, value in values.items():
+            self.filters[key].delete(0, "end")
+            self.filters[key].insert(0, value)
+        if day:
+            self.use_day.set(True)
+            self.day.set_date(day)
+        self.status_filter.set(status)
+        self.only_seats.set(seats)
+        if tour and any(t["code"] == tour for t in self.app.service.list_tours()):
+            self.filter_tour_code = tour
         self.refresh()
+        if code in self.records:
+            self.table.select(code, focus=False)
+            self.change_view(detail)
+        if expanded and not self.filters_area.winfo_manager():
+            self.toggle_filters()
 
     def select_tour(self, code):
         self._set_tour_scope(code)
@@ -249,18 +324,35 @@ class DepartureView(ttk.Frame):
                 last_photo_width[0] = width
                 photo.configure(image=travel_photo(photo, record, size=(width, 100), radius=12))
         photo.bind("<Configure>", resize_photo)
-        tone = "success" if record["status"] == "open" else "danger" if record["status"] == "cancelled" else "neutral"
-        status_badge(panel, STATUS[record["status"]], tone).pack(anchor="w")
-        status_badge(panel, record["operational_label"],
-                     "warning" if record["capacity_warning"] else "neutral").pack(anchor="w", pady=4)
-        wrapped_label(panel, record["tour_name"], font=("Segoe UI", 15, "bold"))
-        wrapped_label(panel, f"{when:%d/%m/%Y  ·  %H:%M}\n{record['destination']} · {record['code']}", foreground=MUTED)
-        wrapped_label(panel, money(record["price"]) + " / người lớn", font=("Segoe UI", 13, "bold"), foreground=PRIMARY)
+        tone = ("danger" if record["status"] == "cancelled" else "warning" if record["capacity_warning"]
+                else "success" if record["bookable"] else "neutral")
+        title = ttk.Frame(panel, style="Surface.TFrame")
+        title.pack(before=photo, fill="x", pady=(0, 8))
+        stamp = tk.Frame(title, autostyle=False, bg=PRIMARY, padx=10, pady=6)
+        stamp.pack(side="left", anchor="n", padx=(0, 12))
+        for text, size in ((f"{when:%d/%m}", 13), (f"{when:%H:%M}", 10)):
+            tk.Label(stamp, autostyle=False, text=text, bg=PRIMARY, fg=SURFACE,
+                     font=("Segoe UI", size, "bold")).pack()
+        name = ttk.Frame(title, style="Surface.TFrame")
+        name.pack(side="left", fill="x", expand=True)
+        wrapped_label(name, record["tour_name"], font=("Segoe UI", 13, "bold"))
+        wrapped_label(name, f"{record['code']} · {record['destination']} · {when:%d/%m/%Y}", foreground=MUTED)
+        status_badge(panel, record["operational_label"], tone).pack(anchor="w", before=photo, pady=(0, 6))
         used = record["capacity"] - record["remaining"]
-        wrapped_label(panel, f"{used}/{record['capacity']} chỗ đã đăng ký · Còn {record['remaining']} chỗ", font=("Segoe UI", 11, "bold"))
+        metrics = ttk.Frame(panel, style="Surface.TFrame")
+        metrics.pack(before=photo, fill="x", pady=(6, 4))
+        metrics.columnconfigure(0, weight=1, uniform="tripfacts")
+        metrics.columnconfigure(1, weight=1, uniform="tripfacts")
+        seats = ("CHỖ CÒN NHẬN", record["remaining"]) if record["bookable"] else ("ĐÃ ĐĂNG KÝ", used)
+        for column, label, value in ((0, "GIÁ VÉ NGƯỜI LỚN", money(record["price"])),
+                                     (1, seats[0], f"{seats[1]} / {record['capacity']}")):
+            cell = ttk.Frame(metrics, style="Surface.TFrame")
+            cell.grid(row=0, column=column, sticky="new", padx=(0, 12) if column == 0 else 0)
+            wrapped_label(cell, label, foreground=MUTED, font=("Segoe UI", 9, "bold"))
+            wrapped_label(cell, value, foreground=PRIMARY, font=("Segoe UI", 17, "bold"))
         ratio = used / max(1, record["capacity"])
         self.capacity_indicator = tk.Canvas(panel, autostyle=False, height=24, background=SURFACE, highlightthickness=0)
-        self.capacity_indicator.pack(fill="x", pady=4)
+        self.capacity_indicator.pack(before=photo, fill="x", pady=(0, 2))
 
         def draw_capacity(event=None):
             canvas = self.capacity_indicator
@@ -270,7 +362,8 @@ class DepartureView(ttk.Frame):
             if used:
                 canvas.create_line(8, 12, 8 + width * ratio, 12, fill=SUCCESS, width=12, capstyle="round")
         self.capacity_indicator.bind("<Configure>", draw_capacity)
-        wrapped_label(panel, f"{ratio:.0%} sức chứa · {used} hành khách", foreground=MUTED)
+        occupancy = wrapped_label(panel, f"{used}/{record['capacity']} chỗ đã đăng ký · {ratio:.0%} sức chứa", foreground=MUTED)
+        occupancy.pack_configure(before=photo, pady=(0, 8))
         reason = ""
         if record["status"] == "cancelled":
             reason = "Đợt đã hủy và không thể mở lại."
@@ -283,21 +376,24 @@ class DepartureView(ttk.Frame):
         elif record["remaining"] <= 0:
             reason = "Chuyến đã hết chỗ."
         actions = ttk.Frame(panel, style="Surface.TFrame")
-        actions.pack(before=photo, fill="x", pady=(0, 12))
+        actions.pack(before=photo, fill="x", pady=(0, 4))
         register = button(actions, "Đăng ký khách", lambda: self.app.guard(self.book), True)
         if reason:
             register.configure(state="disabled")
-            wrapped_label(panel, reason, foreground=WARNING)
+            unavailable = wrapped_label(panel, reason, foreground=WARNING)
+            unavailable.pack_configure(before=actions)
         button(actions, "Xem đơn", lambda: self.show_orders(record["code"]))
-        button(actions, "Lịch sử", lambda: self.history(record))
-        button(actions, "Xuất chương trình", lambda: self.app.guard(
+        references = ttk.Frame(panel, style="Surface.TFrame")
+        references.pack(before=photo, fill="x", pady=(0, 10))
+        button(references, "Lịch sử", lambda: self.history(record))
+        button(references, "Xuất chương trình", lambda: self.app.guard(
             lambda: export_program(self.app, departure_code=record["code"])))
         if self.app.session.role == "Admin" and record["status"] == "cancelled" and not record["locked"]:
             button(actions, "Xóa đợt", lambda: self.app.guard(self.delete))
         if self.app.session.role == "Admin" and record["status"] != "cancelled":
-            ttk.Separator(panel).pack(fill="x", pady=8)
+            ttk.Separator(panel).pack(before=photo, fill="x", pady=(0, 8))
             controls = ttk.Frame(panel, style="Surface.TFrame")
-            controls.pack(fill="x")
+            controls.pack(before=photo, fill="x", pady=(0, 10))
             sales = button(controls, "Đóng bán" if record["status"] == "open" else "Mở bán", lambda: self.app.guard(self.toggle))
             if when <= self.app.service.now() or record["tour_code"] not in self.active_tours:
                 sales.configure(state="disabled")
@@ -313,20 +409,46 @@ class DepartureView(ttk.Frame):
             controls.action_buttons.append(menu_button)
             controls.reflow_actions()
 
-    def refresh(self):
-        if not self.can_leave():
+    def refresh(self, *, confirmed=False):
+        if not confirmed and not self.can_leave():
             return
-        self.draft = None
-        values = {key: widget.get().strip() for key, widget in self.filters.items()}
+        raw = {key: widget.get().strip() for key, widget in self.filters.items()}
+        values = raw.copy()
+        for key, label in (("min_price", "Giá từ"), ("max_price", "Giá đến")):
+            if raw[key] and not raw[key].isdecimal():
+                self.filters[key].focus_set()
+                raise ValueError(f"{label} cần là số nguyên không âm, ví dụ 750000.")
         values["min_price"] = int(values["min_price"] or 0)
         values["max_price"] = int(values["max_price"]) if values["max_price"] else None
-        rows = self.app.service.search(day=self.day.get_date().isoformat() if self.use_day.get() else "", **values)
-        status = {"Mở bán":"open", "Đóng bán":"closed", "Đã hủy":"cancelled"}.get(self.status_filter.get())
-        rows = [r for r in rows if (not status or r["status"] == status) and (not self.only_seats.get() or r["remaining"] > 0)]
+        day = self.day.get_date() if self.use_day.get() else None
+        rows = self.app.service.search(day=day.isoformat() if day else "", **values)
+        status = self.status_filter.get()
+        if status == "Mở bán":
+            rows = [r for r in rows if r["bookable"]]
+        elif status != "Tất cả":
+            rows = [r for r in rows if r["operational_label"] == status]
+        if self.only_seats.get():
+            rows = [r for r in rows if r["bookable"]]
         if getattr(self, "filter_tour_code", None):
             rows = [r for r in rows if r["tour_code"] == self.filter_tour_code]
-        self.records = {r["code"]: r for r in rows}
         tours = self.app.service.list_tours()
+        self.draft = None
+        self.records = {r["code"]: r for r in rows}
+        self.result_count.configure(text=f"{len(rows)} chuyến khởi hành")
+        hint = "Chọn chuyến để nhận khách" if any(r["bookable"] for r in rows) else "Chưa có chuyến nhận khách"
+        self.result_hint.configure(text=hint if rows else "Thử điểm đến hoặc ngày đi khác")
+        self.applied_filters = raw, day, self.status_filter.get(), self.only_seats.get(), self.filter_tour_code
+        criteria = [value for value in (
+            raw["destination"], day.strftime("%d/%m/%Y") if day else "",
+            "Từ " + money(values["min_price"]) if raw["min_price"] else "",
+            "Đến " + money(values["max_price"]) if raw["max_price"] else "",
+            status if status != "Tất cả" else "", "Còn chỗ" if self.only_seats.get() else ""
+        ) if value]
+        if criteria:
+            self.criteria.configure(text=f"{len(rows)} chuyến  ·  " + "  ·  ".join(criteria))
+            self.criteria.pack(before=self.workspace, fill="x", pady=(0, 8))
+        else:
+            self.criteria.pack_forget()
         self.active_tours = {t["code"] for t in tours if t["active"]}
         if self.filter_tour_code:
             name = next((t["name"] for t in tours if t["code"] == self.filter_tour_code), "")
@@ -337,7 +459,7 @@ class DepartureView(ttk.Frame):
         self.table.fill(
             (r["code"], r["tour_name"],
              f"{datetime.fromisoformat(r['starts_at']):%d/%m/%Y · %H:%M}\n{r['destination']} · {money(r['price'])}",
-             f"{r['operational_label']}  ·  Còn {r['remaining']}/{r['capacity']} chỗ")
+             departure_summary(r))
             for r in rows
         )
         if not rows:
@@ -469,12 +591,22 @@ class DepartureView(ttk.Frame):
             code=code, tour=tour, day=day, time=time, capacity=capacity, fixed=fixed, variable=variable
         )
         dialog.selected_services = selected
+        dialog.watch_changes(*dialog.entries.values(), extra=lambda: any(item.get() for item in selected.values()))
+        dialog.save_button.configure(text="Tạo đợt")
         return dialog
 
     def toggle(self):
         code = self.table.selected()
-        if messagebox.askyesno("Mở / đóng bán", f"Đổi trạng thái đợt {code}?", parent=self.app.root):
-            self.app.service.set_departure_open(code, self.records[code]["status"] != "open")
+        record = self.records[code]
+        opening = record["status"] != "open"
+        action = "Mở bán" if opening else "Đóng bán"
+        effect = ("Cho phép nhận đăng ký khi còn chỗ." if opening else
+                  "Ngừng nhận đăng ký mới. Các đơn đã xác nhận vẫn được giữ.")
+        when = datetime.fromisoformat(record["starts_at"])
+        if messagebox.askyesno(action, f"{action} đợt {code} · {record['tour_name']}?\n"
+                               f"Khởi hành {when:%d/%m/%Y lúc %H:%M}.\n{effect}",
+                               parent=self.app.root, default="no"):
+            self.app.service.set_departure_open(code, opening)
             self.refresh()
             if hasattr(self.app, "toast"):
                 self.app.toast(f"Đã cập nhật trạng thái bán · {code}")
@@ -581,6 +713,8 @@ class DepartureView(ttk.Frame):
         hour = field(dialog.body, "Giờ mới * · chọn hoặc nhập HH:MM", old_time, "editable", QUARTER_HOURS)
         reason = field(dialog.body, "Lý do đổi lịch *")
         dialog.entries = dict(day=day, hour=hour, reason=reason)
+        dialog.watch_changes(day, hour, reason)
+        dialog.save_button.configure(text="Xem lại thay đổi")
 
         def save():
             when = _departure_moment(day, hour)

@@ -1,5 +1,6 @@
 """Admin xem trước toàn bộ lô rồi xác nhận nhập danh mục."""
 import json
+from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
 import tkinter as tk
@@ -16,7 +17,9 @@ class CatalogImportDialog(Dialog):
         self.preview = None
         self.results = Queue()
         self.busy = False
-        wrapped_label(self.body, "Nhập toàn bộ lô hoặc không nhập gì. Mã đã có bị từ chối. Tour dùng các bảng liên kết của mẫu. Chọn tệp chỉ tạo bản xem trước.")
+        self.committing = False
+        wrapped_label(self.body, "Nhập danh mục", style="Title.TLabel")
+        wrapped_label(self.body, "Chọn tệp để xem trước. Nếu có mã trùng hoặc dòng lỗi, cả lô sẽ được giữ lại để bạn sửa.")
         self.kind = field(self.body, "Loại dữ liệu", choices=["Điểm đến", "Tour và bảng liên kết"])
         self.kind.bind("<<ComboboxSelected>>", lambda event: self.invalidate())
         self.path = field(self.body, "Tệp CSV hoặc .xlsx")
@@ -40,6 +43,12 @@ class CatalogImportDialog(Dialog):
         self.save_button.configure(text="Xác nhận nhập toàn bộ", command=self.confirm, state="disabled")
         self.poll_id = None
         self.bind("<Destroy>", self.cancel_poll, add="+")
+
+    def request_close(self):
+        if self.committing:
+            self.summary.configure(text="Đang ghi danh mục. Vui lòng chờ kết quả trước khi đóng.")
+            return "break"
+        return super().request_close()
 
     def cancel_poll(self, event):
         if event.widget is self and self.poll_id is not None:
@@ -96,6 +105,7 @@ class CatalogImportDialog(Dialog):
 
     def start_job(self, operation, action):
         self.busy = True
+        self.committing = operation == "commit"
         self.error.configure(text="")
         self.choose_button.configure(state="disabled")
         self.kind.configure(state="disabled")
@@ -119,6 +129,7 @@ class CatalogImportDialog(Dialog):
             self.poll_id = self.after(50, self.poll)
         else:
             self.busy = False
+            self.committing = False
             self.choose_button.configure(state="normal")
             self.kind.configure(state="readonly")
             self.path.configure(state="readonly")
@@ -154,9 +165,14 @@ class CatalogImportDialog(Dialog):
                 self.app.refresh()
 
     def confirm(self):
-        if self.busy or self.preview is None:
+        if self.busy or self.preview is None or self.preview.errors:
             return
-        if not messagebox.askyesno("Nhập toàn bộ lô", "Xác nhận ghi các điểm đến và Tour vừa xem vào danh mục?", parent=self):
+        count = len(json.loads(self.preview.records_json))
+        filename = Path(self.path.get()).name
+        if not messagebox.askyesno("Nhập toàn bộ lô",
+                                   f"Nhập {count} bản ghi từ {filename} vào danh mục?\n"
+                                   "Toàn bộ lô sẽ được kiểm tra lại trước khi ghi.",
+                                   parent=self, default="no"):
             return
         preview = self.preview
         self.start_job("commit", lambda: self.app.service.commit_import(preview))

@@ -66,9 +66,9 @@
     "provider": "John’s Tours",
     "url": "https://phuquoctrip.com/vi/tour-bien-hang-ngay/tour-cano-2-dao.html",
     "schedule": "09:00–15:00, đón từ 08:45.",
-    "price": "Người lớn từ 10 tuổi 1.150.000 đ. Trang công bố 890.000 đ cho nhóm 4–9 tuổi và miễn phí cho nhóm 1–4 tuổi.",
+    "price": "Từ 10 tuổi 1.150.000 đ. Trẻ 4–9 tuổi 890.000 đ. Miễn phí dưới 4 tuổi.",
     "included": "Xe, ca nô, hướng dẫn viên, buffet trưa và dụng cụ ngắm san hô.",
-    "conditions": "Hai nhóm giá công bố cùng gồm trẻ 4 tuổi. Xác nhận giá cho độ tuổi này trước khi đặt.",
+    "conditions": "Giá tham khảo theo tuổi. Xác nhận ngày đi và điều kiện đón khách trước khi đặt.",
     "max_guests": null
   },
   "PQ-3DAO": {
@@ -132,7 +132,7 @@
     "price": "3.999.000 đ người lớn. 2.899.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi.",
     "included": "Ca nô, hướng dẫn viên, đồ ăn nhẹ, nước uống và bảo hiểm trong ngày tour.",
     "conditions": "Tập trung ở bến Saigon Waterbus. Chương trình có đưa về khách sạn ở Quận 1 hoặc Quận 3.",
-    "max_guests": null
+    "max_guests": 20
   },
   "DN-CLC": {
     "provider": "Đà Nẵng Xanh",

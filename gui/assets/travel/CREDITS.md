@@ -1,5 +1,7 @@
 # Ảnh du lịch dùng trong ứng dụng
 
+Tranh minh họa Vịnh Hạ Long trên màn hình đăng nhập (`halong-poster.png`) được tạo riêng cho TourDesk bằng OpenAI ImageGen ngày 13/12/2026. Các thông tin nguồn bên dưới áp dụng cho ảnh chụp trong danh mục tour.
+
 Ảnh được đóng gói cục bộ từ Wikimedia Commons. Ảnh được thu nhỏ giữ tỷ lệ và nén JPEG; ứng dụng crop/bo góc khi hiển thị. Những ảnh CC BY-SA tiếp tục theo cùng giấy phép của ảnh gốc. Metadata đầy đủ và SHA256 có trong credits.json.
 
 ## hanoi.jpg

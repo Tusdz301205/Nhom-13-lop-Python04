@@ -25,7 +25,12 @@ Thumbs.db
 
 # Local application state
 data/
+demo-data/
 .report-qa/
+/.agents/
+/skills/
+/design-system/
+/%SystemDrive%/
 
 # Local reports and test evidence
 /docs/*

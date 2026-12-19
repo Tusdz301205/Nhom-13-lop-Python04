@@ -160,8 +160,20 @@ class CustomerProfileTests(unittest.TestCase):
             self.book("B2", passengers=[first, second], customer_id=profile["id"], save_profile=True)
         self.assertEqual(self.path.read_bytes(), before)
 
+    def test_representative_age_at_departure(self):
+        before = self.path.read_bytes()
+        for birth in ("2026-11-01", "2009-01-02"):
+            passenger = dict(name="Khách", birth_date=birth, age=18, representative=True)
+            with self.assertRaisesRegex(ValueError, "đủ 18 tuổi"):
+                self.service.quote("D1", [passenger])
+            with self.assertRaisesRegex(ValueError, "đủ 18 tuổi"):
+                self.book(passengers=[passenger], save_profile=True)
+            self.assertEqual(self.path.read_bytes(), before)
+        adult = dict(name="Khách", birth_date="2009-01-01", representative=True)
+        self.assertTrue(self.book(passengers=[adult])["passengers"][0]["representative"])
+
     def test_multiple_representatives_are_rejected_atomically(self):
-        passengers = [dict(person, representative=True) for person in self.people]
+        passengers = [dict(person, representative=True, birth_date="1990-01-01") for person in self.people]
         before = self.path.read_bytes()
         with self.assertRaises(ValueError):
             self.book(passengers=passengers, save_profile=True)

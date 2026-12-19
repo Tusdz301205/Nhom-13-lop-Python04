@@ -36,10 +36,15 @@ class PublishedDialogTests(unittest.TestCase):
                              if isinstance(w, ttk.Label))
 
         self.assertIn("1,3 m", labels(0))
-        self.assertIn("Chưa công bố", labels(1))
-        self.assertIn("cùng gồm trẻ 4 tuổi", labels(1))
+        islands = labels(1)
+        self.assertIn("Chưa công bố", islands)
+        self.assertIn("Trẻ 4–9 tuổi 890.000 đ", islands)
+        self.assertIn("Miễn phí dưới 4 tuổi", islands)
+        self.assertNotIn("1–4 tuổi", islands)
+        self.assertNotIn("cùng gồm trẻ 4 tuổi", islands)
         current = labels(2)
         self.assertIn("15 khách", current)
+        self.assertNotIn("Trẻ 4–9 tuổi 890.000 đ", current)
         self.assertNotIn("cùng gồm trẻ 4 tuổi", current)
         self.assertIn("Liên hệ nhà cung cấp.", labels(3))
         with patch("gui.departures.webbrowser.open_new_tab", return_value=True) as open_link:

@@ -1,0 +1,56 @@
+﻿DANH MỤC TOURDESK | 10 TOUR KHỞI HÀNH TỪ HÀ NỘI
+
+NHẬP MỘT LẦN BẰNG EXCEL
+
+Trong Nhập CSV / Excel, chọn Tour và bảng liên kết. Mở 00_TourDesk_Tron_bo.xlsx.
+Khi thấy 20 bản ghi hợp lệ gồm 10 điểm đến và 10 tour, bấm Xác nhận nhập toàn bộ.
+Sau khi nhập thành công, không nhập lại bằng các tệp bên dưới.
+Nếu đã nhập riêng 01_Diem_den.xlsx, chỉ nhập tiếp 02_Tour.xlsx.
+
+PHƯƠNG ÁN KHÁC CHO EXCEL TÁCH THÀNH HAI TỆP
+
+Đăng nhập Admin, mở Danh sách tour và chọn Nhập CSV / Excel.
+1. Chọn Điểm đến, mở 01_Diem_den.xlsx và xem trước 10 điểm đến. Bấm Xác nhận nhập toàn bộ.
+2. Chọn Tour, mở 02_Tour.xlsx và xem trước 10 tour. Bấm Xác nhận nhập toàn bộ.
+3. Mở Danh sách tour, tìm TD-BD. Muốn nhận khách, chọn Tạo đợt, điền ngày giờ, sức chứa và chi phí, chọn dịch vụ rồi mở bán.
+
+NHẬP BẰNG CSV
+
+Chỉ chọn một phương thức nhập trên mỗi kho. Nếu chọn CSV, giữ nguyên năm tệp trong thư mục CSV, chọn loại Tour và mở Tours.csv. Ứng dụng đọc luôn Destinations.csv, PriceBands.csv, Itinerary.csv và Services.csv. Khi xem trước có 20 bản ghi gồm 10 điểm đến và 10 tour. Không nhập Destinations.csv riêng trước khi nhập cả lô.
+
+Nếu đã nhập 01_Diem_den.xlsx thì tiếp tục bằng 02_Tour.xlsx. Nhập lại cùng lô sẽ báo trùng dữ liệu. Các mã DD-MAU và T-MAU thuộc bộ kiểm thử cũ, độc lập với danh mục này.
+
+PHẠM VI DỮ LIỆU
+
+10 điểm đến, 10 tour, 30 mức giá theo độ tuổi, 76 hoạt động và 8 lựa chọn dịch vụ. Đơn vị tiền là đồng Việt Nam. Mỗi tour liên kết một điểm đến chính. Các điểm dừng khác nằm trong Itinerary. Hai chuyến qua đêm là TD-MC và TD-CB. Bộ nhập danh mục không tạo đợt khởi hành, đơn khách hay tài khoản.
+
+Giá là mức tham khảo theo chương trình của Sinh Tour Việt Nam. Giờ bắt đầu và kết thúc là lịch điều hành đề xuất, có phân bổ thời gian đi đường và nghỉ trưa. Cần đối chiếu với nhà tổ chức trước khi bán. Mức 0–4 tuổi trong app dùng khung miễn phí 1–4 tuổi do nguồn công bố. Với trẻ dưới 1 tuổi, cần hỏi lại nhà tổ chức. TourDesk tính một chỗ cho mỗi khách, kể cả khách miễn vé. Mốc 130 là quy ước của ứng dụng cho nhóm giá cuối.
+
+NĂM TOUR NINH BÌNH CÓ THỂ TẠO ĐỢT
+
+TD-BD, TD-HM, TD-TC, TD-HLU và TD-TA tương ứng NB001 đến NB005 trong bảng giá xe 35 chỗ. Trẻ từ 5 đến 8 tuổi tính 75% giá cơ bản, từ 9 tuổi tính đủ giá. Mục LIMO là phần chênh giữa giá limousine và xe thường. Chỉ chọn cho đoàn toàn khách từ 9 tuổi vì hệ thống áp cùng một phụ phí cho tất cả khách trong đơn. Với nhóm có trẻ em, cần xác nhận lại phụ phí trước khi báo giá.
+https://sinhtour.vn/tour-ninh-binh-1-ngay/
+
+NĂM TOUR CẦN XÁC NHẬN ĐIỀU KIỆN TRƯỚC KHI BẬT KINH DOANH
+
+Các tour này có đủ giá cơ bản và lịch trình. Cột active đặt FALSE vì phần mềm không tự xét các điều kiện bên dưới. Để xem, bỏ lọc trạng thái hoặc chọn Ngừng. Sau khi đối chiếu, Admin sửa tour để kích hoạt.
+
+TD-CH | Chùa Hương
+Xác nhận phụ thu từ trẻ nhỏ thứ hai. Xe điện là lựa chọn riêng. Vé cáp treo phụ thuộc chiều cao nên không cộng sẵn.
+https://sinhtour.vn/tour-di-chua-huong-1-ngay/
+
+TD-VL | Tam Chúc và Vân Long
+Kiểm tra tỷ lệ trẻ miễn phí đi cùng người lớn. Nếu một người lớn đi cùng một trẻ nhỏ, phải kiểm tra mức 50% theo chính sách nhà tổ chức. Thuyền và xe điện tại Tam Chúc đã nằm trong giá.
+https://sinhtour.vn/tour-tam-chuc-van-long-1-ngay/
+
+TD-TCH | Vịnh Hạ Long
+Xác nhận số trẻ dưới 5 tuổi đi cùng hai người lớn. Chương trình tính thêm tiền từ trẻ thứ hai. Không thu lại phí kayak hoặc thuyền nan đã nằm trong gói.
+https://sinhtour.vn/tour-ha-long-1-ngay/
+
+TD-MC | Mai Châu và thác Tạt Nàng
+Chọn gói phòng riêng khép kín. Kiểm tra điều kiện hai người lớn đi cùng một trẻ nhỏ. Dịch vụ PD tính một phòng đơn trong một đêm cho cả đơn. Nếu cần nhiều phòng đơn, phải báo giá lại.
+https://sinhtour.vn/tour-mai-chau-thac-tat-nang-ha-noi-2-ngay-1-dem/
+
+TD-CB | Cát Bà và vịnh Lan Hạ
+Gói khách sạn 2 sao, đêm Chủ nhật đến thứ Năm, từ hai khách. Giá cuối tuần khác. Trẻ từ 5 đến 9 tuổi tính 75%, từ 10 tuổi tính đủ. Kiểm tra phụ thu đi tàu cho trẻ trên 2 đến dưới 4 tuổi, tiêu chuẩn ghép giường và số phòng đơn. Dịch vụ PD áp dụng cho một phòng đơn trong tuần.
+https://sinhtour.vn/tour-cat-ba-2-ngay-1-dem/

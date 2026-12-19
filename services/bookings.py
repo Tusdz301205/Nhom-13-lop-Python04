@@ -6,7 +6,7 @@ import re
 from uuid import uuid4
 from repositories import DomainMapper
 from models.yeu_cau_huy import YeuCauHuy
-from models.pricing import AgeBandFarePolicy, ConfirmedFarePolicy, priced_tickets
+from models.pricing import MIN_REPRESENTATIVE_AGE, AgeBandFarePolicy, ConfirmedFarePolicy, priced_tickets
 
 from services.base import advance_version, text
 from services.cancellations import CancellationService, cancel_policy
@@ -253,7 +253,11 @@ class DatTourService(CancellationService):
                     clean["representative"] = person["representative"]
                 new_people.append(clean)
             priced = priced_tickets(retained, ConfirmedFarePolicy())
-            priced.extend(priced_tickets(new_people, AgeBandFarePolicy(snapshot["price_bands"], on, self.now().date())))
+            tickets = priced_tickets(new_people, AgeBandFarePolicy(snapshot["price_bands"], on, self.now().date()))
+            if any(p.get("representative") and p["age"] < MIN_REPRESENTATIVE_AGE for p in tickets):
+                raise ValueError(f"Đại diện đoàn phải đủ {MIN_REPRESENTATIVE_AGE} tuổi vào ngày khởi hành. "
+                                 "Vui lòng bỏ chọn hoặc chọn người khác.")
+            priced.extend(tickets)
             names = {(p["name"].casefold(), p["birth_date"]) for p in priced}
             ids = [p["profile_id"] for p in priced if "profile_id" in p]
             if len(names) != len(priced) or len(ids) != len(set(ids)):

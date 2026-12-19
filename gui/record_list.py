@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from gui.design import PRIMARY, SURFACE, MUTED, TEXT, BORDER, SELECTED, PALE, BACKGROUND
-from gui.travel_images import travel_photo
+from gui.travel_images import image_key, travel_photo
 
 
 class RecordList(ttk.Frame):
@@ -21,6 +21,7 @@ class RecordList(ttk.Frame):
         self.photo_for = photo_for
         self.rows = {}
         self.cards = {}
+        self._empty = None
         self._selected = None
         self._pin_selection = False
         self._reveal_job = None
@@ -108,28 +109,47 @@ class RecordList(ttk.Frame):
     def _paint(card, color):
         card.configure(bg=color)
         for child in card.winfo_children():
-            child.configure(bg=color)
+            accent = child is getattr(card, "accent", None)
+            child.configure(bg=PRIMARY if accent and color == SELECTED else color)
             if isinstance(child, tk.Frame):
                 for label in child.winfo_children():
                     label.configure(bg=color)
 
-    def fill(self, rows):
-        previous = self._selected
+    def fill(self, rows, *, preferred=None):
+        """Reconcile by ID and notify the detail pane once, after all edits."""
+        old = self.rows
         self.rows = {str(row[0]): row[1:] for row in rows}
-        self.cards.clear()
-        for child in self.body.winfo_children():
-            child.destroy()
+        for key in old.keys() - self.rows.keys():
+            self.cards.pop(key).destroy()
+        if self.rows and self._empty is not None:
+            self._empty.destroy()
+            self._empty = None
         available = max(90, self.canvas.winfo_width() - (106 if self.photo_for else 34))
         for key, (title, subtitle, metadata) in self.rows.items():
-            card = tk.Frame(self.body, autostyle=False, bg=SURFACE, padx=12, pady=12,
+            photo = self.photo_for(key) if self.photo_for else None
+            if key in self.cards:
+                card = self.cards[key]
+                for label, before, after in zip(card.text_labels, old[key], self.rows[key]):
+                    if before != after:
+                        label.configure(text=after)
+                if self.photo_for and card.photo_key != image_key(photo):
+                    card.photo_key = image_key(photo)
+                    card.thumbnail.configure(image=travel_photo(card.thumbnail, photo, (65, 65), radius=9))
+                continue
+            card = tk.Frame(self.body, autostyle=False, bg=SURFACE, padx=10, pady=9,
                             highlightthickness=1, highlightbackground=BORDER, cursor="hand2")
-            card.pack(fill="x", pady=(0, 8))
+            card.pack(fill="x", pady=(0, 6))
             self.cards[key] = card
-            widgets = [card]
+            accent = tk.Frame(card, autostyle=False, bg=SURFACE, width=4)
+            accent.place(x=-10, y=-9, height=18, relheight=1)
+            card.accent = accent
+            widgets = [card, accent]
             if self.photo_for:
                 thumbnail = tk.Label(card, autostyle=False, bg=SURFACE, borderwidth=0)
-                thumbnail.configure(image=travel_photo(thumbnail, self.photo_for(key), (64, 80), radius=10))
-                thumbnail.pack(side="left", anchor="n", padx=(0, 10))
+                card.thumbnail = thumbnail
+                card.photo_key = image_key(photo)
+                thumbnail.configure(image=travel_photo(thumbnail, photo, (65, 65), radius=9))
+                thumbnail.pack(side="left", anchor="n", padx=(0, 9))
                 widgets.append(thumbnail)
             content = tk.Frame(card, autostyle=False, bg=SURFACE)
             content.pack(side="left", fill="both", expand=True)
@@ -137,12 +157,12 @@ class RecordList(ttk.Frame):
             card.text_labels = []
             for text, font, color in (
                 (title, ("Segoe UI", 10, "bold"), TEXT),
-                (subtitle, ("Segoe UI", 10), MUTED),
-                (metadata, ("Segoe UI", 10, "bold"), PRIMARY),
+                (subtitle, ("Segoe UI", 9), MUTED),
+                (metadata, ("Segoe UI", 9, "bold"), PRIMARY),
             ):
                 label = tk.Label(content, autostyle=False, text=text, font=font, fg=color,
                                  bg=SURFACE, anchor="w", justify="left", wraplength=available)
-                label.pack(fill="x", pady=(0, 5))
+                label.pack(fill="x", pady=(0, 2))
                 widgets.append(label)
                 card.text_labels.append(label)
             for widget in widgets:
@@ -151,13 +171,28 @@ class RecordList(ttk.Frame):
             card.bind("<Enter>", lambda event, code=key: self._hover(code, True))
             card.bind("<Leave>", lambda event, code=key: self._hover(code, False))
         self.note.configure(text=f"{len(self.rows)} kết quả" if self.rows else "Không có kết quả phù hợp")
-        if not self.rows:
-            tk.Label(self.body, autostyle=False, text="Thử từ khóa hoặc bộ lọc khác.",
-                     bg=BACKGROUND, fg=MUTED, wraplength=200, pady=24).pack(fill="x")
-        self._selected = None
-        self.select(previous if previous in self.rows else next(iter(self.rows), None), focus=False, align_top=True)
-        if self.winfo_ismapped():
-            self.reveal_selection()
+        if list(self.cards) != list(self.rows):
+            self.cards = {key: self.cards[key] for key in self.rows}
+            previous = None
+            for card in reversed(self.cards.values()):
+                if previous is not None:
+                    card.pack_configure(before=previous)
+                previous = card
+        if not self.rows and self._empty is None:
+            self._empty = tk.Label(self.body, autostyle=False, text="Thử từ khóa hoặc bộ lọc khác.",
+                                   bg=BACKGROUND, fg=MUTED, wraplength=200, pady=24)
+            self._empty.pack(fill="x")
+        target = preferred if preferred in self.rows else self._selected
+        if target not in self.rows:
+            target = next(iter(self.rows), None)
+        if target is None:
+            # Views handle their own empty state after fill().
+            self._selected = None
+        elif target != self._selected:
+            self.select(target, focus=False, align_top=True)
+        elif self.on_select:
+            # Non-visible fields (e.g. prices or passengers) may have changed.
+            self.on_select()
 
     def _hover(self, key, active):
         if key != self._selected and key in self.cards:
@@ -172,19 +207,21 @@ class RecordList(ttk.Frame):
         key = str(key) if key is not None else None
         if key is not None and key not in self.rows:
             return
-        changed = key != self._selected
+        previous = self._selected
+        changed = key != previous
         self._selected = key
         self._pin_selection = align_top
-        for code, card in self.cards.items():
-            self._paint(card, SELECTED if code == key else SURFACE)
-            card.configure(highlightbackground=PRIMARY if code == key else BORDER)
+        if changed:
+            for code in (previous, key):
+                if code in self.cards:
+                    card = self.cards[code]
+                    self._paint(card, SELECTED if code == key else SURFACE)
+                    card.configure(highlightbackground=PRIMARY if code == key else BORDER)
         if focus:
             self.canvas.focus_set()
         self._queue_reveal()
         if changed and self.on_select:
             self.on_select()
-        if focus and self.winfo_ismapped():
-            self.reveal_selection()
 
     def activate(self, key=None):
         if key is not None:

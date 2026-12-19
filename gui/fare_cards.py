@@ -18,10 +18,10 @@ def _group_name(band, has_flag):
     return "Nhóm tuổi", "other"
 
 
-def _icon(parent, kind):
+def _icon(parent, kind, background=PALE):
     # Vector đơn sắc: không phụ thuộc emoji/font trên từng máy Windows.
     size = max(24, round(parent.winfo_fpixels("20p")))
-    cv = tk.Canvas(parent, width=size, height=size, bg=PALE, autostyle=False,
+    cv = tk.Canvas(parent, width=size, height=size, bg=background, autostyle=False,
                    highlightthickness=0, borderwidth=0)
     cv.create_oval(1, 1, 27, 27, fill=SELECTED, outline="")
     stroke = max(1.5, size / 18)
@@ -57,25 +57,29 @@ class FareCards(tk.Frame):
         has_flag = any(b.get("is_adult") is True for b in bands)
         for band in sorted(bands, key=lambda b: b["min_age"]):
             title, kind = _group_name(band, has_flag)
+            fill = SELECTED if kind == "adult" else PALE
             pad = max(7, round(self.winfo_fpixels("6p")))
-            card = tk.Frame(self, bg=PALE, highlightbackground=BORDER, highlightthickness=1,
+            card = tk.Frame(self, bg=fill, highlightbackground=PRIMARY if kind == "adult" else BORDER,
+                            highlightthickness=1,
                             padx=pad, pady=pad, autostyle=False)
             card.columnconfigure(0, weight=1)
             card.rowconfigure(2, weight=1)
-            icon = _icon(card, kind)
+            icon = _icon(card, kind, fill)
             icon.grid(row=0, column=0, sticky="w", pady=(0, 3))
 
             def label(text, color, size, bold=False):
-                return ttk.Label(card, style="Paper.TLabel", text=text, foreground=color,
+                return ttk.Label(card, style="Paper.TLabel", text=text, foreground=color, background=fill,
                                  font=(BODY_FONT, size, "bold" if bold else "normal"),
                                  anchor="w", justify="left")
 
             heading = label(title, PRIMARY, 10, True)
             age = label(age_band_label(bands, band), MUTED, 9)
-            price = label("Miễn phí" if band["price"] == 0 else money(band["price"]), PRIMARY, 12, True)
+            price = label("Miễn phí" if band["price"] == 0 else money(band["price"]), PRIMARY, 13, True)
             heading.grid(row=1, column=0, sticky="w")
             age.grid(row=2, column=0, sticky="nw", pady=(1, 6))
             price.grid(row=3, column=0, sticky="sw")
+            unit = label("Giá vé / khách", MUTED, 9)
+            unit.grid(row=4, column=0, sticky="w", pady=(4, 0))
             self._min_width = max(self._min_width,
                                   max(heading.winfo_reqwidth(), price.winfo_reqwidth()) + 2 * (pad + 1))
             self.cards.append((card, heading, age, price, pad))

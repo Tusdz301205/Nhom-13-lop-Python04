@@ -2,6 +2,13 @@
 from datetime import date
 
 
+MIN_REPRESENTATIVE_AGE = 18
+
+
+def passenger_age_label(age: int) -> str:
+    return "Dưới 1 tuổi" if age == 0 else f"{age} tuổi"
+
+
 class FarePolicy:
     """Trả về tuổi dùng tính vé và đơn giá cho một hành khách."""
 

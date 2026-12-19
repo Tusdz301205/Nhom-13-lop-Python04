@@ -15,6 +15,34 @@ from service import TourService
 
 
 class CatalogWorkspaceTests(unittest.TestCase):
+    def test_list_refresh_reuses_cards_and_preserves_selection(self):
+        from gui.record_list import RecordList
+        root = create_window()
+        self.addCleanup(root.destroy)
+        install_theme(root)
+        events = []
+        photos = {"A": "HN-HTTL", "B": "HN-HTTL", "C": "PQ-NAM"}
+        view = RecordList(root, lambda: events.append(view.selected()), photo_for=photos.get)
+        view.pack()
+        view.fill([("A", "First", "", ""), ("B", "Second", "", "")])
+        a, b = view.cards.values()
+        old_image = a.thumbnail._travel_photo
+        photos["A"] = "PQ-NAM"
+        events.clear()
+        view.fill([("B", "Second", "", ""), ("C", "New", "", ""), ("A", "Edited", "", "")])
+        root.update()
+        self.assertEqual(events, ["A"])
+        self.assertEqual(view.body.pack_slaves(), [b, view.cards["C"], a])
+        self.assertEqual(a.text_labels[0].cget("text"), "Edited")
+        self.assertIsNot(a.thumbnail._travel_photo, old_image)
+        view.fill([("B", "Second", "", "")])
+        self.assertIs(view.cards["B"], b)
+        self.assertEqual(view.selected(), "B")
+        self.assertFalse(a.winfo_exists())
+        view.fill([])
+        view.fill([])
+        self.assertEqual(len(view.body.winfo_children()), 1)
+
     def test_compact_table_resize_and_keyboard_open_the_full_activity(self):
         from copy import deepcopy
         record = {
@@ -78,15 +106,22 @@ class CatalogWorkspaceTests(unittest.TestCase):
                 root.update()
                 view.select_tour("T-HUE")
                 view.query.insert(0, "Hai ngày khám phá Huế")
+                card = view.tour_list.cards["T-HUE"]
+                sections = view.sections
                 view.refresh()
+                self.assertIs(view.sections, sections)
                 editor = view.edit(True)
                 self.assertEqual(len([w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]), 0)
                 editor.entries["name"].delete(0, "end")
                 editor.entries["name"].insert(0, "Huế qua các di sản")
                 with patch("gui.catalog.messagebox.askyesno", return_value=False):
                     self.assertFalse(view.can_leave())
-                editor.save_button.invoke()
+                with patch.object(view, "show_detail", wraps=view.show_detail) as show:
+                    editor.save_button.invoke()
+                    show.assert_called_once()
                 root.update()
+                self.assertIs(view.tour_list.cards["T-HUE"], card)
+                self.assertEqual(card.text_labels[0].cget("text"), "Huế qua các di sản")
                 self.assertIsNone(view.editor)
                 self.assertEqual(service.list_tours()[0]["name"], "Huế qua các di sản")
                 self.assertEqual(view.selected_code, "T-HUE")

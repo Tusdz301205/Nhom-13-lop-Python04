@@ -4,30 +4,19 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
 import ttkbootstrap as bootstrap
-from gui.travel_images import travel_photo
-from datetime import datetime
-from gui.design import install_theme, PRIMARY, SECONDARY, SELECTED, HOVER, SURFACE, BORDER, SIDEBAR_TEXT, DISPLAY_FONT, status_badge
-from gui.widgets import (
-    BG,
-    BLUE,
-    INK,
-    MUTED,
-    NAVY,
-    STATUS,
-    button,
-    wrapped_label,
-    cards,
-    error_text,
-    header,
-    navigation_icon,
+from gui.design import (
+    install_theme, PRIMARY, SECONDARY, NAV_ACTIVE, NAV_OVER, SURFACE, SIDEBAR_TEXT, DISPLAY_FONT, BORDER,
 )
+from gui.widgets import BG, MUTED, NAVY, error_text, navigation_icon, reveal_focus
+from gui.finder import Finder
+from gui.overview import Overview
 from gui.catalog import ItineraryView, TourView
 from gui.departures import DepartureView
 from gui.bookings import BookingView, CancellationView
 from gui.reports import ReportView
 from gui.accounts import AccountView
 from gui.booking_wizard import BookingWizard
-from gui.login import login_feedback, login_field, login_surface
+from gui.login import login_button, login_feedback, login_field, login_surface
 
 BOOKING = "Tìm chuyến và đăng ký Tour"
 
@@ -38,7 +27,7 @@ class MainWindow:
     def __init__(self, root, service, session):
         self.root, self.service, self.session = root, service, session
         self.page = None
-        root.title("Nhóm 13 · Quản lý Tour và Lịch trình Du lịch")
+        root.title("TourDesk   ·   Quản lý Tour và Lịch trình Du lịch   |   Nhóm 13")
         root.geometry(
             f"{min(1280, root.winfo_screenwidth() - 40)}x{min(820, root.winfo_screenheight() - 95)}"
         )
@@ -48,7 +37,11 @@ class MainWindow:
         bootstrap.Style(theme="litera")
         self.style = install_theme(root)
         root.configure(bg=BG)
-        self.icons = [navigation_icon(index, SIDEBAR_TEXT) for index in range(8)]
+        self.icons = [navigation_icon(index, SIDEBAR_TEXT) for index in range(9)]
+        self.brand_icon = navigation_icon(10, size=32)
+        self.search_icon = navigation_icon(9, MUTED, 17)
+        self.arrow_icon = navigation_icon(12, MUTED, 17)
+        self.logout_icon = navigation_icon(11, SIDEBAR_TEXT, 17)
         self.login_screen()
 
     def guard(self, action):
@@ -67,6 +60,8 @@ class MainWindow:
 
     def login_screen(self):
         self.clear()
+        self.previous = []
+        self.finder = None
         self.page = None
         setup = self.session.needs_setup()
         body = login_surface(self.root, setup)
@@ -98,8 +93,7 @@ class MainWindow:
             self.login_button.configure(text="Đang xác thực…", state="disabled")
             body.after_idle(authenticate)
 
-        self.login_button = ttk.Button(body, text=title, style="Login.Primary.TButton", command=login)
-        self.login_button.pack(fill="x", pady=(3, 0))
+        self.login_button = login_button(body, title, login)
         self.login_error = login_feedback(body)
         for entry in (self.login_username, self.login_password):
             entry.bind("<Return>", lambda event: self.login_button.invoke())
@@ -128,19 +122,27 @@ class MainWindow:
         sidebar.pack_propagate(False)
         brand = tk.Frame(sidebar, autostyle=False, bg=NAVY)
         brand.pack(fill="x", padx=12, pady=(20, 12))
-        mark = tk.Canvas(brand, autostyle=False, width=30, height=32, bg=NAVY, highlightthickness=0)
+        mark = tk.Label(brand, autostyle=False, image=self.brand_icon, bg=NAVY, bd=0, padx=0, pady=0)
         mark.pack(side="left", padx=(0, 6))
-        mark.create_oval(2, 3, 28, 29, outline=SIDEBAR_TEXT, width=1)
-        mark.create_polygon(21, 7, 17, 19, 9, 24, 13, 13, fill=SIDEBAR_TEXT)
-        brand_title = tk.Label(brand, autostyle=False, text="Điều hành", fg=SURFACE, bg=NAVY,
+        brand_title = tk.Label(brand, autostyle=False, text="TourDesk", fg=SURFACE, bg=NAVY,
                                font=(DISPLAY_FONT, 14, "bold"), anchor="w")
         brand_title.pack(side="left")
         footer = tk.Frame(sidebar, autostyle=False, bg=NAVY)
         footer.pack(side="bottom", fill="x", padx=14, pady=8)
-        tk.Label(footer, autostyle=False, text=self.session.username, fg="white", bg=NAVY,
-                 anchor="w", font=("Segoe UI", 10, "bold")).pack(fill="x")
-        tk.Label(footer, autostyle=False, text=self.role_name, fg=SIDEBAR_TEXT, bg=NAVY, anchor="w").pack(fill="x")
-        ttk.Button(footer, text="Đăng xuất", command=self.logout).pack(fill="x", pady=(4, 0))
+        tk.Frame(footer, autostyle=False, bg=NAV_OVER, height=1).pack(fill="x", pady=(0, 6))
+        account = tk.Label(footer, autostyle=False, fg=SURFACE, bg=NAVY,
+                           anchor="w", font=("Segoe UI", 10, "bold"))
+        account.pack(fill="x")
+        footer_role = tk.Label(footer, autostyle=False, text=self.role_name, fg=SIDEBAR_TEXT,
+                               bg=NAVY, anchor="w", font=("Segoe UI", 9))
+        footer_role.pack(fill="x")
+        signout = tk.Button(footer, autostyle=False, text="Đăng xuất", image=self.logout_icon,
+                            compound="left", anchor="w", command=self.logout, bd=0, font=("Segoe UI", 9),
+                            highlightthickness=1, highlightbackground=NAVY, highlightcolor=SECONDARY,
+                            fg=SIDEBAR_TEXT, bg=NAVY, activebackground=NAV_OVER, activeforeground=SURFACE,
+                            cursor="hand2", padx=5, pady=4)
+        signout.pack(fill="x", pady=(4, 0))
+        signout.bind("<Return>", lambda e: signout.invoke())
         nav = tk.Canvas(sidebar, autostyle=False, bg=NAVY, highlightthickness=0)
         nav.pack(fill="both", expand=True)
         nav_body = tk.Frame(nav, autostyle=False, bg=NAVY)
@@ -148,8 +150,8 @@ class MainWindow:
         nav_body.bind("<Configure>", lambda e: nav.configure(scrollregion=nav.bbox("all")))
         nav.bind("<Configure>", lambda e: nav.itemconfigure(item, width=e.width))
         groups = {
-            "Tiếp nhận & đơn": [("Tổng quan", "Tổng quan", 0), (BOOKING, "Đăng ký tour", 4),
-                               ("Đơn đăng ký", "Đơn đăng ký", 4), ("Yêu cầu hủy", "Yêu cầu hủy", 5)],
+            "Tiếp nhận & đơn": [("Tổng quan", "Tổng quan", 0), (BOOKING, "Đăng ký tour", 8),
+                               ("Đơn đăng ký", "Đơn đăng ký", 4), ("Yêu cầu hủy", "Hủy / giảm khách", 5)],
             "Điều hành tour": [("Quản lý Tour", "Danh sách tour", 1), ("Lịch trình", "Lịch trình", 2),
                               ("Đợt khởi hành", "Đợt khởi hành", 3)],
         }
@@ -160,7 +162,7 @@ class MainWindow:
         self.nav_buttons, self.locations = {}, {}
         group_labels = []
         for group, entries in groups.items():
-            heading = tk.Label(nav_body, autostyle=False, text=group.upper(), fg=SIDEBAR_TEXT,
+            heading = tk.Label(nav_body, autostyle=False, text=group.upper(), fg="#99B6CB",
                                bg=NAVY, font=("Segoe UI", 9, "bold"), anchor="w")
             heading.pack(fill="x", padx=18, pady=(9, 2))
             group_labels.append((group, heading))
@@ -168,29 +170,37 @@ class MainWindow:
                 self.locations[name] = (group, label)
                 link = tk.Button(nav_body, autostyle=False, text=label, image=self.icons[icon],
                                  compound="left", anchor="w", borderwidth=0, bg=NAVY, fg="white",
-                                 activebackground=HOVER, activeforeground="white",
+                                 activebackground=NAV_OVER, activeforeground="white",
                                  font=("Segoe UI", 10), padx=7, pady=4, cursor="hand2",
                                  highlightthickness=1, highlightcolor=SECONDARY, highlightbackground=NAVY,
                                  command=lambda n=name: self.open_navigation(n))
                 link.pack(fill="x", padx=9, pady=1)
                 self.nav_buttons[name] = link
+                link.bind("<Return>", lambda e: e.widget.invoke())
         workspace = ttk.Frame(self.root)
         workspace.pack(side="left", fill="both", expand=True)
         top = tk.Frame(workspace, autostyle=False, bg="white")
         top.pack(fill="x")
-        self.back_link = ttk.Button(top, text="‹  Trở lại", command=self.go_back)
-        self.back_link.pack(side="left", padx=(16, 8), pady=10)
-        self.crumb = tk.Label(top, autostyle=False, bg="white", fg=MUTED, font=("Segoe UI", 10))
-        self.crumb.pack(side="left")
-        status_badge(top, self.role_name, "success").pack(side="right", padx=12)
-        self.find_button = ttk.Button(top, text="Tìm kiếm", command=self.focus_search)
+        self.back_link = ttk.Button(top, image=self.arrow_icon, text=" Trở lại", compound="left",
+                                    style="Quiet.TButton", command=self.go_back)
+        self.back_link.pack(side="left", padx=(12, 6), pady=9)
+        self.crumb = tk.Label(top, autostyle=False, bg=SURFACE, fg=MUTED, anchor="w", font=("Segoe UI", 10))
+        self.quick_button = ttk.Button(top, text="  Tìm nhanh     Ctrl + K", image=self.search_icon,
+                                       style="Bar.TButton", compound="left", command=self.open_finder)
+        self.quick_button.pack(side="right", padx=(4, 18), pady=8)
+        self.find_button = ttk.Button(top, text="Tìm kiếm", style="Quiet.TButton", command=self.focus_search)
+        self.crumb.pack(side="left", fill="x", expand=True)
+        tk.Frame(workspace, autostyle=False, bg=BORDER, height=1).pack(fill="x")
+        self.root.bind("<Control-k>", self.open_finder)
         self.root.bind("<Control-f>", lambda event: self.focus_search())
+        self.root.bind("<Alt-Left>", lambda event: self.go_back())
 
         self.viewport = tk.Canvas(workspace, autostyle=False, bg=BG, highlightthickness=0)
         scroll = ttk.Scrollbar(workspace, orient="vertical", command=self.viewport.yview)
         scroll.pack(side="right", fill="y")
         self.viewport.pack(fill="both", expand=True)
         self.viewport.configure(yscrollcommand=scroll.set)
+        self.root.bind("<FocusIn>", lambda event: reveal_focus(self.viewport, event))
         self.content = ttk.Frame(self.viewport, padding=(18, 12))
         content_item = self.viewport.create_window(0, 0, anchor="nw", window=self.content)
 
@@ -203,6 +213,19 @@ class MainWindow:
             if last_size[0] != (width, compact):
                 last_size[0] = (width, compact)
                 sidebar.configure(width=width)
+                username = self.session.username
+                account.configure(text=username)
+                while len(username) > 1 and account.winfo_reqwidth() > width - 28:
+                    username = username[:-1]
+                    account.configure(text=username + "…")
+                self.back_link.configure(text="" if width < 220 else " Trở lại")
+                self.crumb.configure(text=self.crumb_text(width))
+                brand.pack_configure(pady=(4, 2) if compact else (20, 12))
+                if compact:
+                    footer_role.pack_forget()
+                elif not footer_role.winfo_manager():
+                    footer_role.pack(before=signout, fill="x")
+                footer.pack_configure(pady=3 if compact else 8)
                 # Ở DPI cao, ưu tiên giữ đầy đủ chữ trước biểu tượng trang trí.
                 brand_title.configure(font=(DISPLAY_FONT, 14, "bold"))
                 if brand_title.winfo_reqwidth() + 36 > width - 24:
@@ -215,16 +238,18 @@ class MainWindow:
                     text = self.locations[name][1]
                     if width == 168 and name == "Quản lý Tour":
                         text = "Tour"
+                    if width < 220 and name == "Yêu cầu hủy":
+                        text = "Hủy / giảm"
                     link.configure(text=text, font=("Segoe UI", 9 if width == 168 else 10),
-                                   padx=4 if width == 168 else 7, pady=1 if compact else 4)
-                    link.pack_configure(padx=6 if width == 168 else 9)
+                                   padx=4 if width == 168 else 7, pady=1 if compact else 6)
+                    link.pack_configure(padx=6 if width == 168 else 9, pady=0 if compact else 1)
                 for group, label in group_labels:
                     pad = 8 if width == 168 else 14
                     label.configure(text=group.upper())
                     if label.winfo_reqwidth() > width - 2 * pad:
                         short = {"Tiếp nhận & đơn": "TIẾP NHẬN", "Điều hành tour": "ĐIỀU HÀNH"}
                         label.configure(text=short.get(group, group.upper()))
-                    label.pack_configure(padx=pad, pady=(4 if compact else 9, 1))
+                    label.pack_configure(padx=pad, pady=(4 if compact else 14, 1))
             self.viewport.itemconfigure(content_item, width=self.viewport.winfo_width())
             self.viewport.configure(scrollregion=self.viewport.bbox("all"))
 
@@ -257,6 +282,17 @@ class MainWindow:
         self.root.bind("<MouseWheel>", wheel)
         self.show("Tổng quan")
 
+    def crumb_text(self, width):
+        if not self.current:
+            return ""
+        group, label = self.locations[self.current]
+        return label if width < 220 else f"{group}    /    {label}"
+
+    def open_finder(self, event=None):
+        if self.session.role and self.root.grab_current() is None:
+            self.finder = self.guard(lambda: Finder(self))
+        return "break"
+
     def search_entry(self):
         if isinstance(self.page, BookingWizard) and (self.page.saved or self.page.step != 0):
             return None
@@ -271,13 +307,15 @@ class MainWindow:
         else:
             label = "Tra cứu chuyến" if isinstance(self.page, DepartureView) else "Tìm trong trang"
             self.find_button.configure(text=label)
-            self.find_button.pack(side="right", padx=(0, 6))
+            self.find_button.pack(before=self.crumb, side="right", padx=(0, 6))
 
     def focus_search(self):
         entry = self.search_entry()
         if entry is None:
             return "break"
         page = self.page
+        if isinstance(page, BookingWizard):
+            page.expand_search()
         if isinstance(page, DepartureView):
             page.focus_filters()
             self.viewport.yview_moveto(0)
@@ -302,6 +340,9 @@ class MainWindow:
             self.session.logout()
             self.root.unbind("<MouseWheel>")
             self.root.unbind("<Control-f>")
+            self.root.unbind("<Control-k>")
+            self.root.unbind("<Alt-Left>")
+            self.root.unbind("<FocusIn>")
             self.login_screen()
 
     def open_navigation(self, name):
@@ -311,7 +352,8 @@ class MainWindow:
 
     def go_back(self):
         if self.previous:
-            self.show(self.previous[-1], returning=True)
+            self.show(self.previous[-1][0], returning=True)
+        return "break"
 
     def show_booking(self, departure_code=None):
         return self.show(BOOKING, departure_code=departure_code)
@@ -326,15 +368,18 @@ class MainWindow:
     def show(self, name, returning=False, departure_code=None):
         if name not in self.nav_buttons or not self.may_leave():
             return None
+        state, scroll = None, 0
         if returning:
-            self.previous.pop()
+            _, state, scroll = self.previous.pop()
         elif self.current and self.current != name:
-            self.previous.append(self.current)
+            capture = getattr(self.page, "navigation_state", None)
+            self.previous.append((self.current, capture() if capture else None, self.viewport.yview()[0]))
+            self.previous = self.previous[-30:]
         self.current = name
         self.viewport.yview_moveto(0)
         for key, widget in self.nav_buttons.items():
-            widget.configure(bg=HOVER if key == name else NAVY)
-        self.crumb.configure(text="   /   ".join(self.locations[name]))
+            widget.configure(bg=NAV_ACTIVE if key == name else NAVY, fg=SURFACE if key == name else SIDEBAR_TEXT)
+        self.crumb.configure(text=self.crumb_text(self.sidebar.winfo_width()))
         self.back_link.configure(state="normal" if self.previous else "disabled")
         for child in self.content.winfo_children():
             child.destroy()
@@ -350,8 +395,19 @@ class MainWindow:
             else:
                 self.page = views[name](self.content, self)
             self.page.pack(fill="both", expand=True)
+            if state is not None:
+                self.page.restore_navigation(state)
         self.update_search_control()
         self._resize_content()
+        if returning and scroll:
+            page = self.page
+
+            def restore_offset():
+                if self.current == name and self.page is page and self.viewport.winfo_exists():
+                    self._resize_content()
+                    self.viewport.yview_moveto(scroll)
+
+            self.root.after_idle(restore_offset)
         return self.page
 
     def refresh(self):
@@ -362,104 +418,42 @@ class MainWindow:
             self.show("Tổng quan")
 
     def dashboard(self):
-        admin = self.session.role == "Admin"
-        now = self.service.now()
-        departures = self.service.search()
-        upcoming = [d for d in departures
-                    if d["status"] != "cancelled" and datetime.fromisoformat(d["starts_at"]) > now]
-        trips = {d["code"]: d for d in departures}
-        orders = self.service.list_bookings()
-        pending = sorted((b for b in orders if b["cancel_request"]),
-                         key=lambda b: trips[b["departure_code"]]["starts_at"])
-        future_codes = {d["code"] for d in upcoming}
-        preparing = [b for b in orders if b["status"] == "confirmed" and not b["cancel_request"]
-                     and b["departure_code"] in future_codes]
-        preparing.sort(key=lambda b: trips[b["departure_code"]]["starts_at"])
-        bar = header(self.content, f"Xin chào, {self.session.username}", f"{self.role_name}  ·  {now:%d/%m/%Y}")
-        ttk.Button(bar, text="Đăng ký Tour", style="Primary.TButton", command=self.show_booking).pack(side="left")
-        ttk.Button(bar, text="Tra cứu chuyến", command=self.open_trip_search).pack(side="left", padx=6)
-        ttk.Button(bar, text="Làm mới", command=lambda: self.guard(self.refresh)).pack(side="left")
-        if admin:
-            actions = ttk.Menubutton(bar, text="Thao tác nhanh")
-            menu = tk.Menu(actions, tearoff=False)
-            menu.add_command(label="Tạo tour", command=lambda: self.guard(lambda: self.show("Quản lý Tour").edit(False)))
-            menu.add_command(label="Tạo đợt khởi hành", command=lambda: self.guard(lambda: self.show("Đợt khởi hành").create()))
-            menu.add_command(label="Xem báo cáo", command=lambda: self.show("Thống kê"))
-            actions.configure(menu=menu)
-            actions.pack(side="right")
+        Overview(self.content, self).pack(fill="both", expand=True)
 
-        cards(self.content, [
-            ("Tour hoạt động", sum(t["active"] for t in self.service.list_tours()), "Trong danh mục", 1),
-            ("Đợt mở bán", sum(d["status"] == "open" for d in upcoming), "Chưa khởi hành", 3),
-            ("Đơn hiệu lực", sum(b["status"] == "confirmed" for b in orders), "Đã xác nhận", 4),
-            ("Yêu cầu hủy", len(pending), "Chờ xử lý", 5),
-        ])
-        board = ttk.Frame(self.content)
-        board.pack(fill="x", pady=(0, 12))
-        for column in (0, 1):
-            board.columnconfigure(column, weight=1, uniform="desk")
-        attention = ttk.Frame(board, padding=16, style="Card.TFrame")
-        schedule = ttk.Frame(board, padding=16, style="Card.TFrame")
-        attention.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
-        schedule.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
-        last_layout = [None]
-        def arrange_board(event):
-            stacked = event.width < 770
-            if stacked == last_layout[0]:
-                return
-            last_layout[0] = stacked
-            board.columnconfigure(1, weight=0 if stacked else 1, uniform="" if stacked else "desk")
-            attention.grid_configure(padx=(0, 0 if stacked else 4))
-            schedule.grid_configure(row=int(stacked), column=int(not stacked),
-                                    padx=(0 if stacked else 4, 0), pady=(8 if stacked else 0, 0))
-        board.bind("<Configure>", arrange_board)
-        wrapped_label(attention, "Công việc cần xử lý", style="SurfaceTitle.TLabel")
-        warnings = [dep for dep in departures if dep["capacity_warning"]]
-        status_badge(attention, f"Đợt sắp đầy hoặc hết chỗ  ·  {len(warnings)}",
-                     "warning" if warnings else "neutral").pack(anchor="w", pady=4)
-        for dep in warnings[:3]:
-            wrapped_label(attention, f"{dep['tour_name']} · {dep['code']} · {dep['capacity_label']} · Còn {dep['remaining']} chỗ")
-            ttk.Button(attention, text=f"Xem cảnh báo {dep['code']}",
-                       command=lambda code=dep["code"]: self.show("Đợt khởi hành").open_departure(code)).pack(anchor="w")
-        if len(warnings) > 3:
-            ttk.Button(attention, text="Xem tất cả đợt", command=lambda: self.show("Đợt khởi hành")).pack(anchor="w")
-        ttk.Separator(attention).pack(fill="x", pady=8)
-        for title, group, is_request in (("Yêu cầu hủy chờ duyệt", pending, True), ("Đơn cần chuẩn bị", preparing, False)):
-            status_badge(attention, f"{title}  ·  {len(group)}", "warning" if group and is_request else "neutral").pack(anchor="w", pady=4)
-            for booking in group[:3]:
-                dep = trips[booking["departure_code"]]
-                when = datetime.fromisoformat(dep["starts_at"])
-                wrapped_label(attention, f"{booking['contact']['name']} · {booking['code']}\n{dep['tour_name']} · {when:%d/%m %H:%M}")
+    def open_record(self, route, code):
+        """Dùng chung kiểm tra bản nháp và đối chiếu mã khi mở kết quả."""
+        if route == "Đợt khởi hành":
+            self.open_trip(code)
+            return
+        page = self.show(route)
+        if page is None:
+            return
+        if code not in page.records:
+            self.toast(f"Mã {code} không còn trong danh sách.")
+        elif route == "Quản lý Tour":
+            page.select_tour(code)
+        else:
+            page.select_booking(code)
 
-                def open_work(code=booking["code"], request=is_request):
-                    page = self.show("Yêu cầu hủy" if request else "Đơn đăng ký")
-                    page.select_booking(code)
-                ttk.Button(attention, text=("Xử lý" if admin else "Theo dõi") if is_request else "Xem đơn",
-                           command=open_work).pack(anchor="w")
-            if not group:
-                wrapped_label(attention, "Chưa có yêu cầu chờ duyệt." if is_request else "Chưa có đơn cần chuẩn bị.", foreground=MUTED)
-            if len(group) > 3:
-                ttk.Button(attention, text="Xem tất cả", command=lambda flag=is_request: self.show("Yêu cầu hủy" if flag else "Đơn đăng ký")).pack(anchor="w")
-            ttk.Separator(attention).pack(fill="x", pady=8)
-        wrapped_label(schedule, "Chuyến sắp khởi hành", style="SurfaceTitle.TLabel")
-        for dep in upcoming[:4]:
-            when = datetime.fromisoformat(dep["starts_at"])
-            row = ttk.Frame(schedule, style="Surface.TFrame")
-            row.pack(fill="x", pady=5)
-            photo = travel_photo(row, dep, (64, 52), radius=8)
-            ttk.Label(row, image=photo, style="Surface.TLabel").pack(side="left", padx=(0, 8))
-            info = ttk.Frame(row, style="Surface.TFrame")
-            info.pack(side="left", fill="x", expand=True)
-            wrapped_label(info, f"{when:%d/%m/%Y · %H:%M} · {STATUS[dep['status']]}", foreground=BLUE)
-            wrapped_label(info, dep["tour_name"], font=("Segoe UI", 10, "bold"))
-            wrapped_label(info, f"Còn {dep['remaining']} / {dep['capacity']} chỗ", foreground=MUTED)
-            ttk.Button(info, text="Xem chuyến",
-                       command=lambda code=dep["code"]: self.show("Đợt khởi hành").open_departure(code)
-                       ).pack(anchor="w", pady=(2, 0))
-            ttk.Separator(schedule).pack(fill="x", pady=6)
-        if not upcoming:
-            wrapped_label(schedule, "Chưa có đợt sắp đi trong lịch vận hành.", foreground=MUTED)
-            ttk.Button(schedule, text="Tra lịch công bố", command=lambda: self.guard(lambda: self.show("Đợt khởi hành").published_schedule())).pack(anchor="w")
+    def open_trip(self, code):
+        page = self.show("Đợt khởi hành")
+        if page is not None and code in page.records:
+            page.open_departure(code)
+        elif page is not None:
+            self.toast(f"Đợt {code} không còn trong danh sách.")
+
+    def open_requests(self, kind, code=None):
+        page = self.show("Yêu cầu hủy")
+        if page is None:
+            return
+        if page.status_filter.get() != kind:
+            page.status_filter.set(kind)
+            page.refresh()
+        if code is not None:
+            if code in page.records:
+                page.select_booking(code)
+            else:
+                self.toast(f"Yêu cầu của đơn {code} đã thay đổi. Hãy kiểm tra lại danh sách.")
 
 
 TourApp = MainWindow

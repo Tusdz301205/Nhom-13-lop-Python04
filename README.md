@@ -4,9 +4,21 @@
 
 Ở cửa sổ hẹp, chọn tour, đợt hoặc đơn để mở hồ sơ toàn chiều rộng. Trong bước nhập khách, có thể thu gọn thông tin liên hệ đã hoàn thành.
 
-## Cài đặt trên Windows
+## Mở nhanh bản nộp trên Windows 64-bit
 
-Cần Python 3.12 có Tkinter. Lệnh cài đặt bên dưới bổ sung ttkbootstrap cho giao diện, Pillow cho ảnh điểm đến và biểu tượng và tkcalendar cho lịch chọn ngày. Từ thư mục chứa `main.py`, chạy trong PowerShell.
+1. Giải nén `NHOM_13_BAITAPLON.RAR`, vào `02_Ung_dung` và mở **TourDesk.exe**. Bạn có thể chép riêng tệp này sang máy Windows x64 khác mà không cần cài Python.
+2. Khi mở kho mới, nhập tên đăng nhập, đặt mật khẩu từ 8 ký tự rồi chọn **Tạo Admin và bắt đầu**. Kho chính có sẵn 19 tour. Vào **Danh sách tour**, chọn một tour đang kinh doanh rồi chọn **Tạo đợt** để lên lịch khởi hành.
+3. Để thử đăng ký khách trên một chuyến có sẵn, mở PowerShell trong `02_Ung_dung` và chạy `.\TourDesk.exe --demo`. Tạo Admin riêng cho kho thử, nhấn **Ctrl+K** rồi tìm `HUE01`. Xem quy trình mẫu ở mục 2 của `00_HUONG_DAN.txt`.
+
+Dữ liệu phát sinh được lưu trong hồ sơ Windows. Xem [cách sao lưu và đóng gói lại EXE](docs/HUONG_DAN_DONG_GOI.md) trước khi chuyển dữ liệu sang máy khác.
+
+## Nhập danh mục 10 tour từ Hà Nội
+
+Trong bản nộp, mở thư mục `06_Du_lieu_nhap`. Trong kho Git, dùng `Danh_muc_TourDesk`. Đăng nhập bằng Admin, vào **Danh sách tour → Nhập CSV / Excel → Tour và bảng liên kết**. Chọn `00_TourDesk_Tron_bo.xlsx`. Kiểm tra có 10 điểm đến và 10 tour hợp lệ rồi xác nhận một lần. Nếu đã nhập riêng điểm đến, dùng `02_Tour.xlsx` theo hướng dẫn trong `HUONG_DAN_VA_NGUON.txt` để tránh trùng mã.
+
+## Chạy từ mã nguồn trên Windows
+
+Cần Python 3.12 có Tkinter. Tệp `requirements.txt` ghi phiên bản các thư viện cho giao diện, hình ảnh, lịch và bảng tính Excel, gồm cả các thư viện phụ. Từ thư mục chứa `main.py`, chạy trong PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -25,6 +37,8 @@ Sau khi đăng nhập, **Tổng quan** hiển thị bốn chỉ số, yêu cầu
 1. Trong **Đợt khởi hành**, chọn **Đăng ký khách** để dùng ngay chuyến đang xem. Hoặc mở **Đăng ký tour** và chọn chuyến. Nhập người liên hệ hoặc tìm theo tên, điện thoại rồi chọn hồ sơ. Đánh dấu nhiều hành khách quen và nhấn **Thêm các khách đã chọn**. Có thể thêm khách mới, sửa danh sách nháp, chọn một người đại diện và thêm dịch vụ. Đánh dấu **Lưu hồ sơ** nếu muốn sử dụng lại thông tin lần sau.
 2. Nhấn **Xem lại đăng ký**. Đối chiếu lịch, liên hệ, từng vé, dịch vụ, số chỗ và tổng tiền. Dùng **Quay lại** để sửa. Chỉ **Xác nhận đăng ký** mới tạo đơn và giữ chỗ. Khi giá hoặc lịch thay đổi, xem lại trước khi xác nhận.
 
+Tuổi được tính vào ngày khởi hành. Chỉ khách đủ 18 tuổi mới có thể làm đại diện đoàn. Trẻ chưa tròn một tuổi hiển thị là **Dưới 1 tuổi** và vẫn áp dụng giá vé theo nhóm tuổi.
+
 Người đặt hộ không chiếm chỗ. Nếu cùng đi, chọn **Người liên hệ cũng đi tour** và nhập ngày sinh dạng `1990-03-25`. Mỗi hành khách, kể cả trẻ dưới hai tuổi, chiếm một chỗ. Đơn giữ thông tin tại thời điểm đăng ký. Khi nhiều hồ sơ trùng tên hoặc điện thoại, đối chiếu email và mã hiển thị trước khi chọn.
 
 ### Hủy đơn và giảm khách
@@ -39,9 +53,14 @@ Người đặt hộ không chiếm chỗ. Nếu cùng đi, chọn **Người li
 
 Trong **Danh sách tour → Điểm đến**, tìm theo tên, mã hoặc tỉnh thành. Admin có thể thêm, sửa và xóa địa điểm chưa được Tour sử dụng. Khi sửa Tour, gõ một phần tên rồi mở danh sách gợi ý. Tên dạng văn bản trên các Tour cũ vẫn dùng được.
 
-Trong **Đợt khởi hành**, chọn đợt rồi mở **Quản lý đợt** để đổi lịch, sức chứa hoặc chi phí. Giảm sức chứa và đổi lịch cần lý do. Kiểm tra mã đơn cần liên hệ, xác nhận rồi xem **Lịch sử**. Dời lịch giữ vé đã chốt. Khách bổ sung được tính tuổi vào ngày mới theo bảng giá đã khóa. Chỉ xóa được đợt đã ngừng bán và chưa từng có đơn, kể cả khi tất cả đơn cũ đã hủy thì đợt vẫn phải giữ lại.
+Trong **Đợt khởi hành**, bộ lọc **Mở bán** và **Chỉ hiện chuyến còn chỗ** chỉ lấy các chuyến có thể nhận khách. Chọn **Đã khởi hành** để tra lịch sử. Chọn đợt rồi mở **Quản lý đợt** để đổi lịch, sức chứa hoặc chi phí. Giảm sức chứa và đổi lịch cần lý do. Kiểm tra mã đơn cần liên hệ, xác nhận rồi xem **Lịch sử**. Dời lịch giữ vé đã chốt. Khách bổ sung được tính tuổi vào ngày mới theo bảng giá đã khóa. Chỉ xóa được đợt đã ngừng bán và chưa từng có đơn, kể cả khi tất cả đơn cũ đã hủy thì đợt vẫn phải giữ lại.
 
-Nhấn **Ctrl+F** trên màn hình có ô tìm kiếm để nhập từ khóa, dùng các phím mũi tên để chọn thẻ và **Trở lại** để quay về màn hình trước.
+### Điều hướng trong TourDesk
+
+- **Tổng quan** hiển thị chuyến sắp đi, số chỗ còn lại và yêu cầu đang chờ. Chọn **Nhận khách** để đăng ký đúng chuyến hoặc mở từng yêu cầu để xem hồ sơ. Khi chưa có chuyến, Admin có thể tạo đợt từ trang này.
+- Nhấn **Ctrl+K** để tìm màn hình, tour, chuyến hoặc đơn theo mã, điểm đến, ngày đi, tên liên hệ hoặc số điện thoại. Có thể gõ không dấu, chẳng hạn `hue`. Dùng **↑** và **↓** để chọn, **Enter** để mở, **Esc** để đóng.
+- Dùng **Ctrl+F** để tìm trong trang đang xem. Ở **Đợt khởi hành**, phím này mở bộ lọc ngày, điểm đến và khoảng giá. Chọn **Trở lại** hoặc nhấn **Alt+←** để quay về trang trước.
+- Trong **Đăng ký tour**, dùng các nút **Liên hệ**, **Hành khách**, **Dịch vụ & giá** để chuyển nhanh giữa các phần. Kiểm tra báo giá và xác nhận ở bước cuối để lưu đơn.
 
 ### Tra cứu điểm đến trực tuyến (API)
 
@@ -71,12 +90,12 @@ Mở **Danh sách tour** để tìm theo tên hoặc điểm đến. Mục **L�
 | DN-CLC | Cù Lao Chàm từ Đà Nẵng. Người lớn 750.000–900.000 đồng tùy quy mô đoàn. | [Đà Nẵng Xanh](https://www.danangxanh.com/18-tour-ghep-cu-lao-cham.html) |
 | DN-HUE | Từ Đà Nẵng thăm Đại Nội Huế, chùa Thiên Mụ và lăng Khải Định. Người lớn 870.000–1.200.000 đồng tùy quy mô đoàn. | [Đà Nẵng Xanh](https://www.danangxanh.com/2-tour-da-nang-hue-1-ngay.html) |
 | HL-AMB | Du thuyền Hạ Long – hang Sửng Sốt, đảo Ti Tốp và hang Luồn. Lịch trình 08:00–16:00. Tài liệu hành trình không niêm yết giá. | [Ambassador Cruise](https://ambassadorcruise.com/wp-content/uploads/2025/08/EN-Ambassador-Day-Cruise-Itinerary.pdf) |
-| PQ-2DAO | Ca nô hai đảo Phú Quốc và buffet trưa. Người lớn từ 10 tuổi 1.150.000 đ. Trang công bố 890.000 đ cho nhóm 4–9 tuổi và miễn phí cho nhóm 1–4 tuổi. | [John’s Tours](https://phuquoctrip.com/vi/tour-bien-hang-ngay/tour-cano-2-dao.html) |
+| PQ-2DAO | Ca nô hai đảo Phú Quốc và buffet trưa. Người lớn từ 10 tuổi 1.150.000 đ. Trẻ 4–9 tuổi 890.000 đ. Miễn phí dưới 4 tuổi. | [John’s Tours](https://phuquoctrip.com/vi/tour-bien-hang-ngay/tour-cano-2-dao.html) |
 | PQ-3DAO | Ca nô ba đảo phía nam Phú Quốc. 850.000 đ từ 10 tuổi. 590.000 đ cho trẻ 4–9 tuổi. Miễn phí dưới 4 tuổi. | [John’s Tours](https://phuquoctrip.com/vi/tour-bien-hang-ngay/tour-cano-3-dao-phia-nam.html) |
 | PN-TL1 | Trải nghiệm Tú Làn trong ngày. 2.000.000 đ/khách. | [Oxalis Adventure](https://oxalisadventure.com/vi/tour/trai-nghiem-tu-lan/) |
-| SG-GT | Đón giao thừa bằng ca nô trên sông Sài Gòn. 3.999.000 đ người lớn. 2.899.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi. | [Les Rives](https://lesrivesexperience.com/tours/fireworks-cruise-by-speedboat/) |
+| SG-GT | Đón giao thừa bằng ca nô trên sông Sài Gòn. Tối đa 20 khách theo nguồn công bố. 3.999.000 đ người lớn. 2.899.000 đ cho trẻ 4–12 tuổi. Miễn phí cho trẻ 0–3 tuổi. | [Les Rives](https://lesrivesexperience.com/tours/fireworks-cruise-by-speedboat/) |
 
-Giá và lịch trình được đối chiếu ngày 02/12/2026. Những tour có bảng giá theo tuổi được nhập theo giá cơ bản của nhà cung cấp. Phụ thu đưa đón ngoài khu vực tiêu chuẩn và các lựa chọn trả phí tính riêng. Các tour có điều kiện về chiều cao, độ tuổi tối thiểu, quy mô đoàn hoặc chưa xác nhận được giá được lưu ở trạng thái **Ngừng**. Admin xác nhận ngày đi, điều kiện bán và sức chứa với đơn vị khai thác trước khi tạo đợt khởi hành.
+Danh mục lập ngày 02/12/2026. Đợt rà soát ngày 13/12/2026 cập nhật giá tham khảo của PQ-2DAO và giới hạn khách của SG-GT. Trạng thái kinh doanh và các đợt đã lưu được giữ nguyên. Những tour có bảng giá theo tuổi được nhập theo giá cơ bản của nhà cung cấp. Phụ thu đưa đón ngoài khu vực tiêu chuẩn và các lựa chọn trả phí tính riêng. Các tour có điều kiện về chiều cao, độ tuổi tối thiểu, quy mô đoàn hoặc chưa xác nhận được giá được lưu ở trạng thái **Ngừng**. Admin xác nhận ngày đi, điều kiện bán và sức chứa với đơn vị khai thác trước khi tạo đợt khởi hành.
 
 Với tour tự tạo, Admin có thể lưu bản nháp, khai báo đủ lịch trình và đánh dấu một nhóm giá người lớn trước khi kích hoạt. Mỗi đợt mới mặc định đóng bán. Admin chọn danh sách dịch vụ áp dụng, khai báo sức chứa và mở bán trước khi nhận khách. Đơn đầu tiên chốt chính sách giá, dịch vụ và lịch trình cho đợt.
 

@@ -85,7 +85,7 @@ class DepartureCalendar(Dialog):
         for day, control in self.day_buttons.items():
             control.configure(style="Primary.TButton" if day == key else "TButton")
         self.table.fill((code, (code, row["starts_at"][11:16], row["tour_name"],
-            row["calendar_status"], row["remaining"])) for code, row in self.records.items())
+            row["calendar_status"], row["remaining"] if row["bookable"] else "—")) for code, row in self.records.items())
         self.update_actions()
 
     def update_actions(self):

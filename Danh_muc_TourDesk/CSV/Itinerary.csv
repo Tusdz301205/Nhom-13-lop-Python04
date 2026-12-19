@@ -1,0 +1,77 @@
+﻿tour_code,day,start,end,place,description
+TD-BD,1,07:00,07:30,Phố cổ Hà Nội,"Đón khách, đối chiếu danh sách và thông báo lịch về."
+TD-BD,1,07:30,09:30,Hà Nội đến Ninh Bình,Đi theo tuyến cao tốc về phía nam và nghỉ dọc đường.
+TD-BD,1,09:30,11:30,Chùa Bái Đính,Đi xe điện và tham quan hành lang La Hán cùng các điện chính.
+TD-BD,1,11:30,12:40,Nhà hàng tại Ninh Bình,"Ăn trưa tại nhà hàng, nghỉ ngơi trước khi xuống thuyền."
+TD-BD,1,13:00,16:00,Bến thuyền Tràng An,"Đi thuyền theo tuyến được phân tại bến, qua các hang và đền ven núi."
+TD-BD,1,16:00,18:45,Ninh Bình về Hà Nội,Tập trung lên xe và trả khách tại khu vực đón ban đầu.
+TD-HM,1,07:00,07:30,Phố cổ Hà Nội,"Đón khách, đối chiếu danh sách và thông báo lịch về."
+TD-HM,1,07:30,09:30,Hà Nội đến Ninh Bình,Đi theo tuyến cao tốc về phía nam và nghỉ dọc đường.
+TD-HM,1,09:30,11:30,Chùa Bái Đính,Đi xe điện và tham quan hành lang La Hán cùng các điện chính.
+TD-HM,1,11:30,12:40,Nhà hàng tại Ninh Bình,"Ăn trưa tại nhà hàng, nghỉ ngơi trước khi xuống thuyền."
+TD-HM,1,13:00,16:00,Bến thuyền Tràng An,"Đi thuyền theo tuyến được phân tại bến, qua các hang và đền ven núi."
+TD-HM,1,16:30,17:45,Hang Múa,Đi bộ trong khu tham quan và ngắm thung lũng Tam Cốc.
+TD-HM,1,18:00,20:30,Ninh Bình về Hà Nội,Điểm danh sau chặng Hang Múa và đưa đoàn về Hà Nội.
+TD-TC,1,07:00,07:30,Phố cổ Hà Nội,"Đón khách, đối chiếu danh sách và thông báo lịch về."
+TD-TC,1,07:30,09:30,Hà Nội đến Ninh Bình,Đi theo tuyến cao tốc về phía nam và nghỉ dọc đường.
+TD-TC,1,09:30,11:00,Cố đô Hoa Lư,"Thăm đền vua Đinh và đền vua Lê, tìm hiểu lịch sử kinh đô."
+TD-TC,1,11:30,12:40,Nhà hàng tại Ninh Bình,"Ăn trưa tại nhà hàng, nghỉ ngơi trước khi xuống thuyền."
+TD-TC,1,13:00,15:15,Bến Văn Lâm,"Xuôi dòng Ngô Đồng qua Hang Cả, Hang Hai và Hang Ba."
+TD-TC,1,15:20,15:55,Văn Lâm,Đi bộ quanh làng và tìm hiểu nghề thêu truyền thống.
+TD-TC,1,16:00,18:45,Ninh Bình về Hà Nội,Tập trung lên xe và trả khách tại khu vực đón ban đầu.
+TD-HLU,1,07:00,07:30,Phố cổ Hà Nội,"Đón khách, đối chiếu danh sách và thông báo lịch về."
+TD-HLU,1,07:30,09:30,Hà Nội đến Ninh Bình,Đi theo tuyến cao tốc về phía nam và nghỉ dọc đường.
+TD-HLU,1,09:30,11:00,Cố đô Hoa Lư,"Thăm đền vua Đinh và đền vua Lê, tìm hiểu lịch sử kinh đô."
+TD-HLU,1,11:30,12:40,Nhà hàng tại Ninh Bình,"Ăn trưa tại nhà hàng, nghỉ ngơi trước khi xuống thuyền."
+TD-HLU,1,13:00,15:15,Bến Văn Lâm,"Xuôi dòng Ngô Đồng qua Hang Cả, Hang Hai và Hang Ba."
+TD-HLU,1,15:45,17:15,Hang Múa,Tham quan chân núi và ngắm toàn cảnh khu vực Tam Cốc.
+TD-HLU,1,17:30,20:00,Ninh Bình về Hà Nội,Đón đoàn tại bãi xe và trả khách ở Hà Nội.
+TD-TA,1,07:00,07:30,Phố cổ Hà Nội,"Đón khách, đối chiếu danh sách và thông báo lịch về."
+TD-TA,1,07:30,09:30,Hà Nội đến Ninh Bình,Đi theo tuyến cao tốc về phía nam và nghỉ dọc đường.
+TD-TA,1,09:30,11:00,Cố đô Hoa Lư,"Thăm đền vua Đinh và đền vua Lê, tìm hiểu lịch sử kinh đô."
+TD-TA,1,11:30,12:40,Nhà hàng tại Ninh Bình,"Ăn trưa tại nhà hàng, nghỉ ngơi trước khi xuống thuyền."
+TD-TA,1,13:00,16:00,Bến thuyền Tràng An,"Đi thuyền theo tuyến được phân tại bến, qua các hang và đền ven núi."
+TD-TA,1,16:30,17:45,Hang Múa,Đi bộ trong khu tham quan và ngắm thung lũng Tam Cốc.
+TD-TA,1,18:00,20:30,Ninh Bình về Hà Nội,Điểm danh sau chặng Hang Múa và đưa đoàn về Hà Nội.
+TD-CH,1,08:00,09:55,Hà Nội đến Mỹ Đức,Đón khách và di chuyển đến khu vực bến đò.
+TD-CH,1,10:00,11:50,Bến Yến,"Đi đò dọc suối Yến, lên bến và tham quan chùa Thiên Trù."
+TD-CH,1,12:00,12:55,Thiên Trù,Dùng bữa trưa gần khu vực chùa.
+TD-CH,1,13:00,14:55,Động Hương Tích,Tham quan động và quay lại bến theo lịch hẹn. Vé cáp treo tính riêng.
+TD-CH,1,15:00,18:00,Suối Yến về Hà Nội,"Đi đò về bến, lên xe và trả khách ở Hà Nội."
+TD-VL,1,07:30,09:55,Hà Nội đến Tam Chúc,Tập trung và đi xe đến khu du lịch Tam Chúc.
+TD-VL,1,10:00,12:15,Chùa Tam Chúc,Kết hợp thuyền và xe điện để tham quan các điện chính.
+TD-VL,1,12:30,13:35,Nhà hàng địa phương,Dùng bữa trưa trước khi đi Gia Viễn.
+TD-VL,1,13:40,14:40,Gia Viễn,Di chuyển tới bến thuyền của khu bảo tồn.
+TD-VL,1,14:45,16:50,Đầm Vân Long,"Đi thuyền qua vùng đất ngập nước, quan sát chim và các dãy núi."
+TD-VL,1,17:00,19:00,Vân Long về Hà Nội,Trả khách tại điểm hẹn ban đầu.
+TD-TCH,1,08:30,11:40,Hà Nội đến Tuần Châu,Đón đoàn tại phố cổ và đi cao tốc đến Hạ Long.
+TD-TCH,1,11:45,12:00,Cảng Tuần Châu,Làm thủ tục và lên tàu.
+TD-TCH,1,12:00,13:50,Vịnh Hạ Long,Dùng bữa trưa trên tàu khi qua các đảo đá.
+TD-TCH,1,14:00,15:00,Hang Sửng Sốt,Theo hướng dẫn viên tham quan hang trên đảo Bồ Hòn.
+TD-TCH,1,15:00,15:45,Hang Luồn,Trải nghiệm thuyền nan hoặc kayak theo lịch của tàu.
+TD-TCH,1,15:50,16:25,Đảo Ti Tốp,Dạo bãi biển và tập trung theo giờ hẹn của tàu.
+TD-TCH,1,16:30,17:25,Cảng Tuần Châu,Trở về cảng và nhận lại hành lý.
+TD-TCH,1,17:30,20:30,Hạ Long về Hà Nội,Lên xe về Hà Nội và trả khách.
+TD-MC,1,07:30,10:30,Nhà hát Lớn Hà Nội,Đón đoàn đi thung lũng Mai Châu.
+TD-MC,1,10:30,11:20,Bản Nà Phòn,Gặp chủ nhà và nhận thông tin về chương trình.
+TD-MC,1,11:30,13:15,Xưởng dệt Nà Phòn,"Đạp xe đến xưởng, thử nhuộm vải và tìm hiểu nghề dệt của người Thái."
+TD-MC,1,13:30,14:25,Nhà dân tại Nà Phòn,Ăn trưa với gia đình địa phương.
+TD-MC,1,14:30,16:00,Thung lũng Mai Châu,Đạp xe qua đường làng và cánh đồng.
+TD-MC,1,18:30,20:00,Bản Nà Phòn,Dùng bữa tối và nghỉ đêm tại nhà dân.
+TD-MC,2,06:30,07:15,Bản Nà Phòn,Ăn sáng và chuẩn bị đồ cho chuyến đi thác.
+TD-MC,2,07:30,11:45,Thác Tạt Nàng,Di chuyển cùng người dẫn đường và tham quan thác.
+TD-MC,2,12:00,13:00,Bản Chiềng Xuân,Dùng bữa trưa tại nhà dân.
+TD-MC,2,13:10,15:00,Mai Châu,"Quay về nơi lưu trú, nhận đồ và dùng trà."
+TD-MC,2,15:00,19:30,Mai Châu về Hà Nội,Khởi hành về Hà Nội và kết thúc chuyến đi.
+TD-CB,1,07:30,11:25,Hà Nội đi Cát Bà,"Khởi hành từ đường Trần Nhật Duật, đi Hải Phòng và sang đảo."
+TD-CB,1,11:30,13:30,Trung tâm Cát Bà,"Ăn trưa, nhận phòng và nghỉ ngơi."
+TD-CB,1,14:30,17:00,Bãi Cát Cò,Tự do tham quan bãi biển.
+TD-CB,1,18:30,20:00,Trung tâm Cát Bà,Ăn tối và nghỉ đêm trên đảo.
+TD-CB,2,07:00,07:40,Khách sạn Cát Bà,Ăn sáng và gửi hành lý tại khách sạn.
+TD-CB,2,07:45,08:20,Bến Bèo,Đi xe từ khách sạn đến bến tàu.
+TD-CB,2,08:30,09:50,Vịnh Lan Hạ,Lên tàu và ngắm làng chài Cái Bèo.
+TD-CB,2,10:00,10:55,Làng Việt Hải,Tham quan làng bằng xe đạp theo lịch của tàu.
+TD-CB,2,11:00,12:15,Khu vực Tai Kéo,Chèo kayak cùng đoàn.
+TD-CB,2,12:30,13:25,Du thuyền Lan Hạ,Dùng bữa trưa trên tàu.
+TD-CB,2,13:30,15:00,Vịnh Lan Hạ,Nghỉ tại bãi tắm rồi trở về bến.
+TD-CB,2,15:00,20:30,Cát Bà về Hà Nội,Nhận hành lý và đi xe về Hà Nội.
